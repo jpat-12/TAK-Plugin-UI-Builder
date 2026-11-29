@@ -40,7 +40,8 @@
                   "wintak",
                   "webtak",
                   "cloudtak",
-                  "takx"
+                  "takx",
+                  "weartak"
                 ]
               },
               "minItems": 1
@@ -339,6 +340,18 @@
                           }
                         },
                         "additionalProperties": false
+                      },
+                      "weartak": {
+                        "type": "object",
+                        "properties": {
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "props": {
+                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false
@@ -460,6 +473,9 @@
                   "type": "string"
                 },
                 "takx": {
+                  "type": "string"
+                },
+                "weartak": {
                   "type": "string"
                 }
               },

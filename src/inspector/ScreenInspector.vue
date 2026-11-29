@@ -54,7 +54,7 @@ const commitVersion = (v: string) => /^\d+\.\d+\.\d+$/.test(v) && (store.updateM
     <h3>Launch button</h3>
     <div class="row"><span class="l">Label</span><input :value="store.project.entry.label" @input="store.updateEntry({ label: ($event.target as HTMLInputElement).value })" /></div>
     <div class="row"><span class="l">Icon idea</span><input :value="store.project.entry.icon ?? ''" placeholder="e.g. ambulance, clipboard" @input="store.updateEntry({ icon: ($event.target as HTMLInputElement).value || undefined })" /></div>
-    <p class="muted">On ATAK this is the toolbar tool. CloudTAK puts it in the home menu, WinTAK in the ribbon, and TAKX on its toolbar.</p>
+    <p class="muted">On ATAK this is the toolbar tool. CloudTAK puts it in the home menu, WinTAK in the ribbon, TAKX on its toolbar, and WearTAK in the watch's plugin list.</p>
   </div>
 </template>
 

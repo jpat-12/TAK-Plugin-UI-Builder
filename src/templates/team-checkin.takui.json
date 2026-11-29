@@ -5,7 +5,7 @@
     "packageId": "org.example.teamcheckin",
     "version": "0.0.1",
     "description": "Accountability roll call: the team lead asks for a check-in, and each member answers with one tap.",
-    "targets": ["atak", "webtak"]
+    "targets": ["atak", "webtak", "weartak"]
   },
   "state": [
     { "key": "isLead", "label": "I am the team lead", "type": "boolean", "default": false, "persisted": true },

@@ -1,7 +1,7 @@
 # TAK Plugin UI Builder
 
 A browser-based drag-and-drop designer for TAK plugin UIs (ATAK, WinTAK, WebTAK, CloudTAK,
-TAKX). It replaces describing a plugin's screens to a coding agent in prose: you lay out
+TAKX, WearTAK). It replaces describing a plugin's screens to a coding agent in prose: you lay out
 the panes, buttons, inputs and lists visually and write what each control should *do*.
 The builder then exports a handoff package that a coding agent turns into a real plugin
 using the existing per-platform templates.
@@ -24,6 +24,10 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
 > The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
+>
+> **2026-11-29: WearTAK** (Wear OS watch plugins) is a target: a round-watch preview and a Kotlin generator
+> for WearTAK's *hosted UI* (the card list and settings fields the watch draws for a plugin, plus the action
+> dispatcher), read from the WearTAK plugin SDK and host source. Team Check-In now targets it.
 >
 > **2026-11-23:** grid, alert banner, stat tile, timer and loading components plus a `notify` action,
 > from a survey of 44 real TAK plugins on GitHub ([docs/PLUGIN_SURVEY.md](docs/PLUGIN_SURVEY.md)), and a
@@ -67,6 +71,7 @@ src/
     validate.ts               cross-reference + catalog rules, plain-language errors/warnings
     load.ts                   the only way in: JSON → migrate → shape check → validate
     jsonSchema.ts             renders schema.ts as JSON Schema (Node-only; scripts + tests)
+    weartak.ts                how the WearTAK host shows a design: card roles, card/settings counts and limits
     tree.ts                   pure tree lookups: locate, walk, list scope, resolveKey, fieldAt (key paths)
     factory.ts                new projects/nodes with valid defaults, unique ids, deep clone
   store/project.ts            THE store: every mutation, undo/redo (typing coalesced), autosave, issues
@@ -86,6 +91,7 @@ src/
                               atak/ (layout.ts: XML + view records; java.ts: PluginState/Actions/*Views; index.ts),
                               cloudtak.ts (Vue SFC + state/actions), wintak.ts (XAML + C# 7.3 VM),
                               webtak.ts (DOM modules), takx.ts (Swing panels + @AppPlugin, Java 17),
+                              weartak.ts (Kotlin hosted-UI cards + settings + action dispatcher for the watch),
                               index.ts (EMITTERS per target)
   ai/                         draft.ts (flat output schema, prompts built from the catalog, draft → spec repair; pure),
                               client.ts (one Messages API call, lazy-loaded), keys.ts, DraftDialog.vue
@@ -110,6 +116,8 @@ test/
   emit-wintak.test.ts         every {Binding} path exists; dotnet build as WPF, LangVersion 7.3 (skips off Windows)
   emit-webtak.test.ts         every template runs in jsdom: mount, render, type into inputs, click buttons
   emit-takx.test.ts           every template → javac --release 17; plugin class against stubs transcribed from the 5.8.0 Javadoc
+  emit-weartak.test.ts        every template → kotlinc against the WearTAK SDK's own source; then each page runs through the
+                              SDK's validators and every chip is tapped the way the host does (skips without kotlinc / SDK)
   draft.test.ts               strict non-recursive schema; messy-draft repair validates clean; request shape via mocked fetch
   __snapshots__/              event-cad.HANDOFF.md: review the diff whenever the generator changes
   schema-file.test.ts         committed JSON Schema matches source
@@ -122,7 +130,7 @@ test/
 | `meta` | name, `packageId` (reverse DNS), version, targets (≥1) |
 | `state` | the plugin's data fields: `string number boolean enum datetime point contact list`. Enums carry option colors; lists carry `itemFields` |
 | `actions` | `{id, label, intent, kind}`, where kind is `cot-send http map-pick navigate state-set notify custom` |
-| `entry` | the launch button, mapped per platform (ATAK toolbar, CloudTAK home menu, WinTAK ribbon, WebTAK menu) |
+| `entry` | the launch button, mapped per platform (ATAK toolbar, CloudTAK home menu, WinTAK ribbon, WebTAK menu, WearTAK plugin list) |
 | `screens` | `pane`, `dialog` or `settings`, each with a node tree |
 | nodes | containers (`stack row grid tabs section collapsible scroll list`) and elements from [catalog.ts](src/spec/catalog.ts): 33 elements, including 9 TAK-specific ones (map point picker, MGRS field, contact picker, ...) |
 
@@ -154,13 +162,14 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 |---|---|---|
 | takui/v1 spec, catalog, validator, fixtures | §4–5, Phase 0 | ✅ Working |
 | Designer: palette, canvas, inspector, data + actions editors, undo, autosave, save/open | Phase 1 | ✅ Working |
-| Previews: ATAK, CloudTAK, WinTAK, WebTAK, TAKX | Phase 3 (pulled forward) | ✅ Working, approximate looks |
+| Previews: ATAK, CloudTAK, WinTAK, WebTAK, TAKX, WearTAK (round watch) | Phase 3 (pulled forward) | ✅ Working, approximate looks |
 | Spell check of all user-facing text, project dictionary | added 2026-11-10 | ✅ Working |
 | Starter templates (6) + examples (2), guided tour | Phase 2 (pulled forward) | ✅ Working (tour driven end-to-end in Edge) |
 | Handoff: HANDOFF.md, zip, per-tab mockups, copy-prompt, agent notes + starter repos | Phase 2 | ✅ Working (export driven end-to-end in Edge) |
 | Code generators: ATAK, CloudTAK, WinTAK, WebTAK (+ Code tab, scaffold/ in the zip) | Phase 3 | ✅ Working, compiler-verified |
 | Describe a screen → Claude draft (preview, insert as screen or at selection, one undo) | Phase 4 | ✅ Working (request/repair tested; live call verified to reach the API, not yet run with a real key) |
 | TAKX: preview skin + Swing code generator (from the 5.8.0 SDK) | Phase 5 | ✅ Working (javac-verified against the documented API; not yet built against a real TAKX install) |
+| WearTAK: round-watch preview + Kotlin hosted-UI generator (from the plugin SDK @ bd4ec11, host @ 1524217) | added 2026-11-29 | ✅ Working (kotlinc-compiled against the SDK source, schemas pass the SDK's validators; not yet run on a watch) |
 | Survey-driven components: grid, alert, stat, timer, loading; `notify` action | added 2026-11-23 ([survey](docs/PLUGIN_SURVEY.md)) | ✅ Working, compiled on all five platforms via the triage template |
 | Map-item menu entries, map banners, pill groups, search box, split view | [survey](docs/PLUGIN_SURVEY.md) "Next" | ⬜ Ranked, not started |
 | "Build plugin" button | Phase 5 | ⬜ Deferred by decision |
@@ -204,8 +213,18 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
   `emit-takx.test.ts` compiles against stubs copied signature-for-signature from the SDK's Javadoc
   (`@AppPlugin`, `AAppPlugin`, `IUISpaceManager`, `ComponentDescriptorBuilder`, ...). They deliberately omit
   `canRunHeadless` (deprecated for removal), so generated code using it fails.
+- **WearTAK generates schemas, not screens.** WearTAK draws a plugin's page itself from at most 16 cards
+  (title + subtitle, or a chip / one of 5 SDK icons) and its settings from at most 32 fields. So the design
+  flattens to a card list, text and number entry live on the settings page, and a switch or choice on the page
+  becomes a chip that flips or steps it. `src/spec/weartak.ts` decides what becomes a card for both the
+  generator and the validator's 16-card warning. The starter's bundled SDK AARs predate ACTION cards, so
+  SCAFFOLD.md says to build the SDK at the checked commit.
+- **WearTAK's compile check uses the SDK's source, not stubs.** Set `WEARTAK_SDK_SRC` to a clone of
+  `weartak-plugin-sdk` (or put it at `../weartak-plugin-sdk`) and have `kotlinc` 2.x on PATH. With
+  `ANDROID_ALL_JAR` pointing at Robolectric's `android-all` jar (a real framework), the test also runs every
+  template's pages through the SDK's own validators.
 - **Each emitter is proven by the platform's own tool** in the test suite, not by eyeballing: aapt2 + javac,
-  vue-tsc, dotnet/WPF, and a real DOM. A planted error was confirmed to fail each check.
+  vue-tsc, dotnet/WPF, a real DOM, and kotlinc + the WearTAK SDK. A planted error was confirmed to fail each check.
 - **Spell check never blocks.** Typos are listed separately from errors, and the project
   dictionary is saved in the project file so a team shares it. Ids, keys, option *values*
   and `noSpell` props (icon names, columns, MIME types) aren't checked.

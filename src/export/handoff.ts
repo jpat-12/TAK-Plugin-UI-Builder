@@ -69,6 +69,7 @@ export function buildHandoff(p: Project, opts: HandoffOptions): string {
       wintak: 'WPF XAML views + C# 7.3 `PluginViewModel` (dotnet build verified)',
       webtak: 'DOM panels + `state.js` / `actions.js` / `styles.js` (executed in a browser DOM)',
       takx: 'Swing panels + `PluginState` / `Actions` / an `@AppPlugin` class (javac --release 17 verified against the 5.8.0 API)',
+      weartak: 'Kotlin hosted-UI schemas (`HostedUi`) + `PluginState` / `Actions` for the WearTAK plugin starter (kotlinc verified against the plugin SDK source)',
     };
     for (const t of opts.scaffold) line(`- \`scaffold/${t}/\`: ${what[t] ?? 'generated code'}`);
     line();

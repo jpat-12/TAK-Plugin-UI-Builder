@@ -1,0 +1,27 @@
+/* WearTAK: Compose for Wear OS on a round watch face, modeled on the real-watch screenshots in the
+   WearTAK build guide (Galaxy Watch Ultra, WearTAK 5.8.4): black background, centered title, big
+   pill chips (light blue primary, dark gray secondary), outlined text boxes, a gray back pill at the
+   bottom. The host stacks a plugin's cards one per line, so rows and grids stack here too.
+   Approximate: the host renders the page, not the plugin. */
+.skin-weartak {
+  --k-font: 500 17px/1.3 Roboto, 'Google Sans', system-ui, sans-serif;
+  --k-bg: #000; --k-bg2: #000; --k-fg: #f1f1f1; --k-fg2: #c4c7c5; --k-line: #303030; --k-placeholder: #8e918f;
+  --k-accent: #a8c7fa; --k-radius: 28px; --k-caps: none;
+  --k-btn: #303030; --k-btn-border: #303030; --k-primary: #a8c7fa; --k-primary-border: #a8c7fa; --k-primary-fg: #062e6f;
+  --k-danger: #b3261e; --k-track: #444; --k-th: #f1f1f1;
+  --k-tabbar: #000; --k-head: #000; --k-titlebar: #000; --k-title-line: #000;
+}
+.skin-weartak .p-title { justify-content: center; padding: 34px 60px 8px; font-size: 1.25em; border: 0; }
+.skin-weartak .layout.row, .skin-weartak .layout[style*="grid"] { display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; }
+.skin-weartak .k-btn { width: 100%; text-align: left; padding: 18px 26px; font-weight: 600; font-size: 1.05em; white-space: normal; }
+.skin-weartak .k-iconbtn { width: 64px; height: 64px; border-radius: 50%; }
+.skin-weartak .k-h, .skin-weartak .c-title { font-weight: 700; text-align: left; color: var(--k-fg); text-transform: none; letter-spacing: 0; font-size: 1em; }
+.skin-weartak .c-section { border: 0; }
+.skin-weartak .k-edit, .skin-weartak .k-spinner { border: 2px solid #c4c7c5; border-radius: 6px; padding: 12px 16px; min-height: 48px; }
+.skin-weartak .k-check, .skin-weartak .k-radio label { background: #303030; border-radius: 28px; padding: 10px 18px; min-height: 52px; }
+.skin-weartak .sw.on { background: #7a5fc7; } .skin-weartak .sw.on::after { background: #fff; }
+.skin-weartak .c-tab { flex: 0 0 auto; padding: 6px 10px; font-weight: 700; }
+.skin-weartak .k-badge, .skin-weartak .k-stat, .skin-weartak .k-alert { border-radius: 16px; }
+/* the host draws every chip the same (Wear Compose's default Chip): no per-button styles */
+.skin-weartak .k-btn.secondary, .skin-weartak .k-btn.danger, .skin-weartak .k-btn.subtle { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-primary-fg); }
+.skin-weartak .k-btn { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-primary-fg); }

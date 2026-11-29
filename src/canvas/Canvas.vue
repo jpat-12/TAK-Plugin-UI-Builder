@@ -13,6 +13,7 @@ import '../skins/themes/cloudtak.css';
 import '../skins/themes/wintak.css';
 import '../skins/themes/webtak.css';
 import '../skins/themes/takx.css';
+import '../skins/themes/weartak.css';
 
 const store = useProject();
 
@@ -75,9 +76,16 @@ const top = computed(() => (frame.value.chrome === 'window' ? 30 : 0) + (frame.v
           <div v-if="frame.topbar" class="hostbar" :class="target" :style="{ top: (frame.chrome === 'window' ? 30 : 0) + 'px', height: frame.topbar + 'px' }">
             <span v-for="n in 6" :key="n" />
           </div>
-          <div class="map" :class="target" :style="{ top: top + 'px' }"><span>{{ target === 'takx' ? 'globe' : 'map' }}</span></div>
+          <div v-if="frame.chrome !== 'watch'" class="map" :class="target" :style="{ top: top + 'px' }"><span>{{ target === 'takx' ? 'globe' : 'map' }}</span></div>
 
-          <div v-if="s.surface === 'dialog'" class="dialog-wrap" :style="{ top: top + 'px' }">
+          <!-- WearTAK: the host draws every screen as its one plugin page (dialogs too), title on top, back pill at the bottom -->
+          <div v-if="frame.chrome === 'watch'" class="pane skin fill" data-tour="pane" :class="'skin-' + target">
+            <div class="p-title"><span>{{ s.surface === 'settings' ? `${s.title} (settings)` : s.title }}</span></div>
+            <div class="scroll"><CanvasNode :node="s.root" :ctx="ctx" is-root /></div>
+            <div class="w-back" aria-hidden="true">‹</div>
+          </div>
+
+          <div v-else-if="s.surface === 'dialog'" class="dialog-wrap" :style="{ top: top + 'px' }">
             <div class="dialog skin" :class="'skin-' + target" :style="{ width: Math.min(frame.pane, 460) + 'px' }">
               <div class="d-title">{{ s.title }}</div>
               <div class="scroll"><CanvasNode :node="s.root" :ctx="ctx" is-root /></div>
@@ -124,6 +132,12 @@ const top = computed(() => (frame.value.chrome === 'window' ? 30 : 0) + (frame.v
 .device { position: relative; transform-origin: 0 0; overflow: hidden; background: #111; }
 .device.tablet, .device.phone { border-radius: 14px; box-shadow: 0 0 0 10px #111, 0 10px 40px rgba(0,0,0,.4); }
 .device.phone { border-radius: 26px; }
+.device.watch { border-radius: 50%; background: #000; box-shadow: 0 0 0 14px #1d1d1f, 0 0 0 16px #3a3a3c, 0 10px 40px rgba(0,0,0,.45); }
+.pane.fill { inset: 0; width: auto; }
+/* round-screen margins: content stays clear of the curved edge and scrolls up from behind the back pill */
+.pane.fill .scroll { padding: 6px 56px 130px; }
+.device.watch .w-back { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: 170px; height: 90px; border-radius: 45px;
+  background: #7a7a7a; color: #fff; font: 44px/88px system-ui; text-align: center; pointer-events: none; opacity: .9; }
 .device.window { border-radius: 8px; box-shadow: 0 0 0 1px #444, 0 10px 40px rgba(0,0,0,.4); }
 .winbar { position: absolute; top: 0; left: 0; right: 0; height: 30px; background: #2a2a2e; display: flex; align-items: center; gap: 7px; padding: 0 10px; }
 .winbar i { width: 11px; height: 11px; border-radius: 50%; background: #555; }

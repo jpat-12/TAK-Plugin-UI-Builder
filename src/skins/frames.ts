@@ -10,16 +10,17 @@ export interface Frame {
   h: number;
   /** plugin panel width, px */
   pane: number;
-  dock: 'right' | 'float';
-  chrome: 'tablet' | 'phone' | 'window';
+  dock: 'right' | 'float' | 'fill';
+  chrome: 'tablet' | 'phone' | 'window' | 'watch';
   /** height of fake host UI above the map (ribbon, nav bar), px */
   topbar?: number;
   /** what to call the host window in the frame's title bar */
   host?: string;
 }
 
-/** Targets with a preview skin (TAKX added 2026-11-10 from its 5.8.0 SDK screenshots) */
-export const SKINNED: readonly Target[] = ['atak', 'cloudtak', 'wintak', 'webtak', 'takx'];
+/** Targets with a preview skin (TAKX added 2026-11-10 from its 5.8.0 SDK screenshots; WearTAK
+ * 2026-11-29 from real-watch screenshots in the WearTAK build guide) */
+export const SKINNED: readonly Target[] = ['atak', 'cloudtak', 'wintak', 'webtak', 'takx', 'weartak'];
 
 export const FRAMES: Record<string, Record<string, Frame>> = {
   atak: {
@@ -38,6 +39,11 @@ export const FRAMES: Record<string, Record<string, Frame>> = {
   takx: {
     // generated plugins dock at ComponentPosition.RIGHT; the ribbon is TAKX's tall icon toolbar
     desktop: { label: 'Desktop · docked right', w: 1280, h: 780, pane: 400, dock: 'right', chrome: 'window', topbar: 96, host: 'TAKX' },
+  },
+  weartak: {
+    // the guide's screenshots: Galaxy Watch Ultra (SM-L705U), round 480 x 480 px at 340 dpi. No square
+    // watch has been checked, so none is offered. The page fills the face; the host adds the title and back.
+    round: { label: 'Round watch · 480 px', w: 480, h: 480, pane: 480, dock: 'fill', chrome: 'watch', host: 'WearTAK' },
   },
   webtak: {
     browser: { label: 'Browser · floating panel', w: 1280, h: 760, pane: 400, dock: 'float', chrome: 'window', topbar: 44, host: 'WebTAK' },
