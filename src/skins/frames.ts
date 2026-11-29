@@ -4,7 +4,7 @@
 
 import type { Target } from '../spec/types';
 
-export type Chrome = 'tablet' | 'phone' | 'window';
+export type Chrome = 'tablet' | 'phone' | 'window' | 'watch';
 
 export interface Frame {
   label: string;
@@ -13,7 +13,7 @@ export interface Frame {
   size: string;
   /** plugin panel width: fixed CSS px, or a share of the screen width */
   pane: number | 'full' | 'half';
-  dock: 'right' | 'float';
+  dock: 'right' | 'float' | 'fill';
   /** height of fake host UI above the map (ribbon, nav bar), px */
   topbar?: number;
   /** what to call the host window in the frame's title bar */
@@ -54,6 +54,11 @@ export const SIZES: Record<Chrome, Record<string, ScreenSize>> = {
     phone: { label: 'Phone', w: 380, h: 760 },
     'small-phone': { label: 'Small phone', w: 360, h: 640 },
   },
+  // WearTAK build guide screenshots: Galaxy Watch Ultra (SM-L705U), round 480 x 480 px at 340 dpi.
+  // No square watch has been checked, so none is offered.
+  watch: {
+    round: { label: 'Round watch', w: 480, h: 480 },
+  },
 };
 
 export const CUSTOM = 'custom';
@@ -61,8 +66,9 @@ export const CUSTOM = 'custom';
 export const SIZE_MIN = 240;
 export const SIZE_MAX = 3840;
 
-/** Targets with a preview skin (TAKX added 2026-11-10 from its 5.8.0 SDK screenshots) */
-export const SKINNED: readonly Target[] = ['atak', 'cloudtak', 'wintak', 'webtak', 'takx'];
+/** Targets with a preview skin (TAKX added 2026-11-10 from its 5.8.0 SDK screenshots; WearTAK
+ * 2026-11-29 from real-watch screenshots in the WearTAK build guide) */
+export const SKINNED: readonly Target[] = ['atak', 'cloudtak', 'wintak', 'webtak', 'takx', 'weartak'];
 
 // ATAK insets and toolbar height are measured from ATAK 5.6 on a Pixel 7a (2400x1080 at 420 dpi,
 // i.e. 914x411 dp): 28 dp status bar, 45 dp cutout band in landscape, 24 dp gesture strip, 50 dp
@@ -89,6 +95,11 @@ export const FRAMES: Record<string, Record<string, Frame>> = {
   takx: {
     // generated plugins dock at ComponentPosition.RIGHT; the ribbon is TAKX's tall icon toolbar
     desktop: { label: 'Desktop · docked right', chrome: 'window', size: 'laptop', pane: 400, dock: 'right', topbar: 96, host: 'TAKX' },
+  },
+  weartak: {
+    // the guide's screenshots: Galaxy Watch Ultra (SM-L705U), round 480 x 480 px at 340 dpi. No square
+    // watch has been checked, so none is offered. The page fills the face; the host adds the title and back.
+    round: { label: 'Round watch', chrome: 'watch', size: 'round', pane: 'full', dock: 'fill', host: 'WearTAK' },
   },
   webtak: {
     browser: { label: 'Browser · floating panel', chrome: 'window', size: 'laptop', pane: 400, dock: 'float', topbar: 44, host: 'WebTAK' },

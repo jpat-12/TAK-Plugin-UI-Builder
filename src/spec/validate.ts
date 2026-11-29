@@ -9,6 +9,7 @@
 
 import { componentSpec, type PropSpec } from './catalog';
 import { contrast, PLATFORM_BG, UI_CONTRAST } from './color';
+import { countCards, settingsFields, weartakPages, WEARTAK_MAX_CARDS, WEARTAK_MAX_SETTINGS_FIELDS } from './weartak';
 import { type Node, type Project, type StateField, type Target } from './types';
 
 export interface Issue {
@@ -199,6 +200,20 @@ export function validateProject(p: Project): Issue[] {
 
   p.screens.forEach((s, i) => walk(s.root, `/screens/${i}/root`, undefined));
 
+  // ---- WearTAK: the watch page and settings have hard size limits (src/spec/weartak.ts) ----
+  if (p.meta.targets.includes('weartak')) {
+    for (const s of weartakPages(p)) {
+      const n = countCards(p, s);
+      if (n > WEARTAK_MAX_CARDS) {
+        warn(`/screens/${p.screens.indexOf(s)}`, `On WearTAK, screen "${s.title || s.id}" needs ${n} cards but a watch page shows at most ${WEARTAK_MAX_CARDS}. Move some of it to another screen or the settings screen.`, s.id);
+      }
+    }
+    const fields = settingsFields(p).length;
+    if (fields > WEARTAK_MAX_SETTINGS_FIELDS) {
+      warn('/screens', `On WearTAK, the settings screens have ${fields} fields but the watch's settings page holds at most ${WEARTAK_MAX_SETTINGS_FIELDS}.`);
+    }
+  }
+
   for (const a of p.actions) {
     if (!usedActions.has(a.id)) {
       warn('/actions', `Action "${a.label}" isn't triggered by anything yet.`, a.id);
@@ -209,7 +224,7 @@ export function validateProject(p: Project): Issue[] {
 }
 
 export const TARGET_NAMES: Record<Target, string> = {
-  atak: 'ATAK', wintak: 'WinTAK', webtak: 'WebTAK', cloudtak: 'CloudTAK', takx: 'TAKX',
+  atak: 'ATAK', wintak: 'WinTAK', webtak: 'WebTAK', cloudtak: 'CloudTAK', takx: 'TAKX', weartak: 'WearTAK',
 };
 
 function propMatches(ps: PropSpec, v: unknown): boolean {

@@ -18,7 +18,7 @@ const files = computed(() => (target.value ? EMITTERS[target.value]!(store.proje
 const paths = computed(() => Object.keys(files.value).sort((a, b) => (a === 'SCAFFOLD.md' ? -1 : b === 'SCAFFOLD.md' ? 1 : a.localeCompare(b))));
 const open = ref('SCAFFOLD.md');
 watch(paths, (ps) => { if (!ps.includes(open.value)) open.value = ps[0] ?? ''; });
-const short = (path: string) => path.replace(/^app\/src\/main\/(java\/.*?\/ui\/|res\/)/, (_m, g: string) => (g.startsWith('java') ? 'java/…/' : 'res/'));
+const short = (path: string) => path.replace(/^app\/src\/main\/(java\/.*?\/(?:ui|hosted)\/|res\/)/, (_m, g: string) => (g.startsWith('java') ? 'java/…/' : 'res/'));
 
 async function download() {
   if (!target.value) return;

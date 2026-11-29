@@ -117,7 +117,7 @@ const accentCheck = computed(() => {
     <div class="buttons">
       <button v-if="store.project.theme" @click="clearColors">Use platform colors</button>
     </div>
-    <p class="muted">The launch button is the ATAK toolbar tool, CloudTAK's home-menu icon, WinTAK's ribbon button and TAKX's toolbar button. Colors apply to every screen.</p>
+    <p class="muted">The launch button is the ATAK toolbar tool, CloudTAK's home-menu icon, WinTAK's ribbon button, TAKX's toolbar button and WearTAK's entry in the watch's plugin list. Colors apply to every screen.</p>
   </div>
 </template>
 

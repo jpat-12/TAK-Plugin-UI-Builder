@@ -17,6 +17,7 @@ import '../skins/themes/cloudtak.css';
 import '../skins/themes/wintak.css';
 import '../skins/themes/webtak.css';
 import '../skins/themes/takx.css';
+import '../skins/themes/weartak.css';
 
 const store = useProject();
 
@@ -61,6 +62,7 @@ onBeforeUnmount(() => ro?.disconnect());
 const LAPTOP = { bezel: 28, chin: 34, overhang: 24, base: 64 };
 const shell = computed(() => {
   const { chrome: c, w, h } = frame.value;
+  if (c === 'watch') return { left: 18, top: 18, w: w + 36, h: h + 36 };
   if (c === 'window') {
     const left = LAPTOP.overhang + LAPTOP.bezel;
     return { left, top: LAPTOP.bezel, w: w + 2 * left, h: h + LAPTOP.bezel + LAPTOP.chin + LAPTOP.base };
@@ -102,7 +104,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
         <select v-if="Object.keys(frames).length > 1" class="frame" :value="frameKey" aria-label="Device frame" @change="setFrame(($event.target as HTMLSelectElement).value)">
           <option v-for="(f, k) in frames" :key="k" :value="k">{{ f.label }}</option>
         </select>
-        <select class="frame" :value="sizeKey" aria-label="Screen size" @change="setSize(($event.target as HTMLSelectElement).value)">
+        <select v-if="frame.chrome !== 'watch'" class="frame" :value="sizeKey" aria-label="Screen size" @change="setSize(($event.target as HTMLSelectElement).value)">
           <option v-for="(z, k) in sizes" :key="k" :value="k">{{ z.label }} · {{ z.w }}×{{ z.h }}</option>
           <option :value="CUSTOM">Custom size…</option>
         </select>
@@ -124,12 +126,12 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
       <div class="fit" :style="{ width: caseW * scale + 'px', height: caseH * scale + 'px' }">
         <div class="case" :class="[frame.chrome, frame.w > frame.h ? 'land' : 'port']"
           :style="{ width: caseW + 'px', height: caseH + 'px', transform: `scale(${scale})` }">
-        <template v-if="frame.chrome !== 'window'">
+        <template v-if="frame.chrome === 'phone' || frame.chrome === 'tablet'">
           <!-- generic rugged case: grip panel on one end, hardware buttons on the long edge -->
           <i class="grip-end" aria-hidden="true" />
           <i class="hw b1" aria-hidden="true" /><i class="hw b2" aria-hidden="true" /><i class="hw b3" aria-hidden="true" />
         </template>
-        <template v-else>
+        <template v-else-if="frame.chrome === 'window'">
           <!-- generic rugged laptop: bumpered lid, webcam, and the base with keyboard and carry handle -->
           <div class="lid" aria-hidden="true" :style="{ left: LAPTOP.overhang + 'px', right: LAPTOP.overhang + 'px', height: frame.h + LAPTOP.bezel + LAPTOP.chin + 'px' }">
             <i class="bump tl" /><i class="bump tr" /><i class="bump bl" /><i class="bump br" /><i class="webcam" />
@@ -144,7 +146,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
             </span>
             <span v-for="n in 5" :key="n" />
           </div>
-          <div class="map" :class="target" :style="{ top: top + 'px', left: ins.left + 'px', bottom: ins.bottom + 'px' }">
+          <div v-if="frame.chrome !== 'watch'" class="map" :class="target" :style="{ top: top + 'px', left: ins.left + 'px', bottom: ins.bottom + 'px' }">
             <span v-if="!frame.toolbar">{{ target === 'takx' ? 'globe' : 'map' }}</span>
             <div v-if="!frame.topbar && !frame.toolbar" class="maptools" :title="`${entry.label} (your plugin's launch button)`">
               <div class="launch"><img v-if="entry.iconImage" :src="entry.iconImage" alt="" /><b v-else>{{ (entry.label || '?').slice(0, 1) }}</b></div>
@@ -154,7 +156,14 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
           <AtakHost v-if="frame.toolbar" :frame="frame" :pane="s.surface === 'dialog' ? 0 : frame.pane"
             :launch-label="entry.label" :launch-icon="entry.iconImage" />
 
-          <div v-if="s.surface === 'dialog'" class="dialog-wrap" :style="{ top: top + 'px', bottom: ins.bottom + 'px' }">
+          <!-- WearTAK: the host draws every screen as its one plugin page (dialogs too), title on top, back pill at the bottom -->
+          <div v-if="frame.chrome === 'watch'" class="pane skin fill" data-tour="pane" :class="'skin-' + target" :style="colors">
+            <div class="p-title"><span>{{ s.surface === 'settings' ? `${s.title} (settings)` : s.title }}</span></div>
+            <div class="scroll"><CanvasNode :node="s.root" :ctx="ctx" is-root /></div>
+            <div class="w-back" aria-hidden="true">‹</div>
+          </div>
+
+          <div v-else-if="s.surface === 'dialog'" class="dialog-wrap" :style="{ top: top + 'px', bottom: ins.bottom + 'px' }">
             <div class="dialog skin" :class="'skin-' + target" :style="{ width: Math.min(frame.pane, 460) + 'px', ...colors }">
               <div class="d-title">{{ s.title }}</div>
               <div class="scroll"><CanvasNode :node="s.root" :ctx="ctx" is-root /></div>
@@ -211,6 +220,14 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 .case.tablet { border-radius: 36px; }
 .device.tablet, .device.phone { border-radius: 16px; box-shadow: 0 0 0 9px #070707, 0 0 0 10px #2c2e31; }
 .device.phone { border-radius: 22px; }
+/* WearTAK: round watch face in a dark bezel */
+.case.watch { border-radius: 50%; background: linear-gradient(160deg, #3d4044, #1b1c1e); box-shadow: inset 0 0 0 2px #50545a, 0 16px 44px rgba(0,0,0,.45); }
+.device.watch { border-radius: 50%; background: #000; }
+.pane.fill { inset: 0; width: auto; }
+/* round-screen margins: content stays clear of the curved edge and scrolls up from behind the back pill */
+.pane.fill .scroll { padding: 6px 56px 130px; }
+.device.watch .w-back { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: 170px; height: 90px; border-radius: 45px;
+  background: #7a7a7a; color: #fff; font: 44px/88px system-ui; text-align: center; pointer-events: none; opacity: .9; }
 .device.window { border-radius: 4px; box-shadow: 0 0 0 7px #070707, 0 0 0 8px #2c2e31; }
 .lid { position: absolute; top: 0; border-radius: 22px 22px 10px 10px; background: linear-gradient(160deg, #3d4044, #232528 60%, #1b1c1e);
   box-shadow: inset 0 0 0 2px #50545a, inset 0 0 0 5px #1a1b1d, 0 16px 44px rgba(0,0,0,.45); }

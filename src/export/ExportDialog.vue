@@ -177,13 +177,14 @@ function goToProblems() {
     <!-- off-screen mockup stage: one screen, one platform, no editor chrome -->
     <div v-if="job" class="stage-wrap" aria-hidden="true">
       <div ref="stage" class="mock skin" :class="['skin-' + job.target, job.screen.surface]" :style="{ width: paneWidth(job.target) + 'px', ...themeVars(p.theme) }">
-        <div :class="job.screen.surface === 'dialog' ? 'd-title' : 'p-title'">
+        <!-- WearTAK shows a dialog as its one plugin page: no dialog chrome, no close box -->
+        <div :class="job.screen.surface === 'dialog' && job.target !== 'weartak' ? 'd-title' : 'p-title'">
           <span>{{ job.screen.surface === 'settings' && job.target === 'atak' ? `Settings › ${job.screen.title}` : job.screen.title }}</span>
-          <span v-if="job.screen.surface !== 'dialog'" class="mx">✕</span>
+          <span v-if="job.screen.surface !== 'dialog' && job.target !== 'weartak'" class="mx">✕</span>
         </div>
         <BannerView v-if="bannerFor(p, job.screen)" :look="bannerFor(p, job.screen)!" />
         <div class="mbody"><CanvasNode :node="job.screen.root" :ctx="{ project: p }" is-root ghost mockup :target="job.target" :tab="job.tab" /></div>
-        <div v-if="job.screen.surface === 'dialog'" class="d-buttons">
+        <div v-if="job.screen.surface === 'dialog' && job.target !== 'weartak'" class="d-buttons">
           <template v-if="job.target === 'atak'"><span>CANCEL</span><span>OK</span></template>
           <template v-else><span class="k-btn">Cancel</span><span class="k-btn primary">OK</span></template>
         </div>

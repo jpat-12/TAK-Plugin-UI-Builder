@@ -40,7 +40,7 @@ export const UI_CONTRAST = 3;
 /** Each platform's panel background (the --k-bg of src/skins/themes/<target>.css; a test keeps
  *  them in sync). All TAK hosts are dark, so an accent must stand out against dark grey. */
 export const PLATFORM_BG = {
-  atak: '#1c1c1c', cloudtak: '#151f2c', takx: '#2b2b2b', webtak: '#212529', wintak: '#2b2b2e',
+  atak: '#1c1c1c', cloudtak: '#151f2c', takx: '#2b2b2b', webtak: '#212529', wintak: '#2b2b2e', weartak: '#000000',
 } as const;
 
 /** The color, mixed toward white just enough to reach `ratio` against `bg` (dark backgrounds) */
