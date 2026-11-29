@@ -27,3 +27,6 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 20. **Scaffold in the zip:** export with "Include generated code" ticked. The zip has `scaffold/atak/…` and `scaffold/cloudtak/…`, each with a SCAFFOLD.md.
 21. **Describe a screen:** **✨ Describe…** → pick an example → enter your API key → **Draft it**. The preview lists components, new fields and actions, plus notes. **Insert as a new screen**: Problems shows no errors, and Ctrl+Z removes it in one step.
 22. **Bad key:** enter `sk-ant-nope` and draft. You get "That API key was rejected" (and no crash). **Forget key** clears it.
+23. **WearTAK:** open Team Check-In and pick **WearTAK**. The screen shows in a round watch face, buttons are full-width pills
+    stacked one per line, and a gray back pill sits at the bottom. **Code → WearTAK** lists SCAFFOLD.md, PluginState.kt, Actions.kt
+    and HostedUi.kt. Add 20 headings to the screen: Problems warns that the watch page shows at most 16 cards.

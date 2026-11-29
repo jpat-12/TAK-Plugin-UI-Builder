@@ -11,7 +11,7 @@
 
 export const SPEC_VERSION = 'takui/v1' as const;
 
-export const TARGETS = ['atak', 'wintak', 'webtak', 'cloudtak', 'takx'] as const;
+export const TARGETS = ['atak', 'wintak', 'webtak', 'cloudtak', 'takx', 'weartak'] as const;
 export type Target = (typeof TARGETS)[number];
 
 export interface Project {
@@ -100,7 +100,8 @@ export interface Action {
 }
 
 // ---- Entry: how the user opens the plugin. Each target maps this to its native surface:
-// ATAK toolbar tool, WinTAK ribbon button, CloudTAK home-menu icon, WebTAK menu entry. ----
+// ATAK toolbar tool, WinTAK ribbon button, CloudTAK home-menu icon, WebTAK menu entry,
+// WearTAK's plugin menu entry (Settings → Plugins on the watch). ----
 
 export interface Entry {
   label: string;

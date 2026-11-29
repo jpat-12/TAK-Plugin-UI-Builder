@@ -9,7 +9,8 @@
 //   approx  — buildable, but composed from other widgets or styled to look the part
 //   none    — no sensible implementation; the validator warns if the target is selected
 //   unverified — not yet checked against the platform (none today: TAKX was verified from its
-//                5.8.0 SDK on 2026-11-10 — Swing panels mounted via IUISpaceManager)
+//                5.8.0 SDK on 2026-11-10 — Swing panels mounted via IUISpaceManager; WearTAK from
+//                its plugin SDK + host renderer source on 2026-11-29 — hosted cards + settings)
 
 import type { ContainerType, StateType, Target } from './types';
 
@@ -38,7 +39,7 @@ export interface ComponentSpec {
   support: SupportMatrix;
 }
 
-const ALL_NATIVE: SupportMatrix = { atak: 'native', wintak: 'native', webtak: 'native', cloudtak: 'native', takx: 'native' };
+const ALL_NATIVE: SupportMatrix = { atak: 'native', wintak: 'native', webtak: 'native', cloudtak: 'native', takx: 'native', weartak: 'native' };
 const support = (o: Partial<SupportMatrix>): SupportMatrix => ({ ...ALL_NATIVE, ...o });
 
 const ALIGN = ['start', 'center', 'end', 'stretch'] as const;
@@ -322,6 +323,27 @@ const TAKX_APPROX = ['collapsible', 'list', 'toggle', 'status-badge', 'icon-butt
   'contact-picker', 'callsign', 'map-item-ref', 'cot-type-picker', 'data-package-attach', 'chat-send'];
 // copy before writing: components that use ALL_NATIVE directly share that one object
 for (const [type, spec] of Object.entries({ ...CONTAINERS, ...ELEMENTS })) if (TAKX_APPROX.includes(type)) spec.support = { ...spec.support, takx: 'approx' };
+
+// WearTAK (Wear OS watch): the host renders a plugin's page from a flat list of at most 16
+// cards (STATUS: title + subtitle; ACTION: a chip or one of 5 icons) and its settings from at
+// most 32 fields (TOGGLE / STRING / SELECT / NUMBER). Read from the plugin SDK
+// (MainUiCardParcel, MainUiActionContract, SettingsFieldTypes at bd4ec11) and the host's
+// HostedPluginMainUiPage.kt (1524217). So: layout flattens to a vertical card list, text and
+// number entry only exists on the settings page, and no arbitrary images or pickers.
+// Everything not listed stays 'native' (a heading is a card title, a button is a chip).
+const WEARTAK: Record<string, Support> = {
+  row: 'approx', grid: 'approx', tabs: 'approx', section: 'approx', collapsible: 'approx', list: 'approx',
+  label: 'native', 'icon-button': 'approx',
+  'text-input': 'approx', 'number-input': 'approx', 'text-area': 'approx', dropdown: 'approx', 'radio-group': 'approx', slider: 'approx',
+  datetime: 'none', 'color-picker': 'none', image: 'none', divider: 'approx', progress: 'approx', 'status-badge': 'approx',
+  alert: 'approx', stat: 'approx', timer: 'approx', loading: 'approx', table: 'approx',
+  'map-point-picker': 'none', 'coordinate-field': 'approx', 'contact-picker': 'none', callsign: 'approx', 'map-item-ref': 'approx',
+  'open-on-map': 'approx', 'cot-type-picker': 'none', 'data-package-attach': 'none', 'chat-send': 'none',
+};
+for (const [type, spec] of Object.entries({ ...CONTAINERS, ...ELEMENTS })) {
+  const s = WEARTAK[type];
+  if (s) spec.support = { ...spec.support, weartak: s };
+}
 
 /** Look up either kind; undefined means the type name is unknown */
 export function componentSpec(kind: 'container' | 'element', type: string): ComponentSpec | undefined {
