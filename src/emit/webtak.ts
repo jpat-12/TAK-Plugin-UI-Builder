@@ -9,7 +9,7 @@
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { camel, commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, type FileMap } from './common';
+import { camel, commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, tableColumns, type FileMap } from './common';
 
 const T = '  ';
 const optName = (prefix: string, key: string) => `${prefix}${upperSnake(key)}_OPTIONS`;
@@ -392,7 +392,7 @@ function genElement(ctx: JCtx, n: ElementNode): string {
       if (r) live(ctx, `${e}.textContent = ${display(ctx, r)};`);
       return e;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       if (!r || r.field.type !== 'list') { B(`// TODO #${n.id}: table isn't bound to a list`); return ''; }
       const lf = r.field;
       const rowClick = call(ctx, n.on?.rowClick, 'row');

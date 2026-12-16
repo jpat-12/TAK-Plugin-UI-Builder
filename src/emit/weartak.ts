@@ -18,7 +18,7 @@ import {
   countCards, elementRole, headingTitle, optionsFor, settingsFields, wearIcon, weartakHome, weartakPages,
   WEARTAK_MAX_CARDS,
 } from '../spec/weartak';
-import { camel, commentSafe, HEADER_NOTE, itemFieldsOf, pascal, upperSnake, type FileMap } from './common';
+import { camel, commentSafe, HEADER_NOTE, itemFieldsOf, pascal, upperSnake, tableColumns, type FileMap } from './common';
 
 const I = '    ';
 
@@ -225,7 +225,7 @@ function actionsKt(p: Project, m: Model, params: Map<string, string | null>): st
   for (const a of p.actions) {
     if (internalNav(p, a)) continue;
     const param = params.get(a.id);
-    L.push('', `${I}/**`, `${I} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${v}`).join(', ')}` : ''}]`,
+    L.push('', `${I}/**`, `${I} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${commentSafe(v)}`).join(', ')}` : ''}]`,
       `${I} *`, `${I} * ${commentSafe(a.intent || 'TODO: no description; ask the designer.')}`,
       `${I} * Triggered by: ${commentSafe((triggers.get(a.id) ?? ['nothing yet']).join(', '))}`,
       ...(param ? [`${I} * @param item the tapped row (null when triggered from outside a list)`] : []),
@@ -465,14 +465,14 @@ function rows(ctx: Ctx, ind: string, nodeId: string, listField: KField, parts: (
 function list(ctx: Ctx, n: ContainerNode, ind: string) {
   const lf = n.bind ? ctx.m.top.get(n.bind) : undefined;
   if (!lf?.items) { ctx.L.push(`${ind}// #${n.id}: no list connected`); return; }
-  ctx.L.push(`${ind}// #${n.id}: one card per ${lf.f.label || lf.f.key} row${n.children.some((c) => c.visibleWhen) ? ' (row "show only when" rules apply to its buttons only)' : ''}`);
+  ctx.L.push(`${ind}// #${n.id}: one card per ${commentSafe(lf.f.label || lf.f.key)} row${n.children.some((c) => c.visibleWhen) ? ' (row "show only when" rules apply to its buttons only)' : ''}`);
   rows(ctx, ind, n.id, lf, (s) => rowParts(ctx, n.children, s), n.on?.itemClick, n.children, textOf(n, 'emptyText', 'Nothing here yet'));
 }
 
 function table(ctx: Ctx, n: ElementNode, ind: string) {
   const lf = n.bind ? ctx.m.top.get(n.bind) : undefined;
   if (!lf?.items) { ctx.L.push(`${ind}// #${n.id}: no list connected`); return; }
-  const cols = Array.isArray(n.props.columns) && n.props.columns.length ? n.props.columns : [...lf.items.keys()];
+  const cols = tableColumns(n.props).length ? tableColumns(n.props) : [...lf.items.keys()];
   ctx.L.push(`${ind}// #${n.id} (table): one card per row; columns become the title and subtitle`);
   rows(ctx, ind, n.id, lf, (s) => cols.flatMap((col) => {
     const k = lf.items!.get(col);

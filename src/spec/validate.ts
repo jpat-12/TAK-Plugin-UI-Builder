@@ -152,6 +152,12 @@ export function validateProject(p: Project): Issue[] {
             if (!(n.bind.startsWith(ITEM_PREFIX) && !listItem)) err(path, `"${n.id}" is connected to "${n.bind}", which isn't a data field.`, n.id);
           } else if (!spec.bindTypes.includes(field.type)) {
             err(path, `${spec.label} "${n.id}" can't show "${n.bind}" (type: ${field.type}). It takes: ${spec.bindTypes.join(', ')}.`, n.id);
+          } else if (field.type === 'list' && spec.props.columns?.kind === 'stringList' && Array.isArray(n.props.columns)) {
+            // columns name item fields; generated code reads them as field names
+            const known = new Set((field.itemFields ?? []).map((f) => f.key));
+            for (const c of n.props.columns) {
+              if (!known.has(String(c))) err(path, `${spec.label} "${n.id}" has a column "${c}", which isn't a field of "${n.bind}".`, n.id);
+            }
           }
         }
       }

@@ -14,7 +14,14 @@ const targets = computed(() => store.project.meta.targets.filter((t) => EMITTERS
 const target = ref<Target | undefined>(targets.value[0]);
 watch(targets, (ts) => { if (!target.value || !ts.includes(target.value)) target.value = ts[0]; });
 
-const files = computed(() => (target.value ? EMITTERS[target.value]!(store.project) : {}));
+const files = computed(() => {
+  if (!target.value) return {};
+  try {
+    return EMITTERS[target.value]!(store.project);
+  } catch (e) {
+    return { 'SCAFFOLD.md': `${(e as Error).message}\n\nFix the names flagged in the Problems bar and the code will appear here.\n` };
+  }
+});
 const paths = computed(() => Object.keys(files.value).sort((a, b) => (a === 'SCAFFOLD.md' ? -1 : b === 'SCAFFOLD.md' ? 1 : a.localeCompare(b))));
 const open = ref('SCAFFOLD.md');
 watch(paths, (ps) => { if (!ps.includes(open.value)) open.value = ps[0] ?? ''; });

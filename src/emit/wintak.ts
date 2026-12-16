@@ -11,7 +11,7 @@ import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { commentSafe, csIdent, HEADER_NOTE, pascal, strLit, xmlEsc, type FileMap } from './common';
+import { commentSafe, csIdent, HEADER_NOTE, pascal, strLit, tableColumns, xmlEsc, type FileMap } from './common';
 import { ALERT_COLORS } from './atak/layout';
 
 const I = '    ';
@@ -255,7 +255,9 @@ function bindPath(ctx: XCtx, bind: string | undefined): { binding: (suffix?: str
 }
 const command = (ctx: XCtx, actionId: string | undefined, param = false) =>
   actionId ? ` Command="${vmBinding(ctx, cmd(actionId))}"${param ? ' CommandParameter="{Binding}"' : ''}` : '';
-const a = (s: unknown) => xmlEsc(String(s ?? ''));
+/** Literal text for a XAML attribute. A value starting with { is read as a markup extension
+ *  ({Binding …}, {x:Static …}); the {} escape sequence makes it plain text. */
+const a = (s: unknown) => { const v = xmlEsc(String(s ?? '')); return v.startsWith('{') ? `{}${v}` : v; };
 
 function margin(dir: 'v' | 'h', first: boolean, gap: number) {
   if (first || !gap) return '';
@@ -414,7 +416,7 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
     }
     case 'loading': out = one(`<StackPanel Orientation="Horizontal"><ProgressBar IsIndeterminate="True" Width="80" Height="8" VerticalAlignment="Center" /><TextBlock Text="${a(p.text ?? 'Loading…')}" Margin="8,0,0,0" Opacity="0.7" /></StackPanel>`); break;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       const lf = b?.field.type === 'list' ? b.field : undefined;
       const row = n.on?.rowClick;
       out = !lf ? [`${ind}<!-- TODO #${n.id}: table isn't bound to a list -->`] : labelled(n, ind, common, (i) => [

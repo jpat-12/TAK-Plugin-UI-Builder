@@ -13,7 +13,7 @@ import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
 import { actionParams, actionsJava, buildModel, CLOCK_HELPERS, pluginStateJava, type JavaModel, type JField } from './atak/java';
-import { camel, commentSafe, HEADER_NOTE, javaIdent, pascal, strLit, upperSnake, type FileMap } from './common';
+import { camel, commentSafe, HEADER_NOTE, javaIdent, pascal, strLit, upperSnake, tableColumns, type FileMap } from './common';
 import { ALERT_COLORS, gridColumns, optionsOf } from './atak/layout';
 
 const J = '    ';
@@ -369,7 +369,7 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       else B(`// TODO #${n.id}: show this device's callsign`);
       return v;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       if (!r || r.jf.f.type !== 'list' || inRow(ctx)) { B(`// TODO #${n.id}: table isn't bound to a top-level list`); return ''; }
       const items = ctx.m.items.get(r.jf.f)!;
       const cell = (c: string) => {

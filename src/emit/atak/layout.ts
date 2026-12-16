@@ -10,7 +10,7 @@
 import { componentSpec } from '../../spec/catalog';
 import { hiddenOn, withOverrides } from '../../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../../spec/types';
-import { androidStr, camel, commentSafe, snake, xmlEsc } from '../common';
+import { androidStr, camel, commentSafe, snake, tableColumns, xmlEsc } from '../common';
 
 /** wrap = the FrameLayout around anything with a show-when rule, so the whole thing (label included) hides */
 export type Role = 'main' | 'value' | 'action' | 'input' | 'header' | 'body' | 'tab' | 'empty' | 'wrap';
@@ -295,7 +295,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
   const s = (prop: string, fallback = '') => (typeof p[prop] === 'string' && p[prop] ? String(p[prop]) : fallback);
   const textRes = (prop: string, fallback = '') => str(ctx.res, node.id, prop, s(prop, fallback));
   const field = fieldFor(ctx, node.bind);
-  const comment = node.visibleWhen ? [`${ind}<!-- #${node.id}: shown only when ${node.visibleWhen.key} ${node.visibleWhen.op} ${node.visibleWhen.value ?? ''} (applied in Java) -->`] : [];
+  const comment = node.visibleWhen ? [`${ind}<!-- ${commentSafe(`#${node.id}: shown only when ${node.visibleWhen.key} ${node.visibleWhen.op} ${node.visibleWhen.value ?? ''} (applied in Java)`)} -->`] : [];
   // inner elements of a labelled wrapper sit flush; the wrapper takes the parent's spacing
   const wrapped = typeof p.label === 'string' && p.label && !['checkbox', 'toggle'].includes(node.type);
   const own = (w: 'match' | 'wrap'): Attrs => (wrapped ? [['android:layout_width', w === 'match' ? 'match_parent' : 'wrap_content'], ['android:layout_height', 'wrap_content']] : place(pos, node, w));
@@ -412,7 +412,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
       lines = single('TextView', 'main', [['android:textStyle', 'bold']], 'wrap');
       break;
     case 'table':
-      return [...comment, ...listView(ctx, node, ind, pos, true, Array.isArray(p.columns) ? (p.columns as string[]) : [])];
+      return [...comment, ...listView(ctx, node, ind, pos, true, tableColumns(p))];
     case 'map-point-picker':
     case 'data-package-attach':
     case 'chat-send': {

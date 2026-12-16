@@ -7,7 +7,7 @@ import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, xmlEsc, type FileMap } from './common';
+import { commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, xmlEsc, tableColumns, type FileMap } from './common';
 
 interface Scope {
   /** item variable name at this depth ("item", "item2") */
@@ -146,7 +146,7 @@ function actionsTs(p: Project): string {
   ];
   for (const a of p.actions) {
     const t = items.get(a.id);
-    out.push(`${T}/**`, `${T} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${v}`).join(', ')}` : ''}]`,
+    out.push(`${T}/**`, `${T} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${commentSafe(v)}`).join(', ')}` : ''}]`,
       `${T} * ${commentSafe(a.intent || 'TODO: no description; ask the designer.')}`, `${T} */`,
       `${T}${jsIdent(camelId(a.id))}(${t ? `item: ${t} | null = null` : ''}): void {`,
       `${T}${T}console.warn('[plugin-${shortName(p)}] TODO ${a.id}'${t ? ', item' : ''});`, `${T}},`);
@@ -193,12 +193,14 @@ function cond(ctx: Ctx, n: Node): string | undefined {
   const truthy = t === 'list' ? `${r.expr}.length > 0` : `!!${r.expr}`;
   if (v.op === 'truthy') return truthy;
   if (v.op === 'falsy') return `!(${truthy})`;
-  const lit = t === 'number' ? String(Number(v.value)) : t === 'boolean' ? String(v.value === true || v.value === 'true') : `'${String(v.value).replace(/'/g, "\\'")}'`;
+  const lit = t === 'number' ? String(Number(v.value)) : t === 'boolean' ? String(v.value === true || v.value === 'true') : strLit(String(v.value));
   return `${r.expr} ${v.op === 'eq' ? '===' : '!=='} ${lit}`;
 }
 
 const on = (ctx: Ctx, actionId: string | undefined, arg = '') => (actionId ? `${use(ctx, 'actions')}.${jsIdent(camelId(actionId))}(${arg})` : undefined);
-const esc = (s: unknown) => xmlEsc(String(s ?? ''));
+/** Template text and attribute values. Braces become entities so designer text can't open a
+ *  {{ }} interpolation; Vue decodes them back when it renders, in text and attributes alike. */
+const esc = (s: unknown) => xmlEsc(String(s ?? '')).replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
 
 function node(ctx: Ctx, raw: Node, ind: string): string[] {
   const n = withOverrides(raw, 'cloudtak');
@@ -348,7 +350,7 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
     }
     case 'loading': out = L(`${ind}<div ${self('d-flex align-items-center gap-2 text-secondary')}><span class="spinner-border spinner-border-sm" role="status"></span>${esc(p.text ?? 'Loading…')}</div>`); break;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       const lr = r?.field.type === 'list' ? r : undefined;
       const row = on(ctx, n.on?.rowClick, 'row');
       const itemOpt = (col: string) => {
@@ -397,7 +399,9 @@ function panelVue(p: Project, s: Screen): string {
     script.push('', '/** one shared 1-second clock for every timer on this panel */', 'const now = ref(Date.now());',
       'const clock = window.setInterval(() => { now.value = Date.now(); }, 1000);', 'onUnmounted(() => window.clearInterval(clock));');
   }
-  script.push('</script>');
+  // "</script" anywhere inside the block (even in a comment) would end it early
+  const scriptBody = script.map((l, i) => (i ? l.replace(/<\//g, '<\\/') : l));
+  scriptBody.push('</script>');
   return [
     '<template>',
     `${T}<div class="takui-panel p-2">`,
@@ -405,7 +409,7 @@ function panelVue(p: Project, s: Screen): string {
     ...body,
     `${T}</div>`,
     '</template>', '',
-    ...script, '',
+    ...scriptBody, '',
   ].join('\n');
 }
 

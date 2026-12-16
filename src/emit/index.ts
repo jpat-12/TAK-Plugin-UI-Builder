@@ -5,7 +5,7 @@
 import type { Project, Target } from '../spec/types';
 import { emitAtak } from './atak';
 import { emitCloudtak } from './cloudtak';
-import type { FileMap } from './common';
+import { assertEmittable, type FileMap } from './common';
 import { emitWebtak } from './webtak';
 import { emitTakx } from './takx';
 import { emitWeartak } from './weartak';
@@ -13,13 +13,19 @@ import { emitWintak } from './wintak';
 
 export type { FileMap };
 
+/** Every emitter refuses a project whose ids, keys or binds aren't plain identifiers */
+const guarded = (emit: (p: Project) => FileMap) => (p: Project): FileMap => {
+  assertEmittable(p);
+  return emit(p);
+};
+
 export const EMITTERS: Partial<Record<Target, (p: Project) => FileMap>> = {
-  atak: emitAtak,
-  cloudtak: emitCloudtak,
-  wintak: emitWintak,
-  webtak: emitWebtak,
-  takx: emitTakx,
-  weartak: emitWeartak,
+  atak: guarded(emitAtak),
+  cloudtak: guarded(emitCloudtak),
+  wintak: guarded(emitWintak),
+  webtak: guarded(emitWebtak),
+  takx: guarded(emitTakx),
+  weartak: guarded(emitWeartak),
 };
 
 /** Generated scaffold per selected target that has an emitter */
