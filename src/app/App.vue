@@ -12,7 +12,7 @@ import JsonPanel from '../data/JsonPanel.vue';
 import CodePanel from '../data/CodePanel.vue';
 import TopBar from './TopBar.vue';
 import ProblemsBar from './ProblemsBar.vue';
-import TemplateGallery from './TemplateGallery.vue';
+import NewProjectWizard from './NewProjectWizard.vue';
 import Tour from '../tour/Tour.vue';
 import ExportDialog from '../export/ExportDialog.vue';
 import DraftDialog from '../ai/DraftDialog.vue';
@@ -56,7 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <TopBar />
     <div v-if="store.restoreNote" class="note">{{ store.restoreNote }} <button @click="store.restoreNote = ''">OK</button></div>
     <div class="main" :class="{ wide: tab !== 'add' && tab !== 'code', code: tab === 'code' }">
-      <aside class="left">
+      <aside class="left" data-tour="left">
         <nav class="tabs">
           <button v-for="t in TABS" :key="t.id" :class="{ on: tab === t.id }" :data-tour="'tab-' + t.id" @click="tab = t.id">
             {{ t.label }}<small v-if="t.id === 'data'"> {{ store.project.state.length }}</small><small v-if="t.id === 'actions'"> {{ store.project.actions.length }}</small>
@@ -77,7 +77,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </aside>
     </div>
     <ProblemsBar />
-    <TemplateGallery />
+    <NewProjectWizard />
     <ExportDialog />
     <DraftDialog />
     <Tour />

@@ -5,8 +5,8 @@ import { ref } from 'vue';
 import { loadProject } from '../spec/load';
 import type { Project } from '../spec/types';
 import { useProject } from '../store/project';
-import { draftOpen, galleryOpen, signals } from './ui';
-import { tourActive } from '../tour/state';
+import { draftOpen, signals, wizardOpen } from './ui';
+import { startTour } from '../tour/state';
 import { exportOpen } from '../export/state';
 import { CHANNEL } from './channel';
 
@@ -40,8 +40,8 @@ function onSave() {
     <span v-if="CHANNEL === 'dev'" class="devtag" title="Preview of upcoming features. Projects here are kept separate from the live site; use Save file to keep anything important.">DEV PREVIEW</span>
     <span class="name">{{ store.project.meta.name || 'Untitled' }} <small>v{{ store.project.meta.version }}</small></span>
     <span class="spacer" />
-    <button title="Take the 2-minute guided tour" @click="tourActive = true">Tour</button>
-    <button @click="galleryOpen = true">New…</button>
+    <button title="Take the 2-minute guided tour" @click="startTour('build')">Tour</button>
+    <button title="Start a new project: name it, pick platforms, then look around" @click="wizardOpen = true">New…</button>
     <button title="Describe a screen in words; Claude drafts it" @click="draftOpen = true">✨ Describe…</button>
     <button @click="fileInput?.click()">Open…</button>
     <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onOpen" />
