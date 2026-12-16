@@ -14,6 +14,7 @@ import { assertEmittable } from '../src/emit/common';
 import { loadProject } from '../src/spec/load';
 import { TARGETS, type Project } from '../src/spec/types';
 import { TEMPLATES } from '../src/templates';
+import { brandRaw } from './branded';
 
 const MARK = 'PWNED';
 /** Breakouts for every target language, plus line terminators that end // comments in some of them */
@@ -219,6 +220,8 @@ function problemsIn(path: string, body: string): string[] {
     if (path.endsWith('.xml')) return xmlProblems(body, path, false);
     if (path.endsWith('.vue')) return vueCode(body, path).some((x) => x === MARK || x === `style:${MARK}`) ? [`${path}: payload reached Vue code`] : [];
     if (/\.(m?js|ts)$/.test(path)) return tsIdentifiers(body, path).some((x) => x === MARK) ? [`${path}: payload reached JS/TS code`] : [];
+    // stylesheets only ever hold validated colors and fixed rules: no project text at all
+    if (path.endsWith('.css')) return body.includes(MARK) ? [`${path}: project text reached CSS`] : [];
   } catch (e) {
     return [`${path}: ${(e as Error).message}`];
   }
@@ -226,7 +229,8 @@ function problemsIn(path: string, body: string): string[] {
 }
 
 describe('generated code never executes project-file text', () => {
-  for (const t of TEMPLATES) {
+  // the branded variant adds an icon, colors and a banner, whose title and subtitle are free text too
+  for (const t of TEMPLATES.flatMap((x) => [x, { ...x, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }])) {
     it(`${t.name}: payload in every text field stays inside literals and comments`, () => {
       const problems: string[] = [];
       for (const plant of [undefined, ...LEADING.map((l) => () => l)]) {

@@ -93,7 +93,7 @@ export function buildHandoff(p: Project, opts: HandoffOptions): string {
   }
 
   // ---- platforms ----
-  lookSection(p, line);
+  lookSection(p, line, !!opts.scaffold?.length);
 
   line('## Platforms');
   line();
@@ -241,7 +241,7 @@ const THEME_ROLES: { key: keyof Theme; name: string; where: string }[] = [
 ];
 
 /** "Look and feel": the custom icon + colors, only when the designer set any */
-function lookSection(p: Project, line: (s?: string) => void) {
+function lookSection(p: Project, line: (s?: string) => void, scaffolded = false) {
   const t = p.theme ?? {};
   const roles = THEME_ROLES.filter((r) => t[r.key]);
   if (!p.entry.iconImage && !roles.length && !p.banner) return;
@@ -260,6 +260,10 @@ function lookSection(p: Project, line: (s?: string) => void) {
     line('Define them once per platform (Android `res/values/colors.xml`, a WPF `ResourceDictionary`, CSS custom properties for CloudTAK/WebTAK, one Java `Color` constants class for TAKX) and reference them; don\'t repeat hex values in layouts.');
   }
   if (p.banner) bannerLines(p, line);
+  if (scaffolded) {
+    line();
+    line('The generated scaffold already applies these (icon files, color definitions and the banner); each `SCAFFOLD.md` says where. Keep them when you wire it in.');
+  }
   line();
 }
 

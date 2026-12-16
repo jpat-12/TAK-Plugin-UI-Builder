@@ -15,10 +15,13 @@
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { Action, ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
 import {
-  countCards, elementRole, headingTitle, optionsFor, settingsFields, wearIcon, weartakHome, weartakPages,
+  countCards, elementRole, headingTitle, optionsFor, settingsFields, wearIcon, weartakBanner, weartakHome, weartakPages,
   WEARTAK_MAX_CARDS,
 } from '../spec/weartak';
-import { camel, commentSafe, HEADER_NOTE, itemFieldsOf, pascal, upperSnake, tableColumns, type FileMap } from './common';
+import {
+  bannerPlan, camel, commentSafe, HEADER_NOTE, itemFieldsOf, lookOf, pascal, presentImages, shortName, upperSnake, tableColumns,
+  type FileMap, type ImagePaths,
+} from './common';
 
 const I = '    ';
 
@@ -485,6 +488,11 @@ function pageFun(ctx: Ctx, s: Screen, home: string | undefined): string {
   ctx.L.push('', `${I}/** ${commentSafe(s.title)} (#${s.id}, ${s.surface}). Needs ${countCards(ctx.p, s)} card(s) with every condition true; the host shows ${WEARTAK_MAX_CARDS}. */`,
     `${I}private fun ${fn}(cards: MutableList<MainUiCardParcel>) {`);
   if (s.id !== home) ctx.L.push(`${I}${I}back(cards)`);
+  if (weartakBanner(ctx.p, s)) {
+    const b = bannerPlan(ctx.p)!;
+    // "#" can't start a component id, so the banner's card id can't collide with one
+    ctx.L.push(`${I}${I}status(cards, "#banner", ${kt(b.title)}${b.subtitle ? `, ${kt(b.subtitle)}` : ''}) // the banner: the host draws no logos or custom colors`);
+  }
   const start = ctx.L.length;
   const walkTop = (raw: Node, ind: string) => {
     const n = withOverrides(raw, 'weartak');
@@ -755,7 +763,9 @@ function scaffoldMd(p: Project, m: Model): string {
     '   - after `SettingsApplyValidator.applySettingsWithResult(...)` succeeds → `ui.applySettings(result.values)`',
     '   - `onHostSettingsChanged(host)` → `ui.hostCallsign = host.callsign`',
     '   - keep advertising `hostedMainUi = true` in `getCapabilities()`',
-    '5. Build and test: `./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug` (JDK 17, Android SDK).', '',
+    '5. Build and test: `./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug` (JDK 17, Android SDK).',
+    ...(p.entry.iconImage ? [`6. **Launch icon:** \`app/src/main/res/drawable/${shortName(p)}_icon.png\` is the designer's icon. Point the manifest's \`android:icon\` at \`@drawable/${shortName(p)}_icon\` in place of the starter's icon.`] : []),
+    '',
     '## What the watch shows', '',
     `- **Plugin menu entry** (WearTAK Settings → Plugins): the plugin's display name, "${p.entry.label}". It opens the hosted page on \`${home ?? '(no page)'}\`.`,
     `- **Hosted page**: ${pages.map((s) => `\`${s.id}\` (${countCards(p, s)} cards)`).join(', ') || 'none'}. One page at a time; navigate actions switch it and the header's back arrow returns to \`${home ?? ''}\`.`,
@@ -765,6 +775,8 @@ function scaffoldMd(p: Project, m: Model): string {
     '  number/slider → NUMBER, dropdown/radio → SELECT). That is the only place the watch can type text or numbers.',
     '- **On the page**, a switch bound to a yes/no field is a chip that flips it, and a dropdown or radio group is a chip that',
     '  steps through its choices. Other inputs show their value read-only.',
+    ...(p.banner ? [`- **Banner**: a title card ("${bannerPlan(p)!.title}") at the top of ${(p.banner.showOn ?? 'home') === 'all' ? 'every page' : `\`${home ?? ''}\``}. The host draws cards itself, so banner logos don't show on the watch.`] : []),
+    ...(Object.keys(lookOf(p)).length ? ['- **Colors**: the hosted page is drawn in WearTAK\'s own colors (the schema has no color fields), so the designer\'s highlight, button and title-bar colors don\'t apply on the watch.'] : []),
     ...(over.length ? ['', `**Over the card limit:** ${over.map((s) => `\`${s.id}\` needs ${countCards(p, s)}`).join(', ')}. The host shows ${WEARTAK_MAX_CARDS}; the extra cards are dropped. Split the screen.`] : []),
     '', '## Limits (WearTakPluginContract / MainUiActionContract)', '',
     `- ${WEARTAK_MAX_CARDS} cards per page, 32 settings fields, card ids up to 128 UTF-8 bytes, titles up to 256. Lists stop at the limit with a "+N more" card.`,
@@ -775,6 +787,11 @@ function scaffoldMd(p: Project, m: Model): string {
     '- Install with an authorized device and a compatible signer; production signing is on TAK.gov.', '',
     '_Checked by the builder\'s tests: compiled with kotlinc against the WearTAK plugin SDK source at bd4ec11. Not yet run on a watch._', '',
   ].join('\n');
+}
+
+/** The launch icon as an Android drawable in the starter app (its manifest icon). Banner logos aren't used: the host draws the page. */
+export function weartakImages(p: Project): ImagePaths {
+  return presentImages(p, { icon: `app/src/main/res/drawable/${shortName(p)}_icon.png` });
 }
 
 export function emitWeartak(p: Project): FileMap {

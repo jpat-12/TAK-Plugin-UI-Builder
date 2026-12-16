@@ -13,7 +13,10 @@ import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
 import { actionParams, actionsJava, buildModel, CLOCK_HELPERS, pluginStateJava, type JavaModel, type JField } from './atak/java';
-import { camel, commentSafe, HEADER_NOTE, javaIdent, pascal, strLit, upperSnake, tableColumns, type FileMap } from './common';
+import {
+  bannerOn, bannerPlan, camel, commentSafe, HEADER_NOTE, javaIdent, lookOf, pascal, presentImages, strLit, upperSnake, tableColumns,
+  type FileMap, type ImagePaths, type ImageRef,
+} from './common';
 import { ALERT_COLORS, gridColumns, optionsOf } from './atak/layout';
 
 const J = '    ';
@@ -123,6 +126,7 @@ function container(ctx: SCtx, c: ContainerNode): string {
     case 'section':
       B(`final JPanel ${v} = box(BoxLayout.Y_AXIS);`,
         c.props.title ? `${v}.setBorder(BorderFactory.createTitledBorder(${strLit(String(c.props.title))}));` : `${v}.setBorder(BorderFactory.createEtchedBorder());`);
+      if (c.props.title && lookOf(ctx.p).accent) B(`((javax.swing.border.TitledBorder) ${v}.getBorder()).setTitleColor(Look.ACCENT);`);
       kids(ctx, c, v, true);
       break;
     case 'collapsible':
@@ -221,6 +225,7 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       B(`final JButton ${v} = ${sizeFor(p.fullWidth === true)}(new JButton(${strLit(text)}));`);
       if (n.type === 'icon-button') B(`${v}.setToolTipText(${strLit(String(p.tooltip ?? ''))}); // TODO icon: ${commentSafe(String(p.icon ?? ''))}`);
       if (p.style === 'danger') B(`${v}.setForeground(new Color(0xC62828));`);
+      if (n.type === 'button' && (p.style ?? 'primary') === 'primary' && lookOf(ctx.p).primary) B(`${v}.setBackground(Look.PRIMARY);`, `${v}.setForeground(Look.PRIMARY_TEXT);`);
       if (p.style === 'subtle') B(`${v}.setContentAreaFilled(false);`, `${v}.setBorderPainted(false);`);
       const click = call(ctx, n.on?.click);
       if (click) B(`${v}.addActionListener(e -> ${click});`);
@@ -324,6 +329,7 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
     case 'divider': B(`final JSeparator ${v} = wide(new JSeparator());`); return v;
     case 'progress':
       B(`final JProgressBar ${v} = wide(new JProgressBar(0, ${Number(p.max ?? 100)}));`);
+      if (lookOf(ctx.p).accent) B(`${v}.setForeground(Look.ACCENT);`);
       if (r?.jf.f.type === 'number') live(ctx, `${v}.setValue((int) ${r.expr});`);
       else B(`${v}.setIndeterminate(true);`);
       return wrap(v);
@@ -460,6 +466,7 @@ function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
     `${J}${J}final JPanel north = new JPanel(new BorderLayout());`,
     `${J}${J}north.add(content, BorderLayout.NORTH);`,
     `${J}${J}add(new JScrollPane(north), BorderLayout.CENTER);`,
+    ...(bannerOn(p, s) ? [`${J}${J}add(Look.banner(), BorderLayout.NORTH);`] : []),
     `${J}${J}render();`,
     // javax.swing.Timer fires on the EDT, so render() stays on the Swing thread
     ...(ctx.clock ? [`${J}${J}// timers: re-render once a second (runs on the EDT). Stop it if the panel is ever disposed.`, `${J}${J}new javax.swing.Timer(1000, e -> render()).start();`] : []),
@@ -511,6 +518,78 @@ function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
   const body = code.replace('@@IMPORTS@@', '');
   const imports = IMPORTS.filter((i) => new RegExp(`\\b${i.split('.').pop()}\\b`).test(body)).map((i) => `import ${i};`);
   return code.replace('@@IMPORTS@@', imports.join('\n') + '\n');
+}
+
+// ------------------------------------------------------------------ look: icon, colors, banner
+
+const iconResource = (p: Project) => `${p.meta.packageId.split('.').pop()}.png`;
+
+/** Uploaded pictures as classpath resources (the launch icon is the @PluginSpecification iconPath) */
+export function takxImages(p: Project): ImagePaths {
+  const base = p.meta.packageId.split('.').pop();
+  return presentImages(p, { icon: `src/main/resources/${iconResource(p)}`, 'banner-left': `src/main/resources/${base}-banner-left.png`, 'banner-right': `src/main/resources/${base}-banner-right.png` });
+}
+
+const hex = (c: string) => `new Color(0x${c.slice(1).toUpperCase()})`;
+
+/** Look.java: the designer's colors as Color constants, and the banner component */
+function lookJava(p: Project, m: JavaModel): string {
+  const l = lookOf(p);
+  const b = bannerPlan(p);
+  const res = takxImages(p);
+  const resName = (r: ImageRef | undefined) => (r && res[r] ? res[r]!.replace('src/main/resources/', '') : undefined);
+  const consts: string[] = [];
+  if (l.accent) consts.push(`${J}/** Highlight: section titles, progress bars, the banner's bottom line */`, `${J}public static final Color ACCENT = ${hex(l.accent)};`);
+  if (l.primary) consts.push(`${J}/** Main ("primary") buttons, and readable text on them */`, `${J}public static final Color PRIMARY = ${hex(l.primary)};`, `${J}public static final Color PRIMARY_TEXT = ${hex(l.primaryText!)};`);
+  if (l.header) consts.push(`${J}/** Title bar, where TAKX lets the plugin color it */`, `${J}public static final Color HEADER = ${hex(l.header)};`, `${J}public static final Color HEADER_TEXT = ${hex(l.headerText!)};`);
+  const out = [
+    `package ${m.pkg};`, '',
+    ...(b ? ['import java.awt.BorderLayout;', 'import java.awt.Component;', 'import java.awt.Font;', 'import java.awt.Image;', 'import java.net.URL;',
+      'import javax.swing.BorderFactory;', 'import javax.swing.BoxLayout;', 'import javax.swing.ImageIcon;', 'import javax.swing.JComponent;', 'import javax.swing.JLabel;', 'import javax.swing.JPanel;', 'import javax.swing.UIManager;'] : []),
+    'import java.awt.Color;', '',
+    `/** The designer's colors${b ? ' and banner' : ''} (ui-spec "theme"${b ? ', "banner"' : ''}). ${HEADER_NOTE} */`,
+    'public final class Look {', '',
+    `${J}private Look() {}`, '',
+    ...consts,
+  ];
+  if (b) {
+    const align = b.align === 'center' ? 'Component.CENTER_ALIGNMENT' : 'Component.LEFT_ALIGNMENT';
+    const left = resName(b.left);
+    const right = resName(b.right);
+    out.push('',
+      `${J}/** The banner strip above a screen's content: logos, title${b.subtitle ? ', subtitle' : ''}, and a line in the highlight color. */`,
+      `${J}public static JComponent banner() {`,
+      `${J}${J}final JPanel banner = new JPanel(new BorderLayout(8, 0));`,
+      ...(b.bg ? [`${J}${J}banner.setBackground(${hex(b.bg)});`] : []),
+      `${J}${J}final Color line = ${l.accent ? 'ACCENT' : 'UIManager.getColor("Component.focusColor") != null ? UIManager.getColor("Component.focusColor") : Color.GRAY'};`,
+      `${J}${J}banner.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, line), BorderFactory.createEmptyBorder(8, 8, 8, 8)));`,
+      ...(left ? [`${J}${J}final JLabel left = logo(${strLit(left)});`, `${J}${J}if (left != null) banner.add(left, BorderLayout.WEST);`] : []),
+      `${J}${J}final JPanel text = new JPanel();`,
+      `${J}${J}text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));`,
+      `${J}${J}text.setOpaque(false);`,
+      `${J}${J}final JLabel title = new JLabel(${strLit(b.title)});`,
+      `${J}${J}title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));`,
+      `${J}${J}title.setAlignmentX(${align});`,
+      ...(b.fg ? [`${J}${J}title.setForeground(${hex(b.fg)});`] : []),
+      `${J}${J}text.add(title);`,
+      ...(b.subtitle ? [`${J}${J}final JLabel subtitle = new JLabel(${strLit(b.subtitle)});`, `${J}${J}subtitle.setFont(subtitle.getFont().deriveFont(11f));`,
+        `${J}${J}subtitle.setAlignmentX(${align});`, ...(b.fg ? [`${J}${J}subtitle.setForeground(${hex(b.fg)});`] : []), `${J}${J}text.add(subtitle);`] : []),
+      `${J}${J}banner.add(text, BorderLayout.CENTER);`,
+      ...(right ? [`${J}${J}final JLabel right = logo(${strLit(right)});`, `${J}${J}if (right != null) banner.add(right, BorderLayout.EAST);`] : []),
+      `${J}${J}return banner;`,
+      `${J}}`, '',
+      `${J}/** A logo from the plugin's resources, 44 px tall; null if the resource is missing */`,
+      `${J}static JLabel logo(String resource) {`,
+      `${J}${J}final URL url = Look.class.getClassLoader().getResource(resource);`,
+      `${J}${J}if (url == null) return null;`,
+      `${J}${J}final ImageIcon icon = new ImageIcon(url);`,
+      `${J}${J}final int h = 44;`,
+      `${J}${J}final int w = Math.max(1, icon.getIconWidth() * h / Math.max(1, icon.getIconHeight()));`,
+      `${J}${J}return new JLabel(new ImageIcon(icon.getImage().getScaledInstance(w, h, Image.SCALE_SMOOTH)));`,
+      `${J}}`);
+  }
+  out.push('}', '');
+  return out.join('\n');
 }
 
 function defaultActionsJava(p: Project, m: JavaModel): string {
@@ -626,6 +705,7 @@ export function emitTakx(p: Project): FileMap {
     files[`${dir}/${cls}.java`] = panelJava(p, m, s, cls);
     lines.push(`- **${s.title}** (${s.surface}) → \`${cls}\`${p.entry.openScreen === s.id ? ' (mounted in start(), with a toolbar button)' : ` (open with \`show${pascal(s.id)}()\`)`}`);
   }
+  if (Object.keys(lookOf(p)).length || p.banner) files[`${dir}/Look.java`] = lookJava(p, m);
   const pluginCls = `${pascal(p.meta.name || 'Plugin')}Plugin`;
   files[`src/main/java/${p.meta.packageId.replace(/\./g, '/')}/${pluginCls}.java`] = pluginJava(p, m, panels);
   files['SCAFFOLD.md'] = [
@@ -633,11 +713,15 @@ export function emitTakx(p: Project): FileMap {
     'Java 17 + Swing, shaped after the TAKX 5.8.0 SDK curriculum\'s app plugin (RavenAppPlugin). Then:', '',
     '1. Start from the SDK\'s plugin project (`takx-raven-plugin-offline`): copy its `build.gradle` / `settings.gradle`, set',
     '   `takxInstallDir`, `takxVersion`, `takKernelVersion` and `worldwindVersion` to match your TAKX install, and drop `src/` in.',
-    `2. Add the plugin icon at \`src/main/resources/${p.meta.packageId.split('.').pop()}.png\`.`,
+    p.entry.iconImage
+      ? `2. The plugin icon is the designer's: \`src/main/resources/${iconResource(p)}\` (the \`iconPath\` and toolbar button icon).`
+      : `2. Add the plugin icon at \`src/main/resources/${iconResource(p)}\`.`,
     `3. Implement \`DefaultActions\` (or your own \`Actions\`): each method's doc is the designer's description. After changing`,
     '   state from an action, call the panel\'s `render()` on the EDT.',
     '4. Remembered fields load in `start()` and save in `stop()` (java.util.prefs). Swap in a TAKX settings API if your build has one.',
-    '5. Globe interactions (pick a point, show on map) are TODOs: see the SDK\'s RavenAppPanel for `delegate.getGlobeManager()`.', '',
+    '5. Globe interactions (pick a point, show on map) are TODOs: see the SDK\'s RavenAppPanel for `delegate.getGlobeManager()`.',
+    ...(Object.keys(lookOf(p)).length || p.banner ? [`6. **Colors${p.banner ? ' and banner' : ''}:** \`Look.java\` holds the designer's colors as \`Color\` constants${p.banner ? ' and `Look.banner()`, which the screens that show the banner add at the top (logos load from `src/main/resources/`)' : ''}. Panels reference them; don't repeat hex values.`] : []),
+    '',
     '## Screens', '', ...lines, '',
     '## Verified', '',
     'The builder\'s tests compile this scaffold with `javac --release 17`: panels, state and actions against the JDK, and',

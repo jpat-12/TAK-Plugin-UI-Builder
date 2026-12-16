@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { emitTakx } from '../src/emit/takx';
 import { loadProject } from '../src/spec/load';
 import { TEMPLATES } from '../src/templates';
+import { brandRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'takx');
 let javac = false;
@@ -34,8 +35,15 @@ const STUBS: Record<string, string> = {
   'gov/takx/platform/ui/ComponentDescriptorBuilder.java': 'package gov.takx.platform.ui;\nimport java.awt.Component;\nimport java.net.URL;\nimport gov.takx.api.ui.ComponentPosition;\npublic class ComponentDescriptorBuilder {\n  public ComponentDescriptorBuilder(Class<?> c, String title) {}\n  public ComponentDescriptorBuilder(Component c, String title) {}\n  public ComponentDescriptorBuilder setIcon(URL u) { return this; }\n  public ComponentDescriptorBuilder setComponentPosition(ComponentPosition p) { return this; }\n  public ComponentDescriptorBuilder setToolbarButtonVisible(boolean b) { return this; }\n  public ComponentDescriptorBuilder setTooltipText(String s) { return this; }\n  public ComponentDescriptorBuilder setCloseable(boolean b) { return this; }\n  public ComponentDescriptor build() { return new ComponentDescriptor(); }\n}\n',
 };
 
-const projects = TEMPLATES.map((t) => {
-  const r = loadProject(t.raw);
+/** every template, plain and with icon, colors and banner (Look.java) */
+/** (javac compiles them all at once, so the branded copy gets its own package) */
+const rebrand = (raw: unknown) => {
+  const o = brandRaw(raw) as { meta: { packageId: string } };
+  o.meta.packageId += 'branded';
+  return o;
+};
+const projects = TEMPLATES.flatMap((t) => [t.raw, rebrand(t.raw)]).map((raw) => {
+  const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
 });
