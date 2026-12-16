@@ -1,9 +1,13 @@
-# Runs on every push to the weartak branch. When it passes, "Deploy to GitHub Pages" (which runs
-# from main, the only branch allowed to deploy) rebuilds the site with this branch at /weartak/.
+# Runs on every push to the weartak branch and on every pull request into it (including PRs from
+# forks: read-only token, no secrets). On a push, when it passes, "Deploy to GitHub Pages" (which
+# runs from main, the only branch allowed to deploy) rebuilds the site with this branch at /weartak/.
+# On a PR, "WearTAK auto-merge" waits for this job before merging.
 name: WearTAK branch check
 
 on:
   push:
+    branches: [weartak]
+  pull_request:
     branches: [weartak]
 
 permissions:
@@ -20,4 +24,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: VITE_CHANNEL=weartak npm run build

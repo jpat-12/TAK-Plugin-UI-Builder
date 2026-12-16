@@ -1,0 +1,67 @@
+# Merges pull requests into the weartak branch from the people listed in AUTOMERGE_USERS, so their
+# changes go live at <site>/weartak/ without waiting for a review. Safety rules:
+#   - pull_request_target runs THIS file from weartak, never the PR's copy, and nothing here checks
+#     out or runs the PR's code: it only reads the PR through the API and calls merge.
+#   - Only PRs into weartak. main and dev are never touched.
+#   - Only PRs that pass "WearTAK branch check" (which runs the PR's code with a read-only token).
+#   - Never PRs that change .github/ (workflows or this list): those wait for JOn.
+# Merges made with the GitHub token don't start other workflows, so this redeploys Pages itself.
+name: WearTAK auto-merge
+
+on:
+  pull_request_target:
+    branches: [weartak]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+
+concurrency:
+  group: weartak-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # GitHub usernames whose PRs into weartak merge automatically, space separated
+  AUTOMERGE_USERS: ""
+
+jobs:
+  merge:
+    if: github.event.pull_request.base.ref == 'weartak' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge when allowed and the check passes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          allowed=no
+          for u in $AUTOMERGE_USERS; do [ "${u,,}" = "${AUTHOR,,}" ] && allowed=yes; done
+          if [ "$allowed" != yes ]; then echo "$AUTHOR is not on the auto-merge list: leaving PR #$PR for review."; exit 0; fi
+
+          if gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' | grep -q '^\.github/'; then
+            echo "PR #$PR changes .github/: leaving it for review."; exit 0
+          fi
+
+          # wait up to 15 minutes for "WearTAK branch check" on this exact commit
+          for i in $(seq 1 90); do
+            res=$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=check&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
+            case "$res" in
+              "completed success") break ;;
+              completed*) echo "Check finished as '$res': not merging PR #$PR."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          [ "$res" = "completed success" ] || { echo "Check didn't finish in time: not merging PR #$PR."; exit 1; }
+
+          # sha pins the merge to the commit that passed: a newer push makes it refuse
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" --jq .message
+          gh api -X POST "repos/$REPO/actions/workflows/pages.yml/dispatches" -f ref=main
+          echo "Merged PR #$PR and started the Pages deploy."
