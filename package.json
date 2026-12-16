@@ -10,7 +10,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "schema": "tsx scripts/gen-schema.ts"
+    "schema": "tsx scripts/gen-schema.ts",
+    "check": "tsx scripts/check-spec.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.1.0",
