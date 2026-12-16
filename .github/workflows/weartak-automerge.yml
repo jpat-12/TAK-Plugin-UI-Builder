@@ -25,7 +25,7 @@ concurrency:
 
 env:
   # GitHub usernames whose PRs into weartak merge automatically, space separated
-  AUTOMERGE_USERS: ""
+  AUTOMERGE_USERS: "aegorsuch"
 
 jobs:
   merge:
