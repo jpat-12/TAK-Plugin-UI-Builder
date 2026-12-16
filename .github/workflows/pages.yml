@@ -18,18 +18,39 @@ on:
     branches: [dev, weartak]
   workflow_dispatch:
 
+# The weartak branch takes auto-merged changes from outside contributors, so it builds in its own
+# job with a read-only token and hands over only its dist/. Deploy rights (pages, id-token) are
+# given to the deploy job alone.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  weartak:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    continue-on-error: true   # a broken or missing weartak branch never blocks the live site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: weartak
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci && VITE_CHANNEL=weartak npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weartak-dist
+          path: dist
+          retention-days: 1
+
+  build:
+    needs: weartak
+    if: always() && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,12 +63,6 @@ jobs:
         with:
           ref: dev
           path: dev
-      - id: weartak
-        uses: actions/checkout@v4
-        continue-on-error: true   # no weartak branch: skip that copy
-        with:
-          ref: weartak
-          path: weartak
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -61,20 +76,23 @@ jobs:
           npm ci
           VITE_CHANNEL=dev npm run build
           cp -r dist ../live/dist/dev
-      - name: Build WearTAK review copy into /weartak/
-        if: steps.weartak.outcome == 'success'
-        working-directory: weartak
-        run: |
-          npm ci
-          VITE_CHANNEL=weartak npm run build
-          cp -r dist ../live/dist/weartak
+      - name: Add the WearTAK review copy at /weartak/
+        continue-on-error: true   # no artifact when the weartak build failed: deploy without it
+        uses: actions/download-artifact@v4
+        with:
+          name: weartak-dist
+          path: live/dist/weartak
       - uses: actions/upload-pages-artifact@v3
         with:
           path: live/dist
 
   deploy:
     needs: build
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
