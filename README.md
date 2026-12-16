@@ -25,6 +25,8 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
 > The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
+> **Plugin already built?** [docs/ROUND-TRIP.md](docs/ROUND-TRIP.md) has two agent prompts: one turns the
+> existing UI into a project you can open here, the other applies your edits back to the code.
 >
 > **2026-11-29: WearTAK** (Wear OS watch plugins) is a target: a round-watch preview and a Kotlin generator
 > for WearTAK's *hosted UI* (the card list and settings fields the watch draws for a plugin, plus the action
