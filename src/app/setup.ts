@@ -74,3 +74,14 @@ export function applySetup(base: Project, a: SetupAnswers): Project {
   }
   return p;
 }
+
+/**
+ * The text of "## Prompt <n>" in docs/ROUND-TRIP.md: the body of the first ````text fence
+ * under that heading. The doc stays the single source, so the wizard never shows a stale copy.
+ */
+export function extractPrompt(md: string, n: number): string | undefined {
+  const at = md.search(new RegExp(`^## Prompt ${n}\\b`, 'm'));
+  if (at < 0) return undefined;
+  const m = /^````text\r?\n([\s\S]*?)\r?\n````\s*$/m.exec(md.slice(at));
+  return m?.[1];
+}

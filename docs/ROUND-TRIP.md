@@ -19,7 +19,8 @@ agent changes the real code to match.
 
 1. Open the plugin's repository in your coding agent (Claude Code etc.) and paste **Prompt 1**.
 2. The agent commits a `takui/` folder to the plugin repo. In the builder, click **Open…** and
-   pick `takui/<name>.takui.json`.
+   pick `takui/<name>.takui.json`. (Or start from **New project → Import an existing plugin**,
+   which shows Prompt 1 with a copy button and takes the upload.)
    Use the **dev preview** (https://jpat-12.github.io/TAK-Plugin-UI-Builder/dev/) if the file
    uses custom colors, a banner or the WearTAK target. The live site doesn't read those yet.
 3. Edit. Keep the ids of things you didn't mean to replace (see *Limits*).
@@ -166,8 +167,9 @@ Steps:
 
 Checked against the `dev` branch, 2026-12-16.
 
-- **Opening only takes a `.json` file.** **Open…** doesn't read the export zip. Use
-  **Save file**, or unzip and pick `ui-spec.json`.
+- **Zips open too.** **Open…**, the landing page and the wizard's *Import an existing plugin*
+  read a `.takui.json`, a zip of the `takui/` folder (it skips `baseline.takui.json`), or the
+  export zip (its `ui-spec.json`).
 - **The spec has nowhere to store "where this is in the code".** Every object in the schema is
   strict, so the link from spec to code lives in `takui/takui-map.json` next to it. Node ids
   are the join key. They only change when you rename or duplicate something in the builder.
@@ -187,8 +189,7 @@ Checked against the `dev` branch, 2026-12-16.
 
 These would make the round trip smoother. They aren't built yet: say which ones you want.
 
-1. **Open a handoff zip.** Let **Open…** accept `.zip` and read `ui-spec.json` from inside it
-   (JSZip is already a dependency). Small, no schema change.
+1. ~~**Open a handoff zip.**~~ Built: **Open…** reads `.zip` files (see *Limits*).
 2. **An optional `origin` block in the spec**: `{ repo, commit, importedAt }` on the project
    and an optional `src` string per node, both ignored by emitters. Then the mapping travels
    inside the file and the builder could show "from MainDropDown.java" in the inspector.

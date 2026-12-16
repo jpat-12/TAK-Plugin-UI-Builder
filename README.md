@@ -16,7 +16,7 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **Status (2026-11-10): Phases 0–4 done.** You can describe, design, generate and hand off a plugin:
 > - **✨ Describe…**: say what a screen should do in plain words and Claude (claude-opus-5-5) drafts it,
 >   using your own Anthropic API key (kept in your browser)
-> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates, a new-project wizard and a guided tour
+> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates, an on-device project list, a new-project wizard (including import from an existing plugin) and a guided tour
 > - **generated code** for ATAK, CloudTAK, WinTAK and WebTAK, each checked by that platform's real
 >   compiler or runtime in the test suite (see the Code tab)
 > - **Export for agent…** produces a zip (HANDOFF.md, ui-spec.json, PROMPT.md, per-tab mockups,
@@ -84,7 +84,7 @@ src/
     factory.ts                new projects/nodes with valid defaults, unique ids, deep clone
   store/project.ts            THE store: every mutation, undo/redo (typing coalesced), autosave, issues
   app/                        App.vue (shell + shortcuts), TopBar, ProblemsBar (issues + spelling),
-                              NewProjectWizard ("New…": start point, name, platforms) + setup.ts, ui.ts (shared panel state + tour signals)
+                              Home (landing page) + library.ts/projects.ts (projects kept in localStorage), NewProjectWizard ("New…": start point or import, name, platforms) + setup.ts, openFile.ts (.json/.zip), ui.ts (shared panel state + tour signals)
   palette/Palette.vue         catalog as drag sources; click adds at the selection (touch-friendly)
   canvas/                     Canvas (screen tabs, platform switch, frames, screen-size presets, scale-to-fit), CanvasNode (select/
                               drag/forgiving drops/layout), DropSlot, dnd.ts (why native DnD), view.ts (preview target)

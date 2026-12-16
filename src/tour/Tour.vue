@@ -8,6 +8,7 @@ import { leftTab, signals } from '../app/ui';
 import { previewTarget } from '../canvas/view';
 import { ORIENT_STEPS, STEPS } from './steps';
 import Demo from './Demo.vue';
+import { startProject } from '../app/projects';
 import { markOriented, markToured, tourActive, tourMode } from './state';
 
 const store = useProject();
@@ -61,11 +62,8 @@ watch(() => [i.value, tourActive.value && !!step.value.check?.(store)] as const,
 }, { immediate: true });
 
 function start() {
-  // the tour builds from a blank project; replaceProject is undoable
-  if (store.project.state.length || store.project.screens.some((s) => s.root.children.length)) {
-    if (!confirm('The tour starts from a blank project. Replace the current one? (Ctrl+Z undoes this.)')) { tourActive.value = false; return; }
-  }
-  store.replaceProject(newProject());
+  // the tour builds a fresh practice project; the one you were editing stays in the project list
+  startProject(newProject());
   leftTab.value = 'add';
   previewTarget.value = 'atak';
   signals.value.saved = false;
