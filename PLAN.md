@@ -175,8 +175,9 @@ sequence, with no UI automation in v1.
 
 1. **Settings screens**: yes. A `settings` screen type emits a native ATAK PreferenceScreen
    (Phase 3) and plain panels on the other targets.
-2. **Phase 4 API key**: the user pastes their own key into the browser, stored only in
-   localStorage and sent only to api.anthropic.com. No proxy, which keeps the site static (D6).
+2. **Phase 4 API key**: the user pastes their own key into the browser, kept in the tab's
+   sessionStorage (localStorage only if they tick "Remember on this device", since the Pages
+   origin is shared) and sent only to api.anthropic.com. No proxy, which keeps the site static (D6).
 3. **Name**: "TAK Plugin UI Builder" (repo `TAK-Plugin-UI-Builder`).
 4. **Starter templates in Phase 2** (moved up because of D5): 3 starter projects built from the fixtures.
 5. **License**: MIT (match FeatureLink?).

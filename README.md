@@ -177,7 +177,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 | TAKX: preview skin + Swing code generator (from the 5.8.0 SDK) | Phase 5 | ✅ Working (javac-verified against the documented API; not yet built against a real TAKX install) |
 | WearTAK: round-watch preview + Kotlin hosted-UI generator (from the plugin SDK @ bd4ec11, host @ 1524217) | added 2026-11-29 | ✅ Working (kotlinc-compiled against the SDK source, schemas pass the SDK's validators; not yet run on a watch) |
 | Survey-driven components: grid, alert, stat, timer, loading; `notify` action | added 2026-11-23 ([survey](docs/PLUGIN_SURVEY.md)) | ✅ Working, compiled on all five platforms via the triage template |
-| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md | added 2026-11-24 | 🟡 Designer + handoff working; emitters don't apply them yet |
+| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md and generated code | added 2026-11-24; code 2026-12-16 | 🟡 Designer, handoff and all six emitters apply them (WearTAK: icon + a banner title card; its host draws colors and logos). ATAK/WinTAK/WearTAK compiles of the branded output not yet run (need Android SDK / Windows / kotlinc) |
 | Map-item menu entries, map banners, pill groups, search box, split view | [survey](docs/PLUGIN_SURVEY.md) "Next" | ⬜ Ranked, not started |
 | "Build plugin" button | Phase 5 | ⬜ Deferred by decision |
 

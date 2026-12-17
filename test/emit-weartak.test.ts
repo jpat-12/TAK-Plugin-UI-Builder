@@ -23,6 +23,7 @@ import type { Project } from '../src/spec/types';
 import { countCards, weartakPages, WEARTAK_MAX_CARDS } from '../src/spec/weartak';
 import { validateProject } from '../src/spec/validate';
 import { TEMPLATES } from '../src/templates';
+import { brandRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'weartak');
 const win = process.platform === 'win32';
@@ -69,8 +70,9 @@ const missing = [!jdk && 'JDK', !kotlinc && 'kotlinc', !SDK_SRC && 'WearTAK SDK 
 const canCompile = missing.length === 0;
 const canRun = canCompile && android!.real;
 
-const projects: Project[] = TEMPLATES.map((t) => {
-  const r = loadProject(t.raw);
+/** every template, then each again with icon, colors and banner (byId indexes the plain ones) */
+const projects: Project[] = [...TEMPLATES.map((t) => t.raw), ...TEMPLATES.map((t) => brandRaw(t.raw))].map((raw) => {
+  const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
 });

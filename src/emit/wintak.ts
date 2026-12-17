@@ -11,7 +11,10 @@ import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { commentSafe, csIdent, HEADER_NOTE, pascal, strLit, xmlEsc, type FileMap } from './common';
+import {
+  bannerOn, bannerPlan, commentSafe, csIdent, HEADER_NOTE, lookOf, pascal, presentImages, strLit, tableColumns, xmlEsc,
+  type FileMap, type ImagePaths, type ImageRef,
+} from './common';
 import { ALERT_COLORS } from './atak/layout';
 
 const I = '    ';
@@ -255,7 +258,9 @@ function bindPath(ctx: XCtx, bind: string | undefined): { binding: (suffix?: str
 }
 const command = (ctx: XCtx, actionId: string | undefined, param = false) =>
   actionId ? ` Command="${vmBinding(ctx, cmd(actionId))}"${param ? ' CommandParameter="{Binding}"' : ''}` : '';
-const a = (s: unknown) => xmlEsc(String(s ?? ''));
+/** Literal text for a XAML attribute. A value starting with { is read as a markup extension
+ *  ({Binding …}, {x:Static …}); the {} escape sequence makes it plain text. */
+const a = (s: unknown) => { const v = xmlEsc(String(s ?? '')); return v.startsWith('{') ? `{}${v}` : v; };
 
 function margin(dir: 'v' | 'h', first: boolean, gap: number) {
   if (first || !gap) return '';
@@ -296,7 +301,7 @@ function xContainer(ctx: XCtx, c: ContainerNode, ind: string, common: string): s
         ...c.children.flatMap((ch) => [`${i2}<Border Margin="0,0,${g},${g}">`, ...xNode(ctx, ch, i2 + I, 'v', true, 0), `${i2}</Border>`]),
         `${ind}</UniformGrid>`];
     }
-    case 'section': return [`${ind}<GroupBox Header="${a(c.props.title)}" Padding="6"${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</GroupBox>`];
+    case 'section': return [`${ind}<GroupBox Header="${a(c.props.title)}" Padding="6"${lookOf(ctx.p).accent ? ' BorderBrush="{StaticResource PluginAccent}"' : ''}${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</GroupBox>`];
     case 'collapsible': return [`${ind}<Expander Header="${a(c.props.title)}" IsExpanded="${c.props.startOpen === false ? 'False' : 'True'}"${common}>`, `${i2}<StackPanel Margin="6">`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</Expander>`];
     case 'scroll': return [`${ind}<ScrollViewer VerticalScrollBarVisibility="Auto"${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</ScrollViewer>`];
     case 'tabs':
@@ -353,7 +358,8 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
     case 'label': out = one(`<TextBlock Text="${b ? b.binding(b.field.type === 'enum' && b.field.options?.length ? 'Label' : '') : a(p.text)}" TextWrapping="Wrap"${p.muted ? ' Opacity="0.7"' : ''} />`); break;
     case 'button': {
       const style = String(p.style ?? 'primary');
-      const colors = style === 'danger' ? ' Background="#C62828" Foreground="White"' : style === 'primary' ? ' Background="#007ACC" Foreground="White"' : style === 'subtle' ? ' Background="Transparent" BorderThickness="0"' : '';
+      const primary = lookOf(ctx.p).primary ? ' Background="{StaticResource PluginPrimary}" Foreground="{StaticResource PluginPrimaryText}"' : ' Background="#007ACC" Foreground="White"';
+      const colors = style === 'danger' ? ' Background="#C62828" Foreground="White"' : style === 'primary' ? primary : style === 'subtle' ? ' Background="Transparent" BorderThickness="0"' : '';
       out = one(`<Button Content="${a(p.text)}" Padding="12,4"${halign}${colors}${command(ctx, n.on?.click, ctx.scopes.length > 0)} />`);
       break;
     }
@@ -383,7 +389,7 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
     case 'color-picker': out = labelled(n, ind, common, (i) => [`${i}<TextBox Text="${twoWay()}" /><!-- color: WPF has no stock picker -->`]); break;
     case 'image': out = one(`<Border Height="${Number(p.height ?? 96)}" BorderBrush="#555" BorderThickness="1"><TextBlock Text="${a(p.alt)}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" /></Border><!-- TODO image: ${commentSafe(String(p.hint ?? p.alt))} -->`); break;
     case 'divider': out = one('<Separator />'); break;
-    case 'progress': out = labelled(n, ind, common, (i) => [`${i}<ProgressBar Height="8" Maximum="${Number(p.max ?? 100)}"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ' IsIndeterminate="True"'} />`]); break;
+    case 'progress': out = labelled(n, ind, common, (i) => [`${i}<ProgressBar Height="8"${lookOf(ctx.p).accent ? ' Foreground="{StaticResource PluginAccent}"' : ''} Maximum="${Number(p.max ?? 100)}"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ' IsIndeterminate="True"'} />`]); break;
     case 'status-badge':
       out = b?.field.type === 'enum' && b.field.options?.length
         ? one(`<Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="${b.binding('Color')}"><TextBlock Text="${b.binding('Label')}" Foreground="White" FontWeight="Bold"${p.size === 'large' ? ' FontSize="16"' : ''} /></Border>`)
@@ -414,7 +420,7 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
     }
     case 'loading': out = one(`<StackPanel Orientation="Horizontal"><ProgressBar IsIndeterminate="True" Width="80" Height="8" VerticalAlignment="Center" /><TextBlock Text="${a(p.text ?? 'Loading…')}" Margin="8,0,0,0" Opacity="0.7" /></StackPanel>`); break;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       const lf = b?.field.type === 'list' ? b.field : undefined;
       const row = n.on?.rowClick;
       out = !lf ? [`${ind}<!-- TODO #${n.id}: table isn't bound to a list -->`] : labelled(n, ind, common, (i) => [
@@ -451,19 +457,83 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
   return [...approx, ...out];
 }
 
+// ------------------------------------------------------------------ look: icon, colors, banner
+
+/** Uploaded pictures under Assets/ (build action Resource; XAML refers to them relative to Views/) */
+export function wintakImages(p: Project): ImagePaths {
+  return presentImages(p, { icon: 'Assets/icon.png', 'banner-left': 'Assets/banner-left.png', 'banner-right': 'Assets/banner-right.png' });
+}
+
+/** The theme dictionary is merged into every view when the project sets colors or a banner */
+const themed = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner);
+
+function themeXaml(p: Project): string {
+  const l = lookOf(p);
+  const b = bannerPlan(p);
+  const brush = (key: string, c: string, what: string) => `${I}<!-- ${what} -->\n${I}<SolidColorBrush x:Key="${key}" Color="${c}" />`;
+  return [
+    '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"',
+    `${I}${I}${I}${I}${I}${I}xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">`,
+    `${I}<!-- ${commentSafe(`The designer's colors (ui-spec "theme"). ${HEADER_NOTE} Merged into every view; reference with StaticResource, don't repeat hex values.`)} -->`,
+    ...(l.accent ? [brush('PluginAccent', l.accent, 'Highlight: section borders, progress bars, the banner line')] : []),
+    ...(l.primary ? [brush('PluginPrimary', l.primary, 'Main (primary) buttons'), brush('PluginPrimaryText', l.primaryText!, 'Text on main buttons')] : []),
+    ...(l.header ? [brush('PluginHeader', l.header, 'Title bar, where WinTAK lets the plugin color it'), brush('PluginHeaderText', l.headerText!, 'Text on the title bar')] : []),
+    ...(b ? [brush('PluginBannerBackground', b.bg ?? '#3F3F46', 'Banner background'), brush('PluginBannerText', b.fg ?? '#FFFFFF', 'Banner text'),
+      brush('PluginBannerLine', l.accent ?? '#007ACC', 'Line under the banner')] : []),
+    '</ResourceDictionary>', '',
+  ].join('\n');
+}
+
+const resources = (p: Project) => (themed(p)
+  ? [`${I}<UserControl.Resources>`, `${I}${I}<ResourceDictionary>`, `${I}${I}${I}<ResourceDictionary.MergedDictionaries>`,
+    `${I}${I}${I}${I}<ResourceDictionary Source="PluginTheme.xaml" />`, `${I}${I}${I}</ResourceDictionary.MergedDictionaries>`,
+    `${I}${I}${I}<BooleanToVisibilityConverter x:Key="BoolToVis" />`, `${I}${I}</ResourceDictionary>`, `${I}</UserControl.Resources>`]
+  : [`${I}<UserControl.Resources>`, `${I}${I}<BooleanToVisibilityConverter x:Key="BoolToVis" />`, `${I}</UserControl.Resources>`]);
+
+function bannerXaml(p: Project): string {
+  const b = bannerPlan(p)!;
+  const ns = nsOf(p);
+  const src = (r: ImageRef) => `../${wintakImages(p)[r]}`;
+  const align = b.align === 'center' ? 'Center' : 'Left';
+  return [
+    `<UserControl x:Class="${ns}.Views.PluginBanner"`,
+    `${I}${I}${I}xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"`,
+    `${I}${I}${I}xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">`,
+    `${I}<!-- ${commentSafe(`The plugin's banner (ui-spec "banner"). ${HEADER_NOTE}`)} -->`,
+    ...resources(p).filter((l) => !l.includes('BoolToVis')),
+    `${I}<Border Background="{StaticResource PluginBannerBackground}" BorderBrush="{StaticResource PluginBannerLine}" BorderThickness="0,0,0,2" Padding="8">`,
+    `${I}${I}<DockPanel LastChildFill="True">`,
+    ...(b.left ? [`${I}${I}${I}<Image DockPanel.Dock="Left" Source="${src(b.left)}" Height="44" Stretch="Uniform" Margin="0,0,8,0" />`] : []),
+    ...(b.right ? [`${I}${I}${I}<Image DockPanel.Dock="Right" Source="${src(b.right)}" Height="44" Stretch="Uniform" Margin="8,0,0,0" />`] : []),
+    `${I}${I}${I}<StackPanel VerticalAlignment="Center" HorizontalAlignment="${align}">`,
+    `${I}${I}${I}${I}<TextBlock Text="${a(b.title)}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource PluginBannerText}" HorizontalAlignment="${align}" TextWrapping="Wrap" />`,
+    ...(b.subtitle ? [`${I}${I}${I}${I}<TextBlock Text="${a(b.subtitle)}" FontSize="11" Opacity="0.85" Foreground="{StaticResource PluginBannerText}" HorizontalAlignment="${align}" TextWrapping="Wrap" />`] : []),
+    `${I}${I}${I}</StackPanel>`,
+    `${I}${I}</DockPanel>`,
+    `${I}</Border>`,
+    '</UserControl>', '',
+  ].join('\n');
+}
+
 function viewXaml(p: Project, s: Screen, cls: string): string {
   const ns = nsOf(p);
   const ctx: XCtx = { p, scopes: [] };
+  const banner = bannerOn(p, s);
+  const J = banner ? I : '';
   return [
     `<UserControl x:Class="${ns}.Views.${cls}"`,
     `${I}${I}${I}xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"`,
+    ...(banner ? [`${I}${I}${I}xmlns:v="clr-namespace:${ns}.Views"`] : []),
     `${I}${I}${I}xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">`,
     `${I}<!-- ${commentSafe(`Screen "${s.title}" (#${s.id}). ${HEADER_NOTE} DataContext = PluginViewModel.`)} -->`,
-    `${I}<UserControl.Resources>`, `${I}${I}<BooleanToVisibilityConverter x:Key="BoolToVis" />`, `${I}</UserControl.Resources>`,
-    `${I}<ScrollViewer VerticalScrollBarVisibility="Auto">`,
-    `${I}${I}<StackPanel Margin="8">`,
-    ...xNode(ctx, s.root, I + I + I, 'v', true, 0),
-    `${I}${I}</StackPanel>`, `${I}</ScrollViewer>`, '</UserControl>', '',
+    ...resources(p),
+    ...(banner ? [`${I}<DockPanel LastChildFill="True">`, `${I}${I}<v:PluginBanner DockPanel.Dock="Top" />`] : []),
+    `${J}${I}<ScrollViewer VerticalScrollBarVisibility="Auto">`,
+    `${J}${I}${I}<StackPanel Margin="8">`,
+    ...xNode(ctx, s.root, J + I + I + I, 'v', true, 0),
+    `${J}${I}${I}</StackPanel>`, `${J}${I}</ScrollViewer>`,
+    ...(banner ? [`${I}</DockPanel>`] : []),
+    '</UserControl>', '',
   ].join('\n');
 }
 
@@ -471,6 +541,13 @@ export function emitWintak(p: Project): FileMap {
   const ns = nsOf(p);
   const files: FileMap = { 'ViewModels/PluginViewModel.cs': viewModelCs(p) };
   const lines: string[] = [];
+  const images = wintakImages(p);
+  if (themed(p)) files['Views/PluginTheme.xaml'] = themeXaml(p);
+  if (p.banner) {
+    files['Views/PluginBanner.xaml'] = bannerXaml(p);
+    files['Views/PluginBanner.xaml.cs'] = [`// ${HEADER_NOTE}`, 'using System.Windows.Controls;', '', `namespace ${ns}.Views`, '{',
+      `${I}public partial class PluginBanner : UserControl`, `${I}{`, `${I}${I}public PluginBanner() { InitializeComponent(); }`, `${I}}`, '}', ''].join('\n');
+  }
   for (const s of p.screens) {
     const cls = `${pascal(s.id)}View`;
     files[`Views/${cls}.xaml`] = viewXaml(p, s, cls);
@@ -485,7 +562,10 @@ export function emitWintak(p: Project): FileMap {
     `2. Wire the ribbon button "${p.entry.label}" to show the dock pane.`,
     '3. Implement the private action methods at the bottom of `PluginViewModel`: each `<summary>` is the designer\'s description.',
     '4. Remembered fields: load/save them with the plugin\'s settings mechanism.',
-    '5. Old-style (non-SDK) .csproj files must list each new .xaml/.cs explicitly (Page / Compile items).', '',
+    '5. Old-style (non-SDK) .csproj files must list each new .xaml/.cs explicitly (Page / Compile items).',
+    ...(Object.keys(images).length ? [`6. **Pictures:** add \`Assets/*.png\` to the project with build action **Resource** (\`<Resource Include="Assets\\*.png" />\`).${images.icon ? ' `Assets/icon.png` is the designer\'s launch icon: use it for the ribbon button instead of a stock icon.' : ''}`] : []),
+    ...(themed(p) ? [`${Object.keys(images).length ? 7 : 6}. **Colors${p.banner ? ' and banner' : ''}:** \`Views/PluginTheme.xaml\` holds the designer's colors as brushes, merged into every view${p.banner ? '; `Views/PluginBanner.xaml` is the banner, docked at the top of each screen that shows it' : ''}.`] : []),
+    '',
     '## Screens', '', ...lines, '',
     '## Verified', '', 'The builder\'s tests build this output as a WPF library with LangVersion 7.3 and check that every `{Binding}` path exists.', '',
   ].join('\n');
