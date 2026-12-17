@@ -97,6 +97,13 @@ export function validateProject(p: Project): Issue[] {
     if (b.showOn !== 'all' && p.screens.find((s) => s.id === p.entry.openScreen)?.surface === 'dialog') {
       warn('/banner', "The banner only shows on pane and settings screens, but the launch button opens a dialog. Show it on every screen, or open a pane first.");
     }
+    // The pane's title bar sits right above the banner, so the same words twice read as a stutter
+    const bannerTitle = (b.title?.trim() || p.meta.name || '').toLowerCase();
+    const twice = p.screens.find((s) => s.surface !== 'dialog' && (b.showOn === 'all' || s.id === p.entry.openScreen)
+      && s.title.trim().toLowerCase() === bannerTitle);
+    if (bannerTitle && twice) {
+      warn('/banner/title', `The banner title "${b.title?.trim() || p.meta.name}" repeats the title of the "${twice.title}" screen right above it. Give the banner your organization's name, or rename the screen.`);
+    }
   }
 
   // ---- theme: a highlight color that disappears into the dark panel helps nobody ----
