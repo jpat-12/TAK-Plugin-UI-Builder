@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { CONTAINERS, ELEMENTS, type Category, type ComponentSpec } from '../spec/catalog';
 import { useProject } from '../store/project';
 import { endDrag, startDrag } from '../canvas/dnd';
+import ImportPanel from './ImportPanel.vue';
 
 const store = useProject();
 const q = ref('');
@@ -61,6 +62,7 @@ function add(i: Item) {
       </button>
     </section>
     <p class="hint">Drag onto the screen, or click to add inside the selected layout block.</p>
+    <ImportPanel />
   </div>
 </template>
 
