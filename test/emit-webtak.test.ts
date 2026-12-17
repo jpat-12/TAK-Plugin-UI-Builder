@@ -59,8 +59,9 @@ describe('WebTAK scaffold runs in a browser DOM', () => {
         const banner = host.querySelector('[class$="-banner"]');
         expect(!!banner, `${s.id} banner`).toBe(bannerOn(p, s));
         if (banner) {
-          expect(banner.textContent).toContain('County SAR');
-          expect([...banner.querySelectorAll('img')].map((i) => i.getAttribute('src')!.slice(0, 22))).toEqual(['data:image/png;base64,', 'data:image/png;base64,']);
+          // starters that ship their own banner (IU, CAP) keep its title; branded variants use BANNER
+          expect(banner.textContent).toContain(p.banner!.title);
+          if (t.id.endsWith('-branded')) expect([...banner.querySelectorAll('img')].map((i) => i.getAttribute('src')!.slice(0, 22))).toEqual(['data:image/png;base64,', 'data:image/png;base64,']);
         }
 
         for (const n of walk(s.root)) {

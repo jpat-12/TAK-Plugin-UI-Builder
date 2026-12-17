@@ -1,0 +1,397 @@
+{
+  "spec": "takui/v1",
+  "meta": {
+    "name": "CAP Field Plugin Starter",
+    "packageId": "org.example.capfield",
+    "version": "0.0.1",
+    "description": "Civil Air Patrol field starter: a Home tab with your profile, quick photo and connection status, and a Messages tab of one-tap GeoChat reports.",
+    "author": "Civil Air Patrol",
+    "targets": [
+      "atak",
+      "cloudtak"
+    ],
+    "spellingAllow": [
+      "cap",
+      "capid",
+      "wmirs",
+      "geochat",
+      "uid"
+    ]
+  },
+  "state": [
+    {
+      "key": "callsign",
+      "label": "Callsign",
+      "type": "string",
+      "default": "",
+      "persisted": true,
+      "description": "Defaults to the device callsign when blank."
+    },
+    {
+      "key": "capId",
+      "label": "CAPID",
+      "type": "string",
+      "default": "",
+      "persisted": true
+    },
+    {
+      "key": "memberName",
+      "label": "Name",
+      "type": "string",
+      "default": "",
+      "persisted": true
+    },
+    {
+      "key": "takLink",
+      "label": "TAK Server",
+      "type": "enum",
+      "options": [
+        {
+          "value": "checking",
+          "label": "Checking",
+          "color": "#6B7280"
+        },
+        {
+          "value": "yes",
+          "label": "Connected",
+          "color": "#16A34A"
+        },
+        {
+          "value": "no",
+          "label": "Not connected",
+          "color": "#DC2626"
+        }
+      ],
+      "default": "checking"
+    },
+    {
+      "key": "wmirsLink",
+      "label": "WMIRS",
+      "type": "enum",
+      "options": [
+        {
+          "value": "checking",
+          "label": "Checking",
+          "color": "#6B7280"
+        },
+        {
+          "value": "yes",
+          "label": "Connected",
+          "color": "#16A34A"
+        },
+        {
+          "value": "no",
+          "label": "Not connected",
+          "color": "#DC2626"
+        }
+      ],
+      "default": "no"
+    },
+    {
+      "key": "sendTo",
+      "label": "Send to",
+      "type": "contact",
+      "description": "Blank = All Chat."
+    },
+    {
+      "key": "reports",
+      "label": "Message templates",
+      "type": "list",
+      "description": "One-tap GeoChat reports. Placeholders like {callsign}, {lat_dms} {lng_dms}, {battery} and {time_utc} are filled in when sent.",
+      "itemFields": [
+        {
+          "key": "name",
+          "type": "string"
+        },
+        {
+          "key": "text",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "take-photo",
+      "label": "Take photo",
+      "intent": "Open the host's quick photo capture.",
+      "kind": "custom"
+    },
+    {
+      "id": "save-profile",
+      "label": "Save profile",
+      "intent": "Save callsign, capId and memberName on the device, then show \"Profile saved\".",
+      "kind": "custom"
+    },
+    {
+      "id": "refresh-status",
+      "label": "Refresh status",
+      "intent": "Check whether a TAK Server connection is up and set takLink to Connected or Not connected; set wmirsLink the same way from the WMIRS link if the plugin has one.",
+      "kind": "custom"
+    },
+    {
+      "id": "send-report",
+      "label": "Send report",
+      "intent": "Fill in the tapped template's placeholders, send it as GeoChat to sendTo (All Chat when blank) and drop a marker with the text at my position.",
+      "kind": "cot-send"
+    },
+    {
+      "id": "request-assistance",
+      "label": "Request Assistance",
+      "intent": "Ask to confirm, then send a Request Assistance GeoChat with my callsign, position and battery to sendTo and start the host's repeating 911 alert.",
+      "kind": "cot-send"
+    }
+  ],
+  "entry": {
+    "label": "CAP Field",
+    "icon": "Civil Air Patrol emblem",
+    "openScreen": "main"
+  },
+  "theme": {
+    "accent": "#DFB228",
+    "primary": "#1A3A6B",
+    "header": "#1A3A6B"
+  },
+  "banner": {
+    "title": "CAP Field",
+    "subtitle": "Civil Air Patrol",
+    "background": "#1A3A6B"
+  },
+  "screens": [
+    {
+      "id": "main",
+      "title": "CAP Field",
+      "surface": "pane",
+      "root": {
+        "id": "main-root",
+        "kind": "container",
+        "type": "tabs",
+        "props": {},
+        "children": [
+          {
+            "id": "home-tab",
+            "kind": "container",
+            "type": "section",
+            "props": {
+              "title": "Home"
+            },
+            "children": [
+              {
+                "id": "photo-btn",
+                "kind": "element",
+                "type": "button",
+                "props": {
+                  "text": "Take photo",
+                  "fullWidth": true
+                },
+                "on": {
+                  "click": "take-photo"
+                }
+              },
+              {
+                "id": "status-section",
+                "kind": "container",
+                "type": "section",
+                "props": {
+                  "title": "Status"
+                },
+                "children": [
+                  {
+                    "id": "tak-row",
+                    "kind": "container",
+                    "type": "row",
+                    "props": {
+                      "gap": 8
+                    },
+                    "children": [
+                      {
+                        "id": "tak-label",
+                        "kind": "element",
+                        "type": "label",
+                        "props": {
+                          "text": "TAK Server"
+                        }
+                      },
+                      {
+                        "id": "tak-badge",
+                        "kind": "element",
+                        "type": "status-badge",
+                        "props": {},
+                        "bind": "takLink"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wmirs-row",
+                    "kind": "container",
+                    "type": "row",
+                    "props": {
+                      "gap": 8
+                    },
+                    "children": [
+                      {
+                        "id": "wmirs-label",
+                        "kind": "element",
+                        "type": "label",
+                        "props": {
+                          "text": "WMIRS"
+                        }
+                      },
+                      {
+                        "id": "wmirs-badge",
+                        "kind": "element",
+                        "type": "status-badge",
+                        "props": {},
+                        "bind": "wmirsLink"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "refresh-btn",
+                    "kind": "element",
+                    "type": "button",
+                    "props": {
+                      "text": "Refresh",
+                      "style": "subtle"
+                    },
+                    "on": {
+                      "click": "refresh-status"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "profile-section",
+                "kind": "container",
+                "type": "collapsible",
+                "props": {
+                  "title": "Profile",
+                  "startOpen": false
+                },
+                "children": [
+                  {
+                    "id": "callsign-input",
+                    "kind": "element",
+                    "type": "text-input",
+                    "props": {
+                      "label": "Callsign"
+                    },
+                    "bind": "callsign"
+                  },
+                  {
+                    "id": "capid-input",
+                    "kind": "element",
+                    "type": "text-input",
+                    "props": {
+                      "label": "CAPID"
+                    },
+                    "bind": "capId"
+                  },
+                  {
+                    "id": "name-input",
+                    "kind": "element",
+                    "type": "text-input",
+                    "props": {
+                      "label": "Name"
+                    },
+                    "bind": "memberName"
+                  },
+                  {
+                    "id": "save-btn",
+                    "kind": "element",
+                    "type": "button",
+                    "props": {
+                      "text": "Save"
+                    },
+                    "on": {
+                      "click": "save-profile"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "messages-tab",
+            "kind": "container",
+            "type": "section",
+            "props": {
+              "title": "Messages"
+            },
+            "children": [
+              {
+                "id": "send-to",
+                "kind": "element",
+                "type": "contact-picker",
+                "props": {
+                  "label": "Send to"
+                },
+                "bind": "sendTo"
+              },
+              {
+                "id": "report-list",
+                "kind": "container",
+                "type": "list",
+                "props": {
+                  "emptyText": "No message templates yet"
+                },
+                "bind": "reports",
+                "on": {
+                  "itemClick": "send-report"
+                },
+                "children": [
+                  {
+                    "id": "report-row",
+                    "kind": "container",
+                    "type": "stack",
+                    "props": {
+                      "gap": 2
+                    },
+                    "children": [
+                      {
+                        "id": "report-name",
+                        "kind": "element",
+                        "type": "label",
+                        "props": {},
+                        "bind": "$item.name"
+                      },
+                      {
+                        "id": "report-text",
+                        "kind": "element",
+                        "type": "label",
+                        "props": {
+                          "muted": true
+                        },
+                        "bind": "$item.text"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "assist-btn",
+                "kind": "element",
+                "type": "button",
+                "props": {
+                  "text": "Request Assistance",
+                  "style": "danger",
+                  "fullWidth": true
+                },
+                "on": {
+                  "click": "request-assistance"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "handoff": {
+    "notes": "Civil Air Patrol field plugin. Starting message templates: Ops Normal (\"OPS NORMAL: {callsign}, {lat_dms} {lng_dms}, Bat {battery}%, {time_utc}\"), Clue Report (\"CLUE: {callsign} - {lat_dms} {lng_dms} - Description: [DESCRIBE]\") and Arrived / Departing (\"{callsign} [ARRIVED / DEPARTING] at {lat_dms} {lng_dms}, {time_utc}\"). Profile values stay on the device. Never commit real member data (names, CAPIDs), mission data, WMIRS session cookies or credentials; tests and samples use made-up values.",
+    "starters": {
+      "atak": "ATAK-Plugin-FieldTAK_CAP_v2 (ATAK 5.6 plugin: HOME and MESSAGES tabs, GeoChat templates, CAP incident icons)",
+      "cloudtak": "CloudTAK-Plugin-StatusBoard_CAP (CloudTAK web plugin)"
+    }
+  }
+}

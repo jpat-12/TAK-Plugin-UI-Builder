@@ -21,7 +21,12 @@ import { BANNER, branded, ICON, LOGO } from './branded';
 
 const tpl = (id: string) => TEMPLATES.find((t) => t.id === id)!.raw;
 const plain = (id: string): Project => {
-  const r = loadProject(tpl(id));
+  // Some starters (IU, CAP) ship branded; strip it so this is the unbranded case.
+  const raw = JSON.parse(JSON.stringify(tpl(id))) as { entry: Record<string, unknown>; theme?: unknown; banner?: unknown };
+  delete raw.entry.iconImage;
+  delete raw.theme;
+  delete raw.banner;
+  const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
 };
