@@ -6,8 +6,10 @@ import { ref } from 'vue';
 export type LeftTab = 'add' | 'data' | 'actions' | 'code' | 'json';
 export const leftTab = ref<LeftTab>('add');
 
-/** Template gallery modal (TopBar "New…", tour start) */
-export const galleryOpen = ref(false);
+/** New-project setup wizard (TopBar "New…", and on a first visit) */
+export const wizardOpen = ref(false);
+/** Where the wizard opens: the start-point cards, or straight to importing an existing plugin */
+export const wizardStart = ref<'pick' | 'import'>('pick');
 
 /** "Describe a screen" (Claude draft) dialog */
 export const draftOpen = ref(false);

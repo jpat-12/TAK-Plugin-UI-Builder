@@ -16,7 +16,7 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **Status (2026-11-10): Phases 0–4 done.** You can describe, design, generate and hand off a plugin:
 > - **✨ Describe…**: say what a screen should do in plain words and Claude (claude-opus-5-5) drafts it,
 >   using your own Anthropic API key (kept in your browser)
-> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates and a guided tour
+> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates, an on-device project list, a new-project wizard (including import from an existing plugin) and a guided tour
 > - **generated code** for ATAK, CloudTAK, WinTAK and WebTAK, each checked by that platform's real
 >   compiler or runtime in the test suite (see the Code tab)
 > - **Export for agent…** produces a zip (HANDOFF.md, ui-spec.json, PROMPT.md, per-tab mockups,
@@ -25,6 +25,8 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
 > The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
+> **Plugin already built?** [docs/ROUND-TRIP.md](docs/ROUND-TRIP.md) has two agent prompts: one turns the
+> existing UI into a project you can open here, the other applies your edits back to the code.
 >
 > **2026-11-29: WearTAK** (Wear OS watch plugins) is a target: a round-watch preview and a Kotlin generator
 > for WearTAK's *hosted UI* (the card list and settings fields the watch draws for a plugin, plus the action
@@ -82,7 +84,7 @@ src/
     factory.ts                new projects/nodes with valid defaults, unique ids, deep clone
   store/project.ts            THE store: every mutation, undo/redo (typing coalesced), autosave, issues
   app/                        App.vue (shell + shortcuts), TopBar, ProblemsBar (issues + spelling),
-                              TemplateGallery ("New…"), ui.ts (shared panel state + tour signals)
+                              Home (landing page) + library.ts/projects.ts (projects kept in localStorage), NewProjectWizard ("New…": start point or import, name, platforms) + setup.ts, openFile.ts (.json/.zip), ui.ts (shared panel state + tour signals)
   palette/Palette.vue         catalog as drag sources; click adds at the selection (touch-friendly)
   canvas/                     Canvas (screen tabs, platform switch, frames, screen-size presets, scale-to-fit), CanvasNode (select/
                               drag/forgiving drops/layout), DropSlot, dnd.ts (why native DnD), view.ts (preview target)
@@ -90,7 +92,7 @@ src/
                               themes/{atak,cloudtak,wintak,webtak}.css, frames.ts, preview.ts (sample values)
   spell/                      text.ts (every user-facing string + write-back), words.ts (tokenize, TAK vocab,
                               find/replace), dictionary.ts (lazy typo-js en_US), SpellList.vue
-  templates/                  6 starter projects (*.takui.json) + index.ts (gallery metadata)
+  templates/                  6 starter projects (*.takui.json) + index.ts (wizard metadata)
   tour/                       steps.ts (14 self-checking steps + their demos), Tour.vue (card + spotlight),
                               Demo.vue (ghost-cursor "Show me" animations: drag / click / type / keys), state.ts
   emit/                       code generators (pure Project → files): common.ts (naming, escaping),

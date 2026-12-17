@@ -12,7 +12,9 @@ import JsonPanel from '../data/JsonPanel.vue';
 import CodePanel from '../data/CodePanel.vue';
 import TopBar from './TopBar.vue';
 import ProblemsBar from './ProblemsBar.vue';
-import TemplateGallery from './TemplateGallery.vue';
+import NewProjectWizard from './NewProjectWizard.vue';
+import Home from './Home.vue';
+import { syncLibrary, view } from './projects';
 import Tour from '../tour/Tour.vue';
 import ExportDialog from '../export/ExportDialog.vue';
 import DraftDialog from '../ai/DraftDialog.vue';
@@ -20,11 +22,13 @@ import { leftTab as tab, type LeftTab as Tab } from './ui';
 import { loadDictionary } from '../spell/dictionary';
 
 const store = useProject();
+syncLibrary();
 const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add' }, { id: 'data', label: 'Data' }, { id: 'actions', label: 'Actions' }, { id: 'code', label: 'Code' }, { id: 'json', label: 'JSON' },
 ];
 
 function onKey(e: KeyboardEvent) {
+  if (view.value !== 'editor') return;
   const t = e.target as HTMLElement;
   const typing = t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
   const mod = e.ctrlKey || e.metaKey;
@@ -53,10 +57,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 <template>
   <div class="app">
+    <Home v-if="view === 'home'" />
+    <template v-else>
     <TopBar />
     <div v-if="store.restoreNote" class="note">{{ store.restoreNote }} <button @click="store.restoreNote = ''">OK</button></div>
     <div class="main" :class="{ wide: tab !== 'add' && tab !== 'code', code: tab === 'code' }">
-      <aside class="left">
+      <aside class="left" data-tour="left">
         <nav class="tabs">
           <button v-for="t in TABS" :key="t.id" :class="{ on: tab === t.id }" :data-tour="'tab-' + t.id" @click="tab = t.id">
             {{ t.label }}<small v-if="t.id === 'data'"> {{ store.project.state.length }}</small><small v-if="t.id === 'actions'"> {{ store.project.actions.length }}</small>
@@ -77,7 +83,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </aside>
     </div>
     <ProblemsBar />
-    <TemplateGallery />
+    </template>
+    <NewProjectWizard />
     <ExportDialog />
     <DraftDialog />
     <Tour />
