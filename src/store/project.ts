@@ -5,6 +5,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { cloneWithNewIds, createNode, newProject, uniqueId } from '../spec/factory';
+import { importNodes, type ImportResult } from '../spec/importNodes';
 import { loadProject } from '../spec/load';
 import { projectSchema } from '../spec/schema';
 import { allNodeIds, contains, fieldAt, locate, resolveKey, walk, walkWithAncestors } from '../spec/tree';
@@ -473,6 +474,24 @@ export const useProject = defineStore('project', () => {
 
   // ---- Claude drafts (PLAN.md Phase 4) ----
   /** Insert a draft as ONE undo step: as a new screen, or into the current selection */
+  /** Elements copied from another project, with the fields and actions they use (R-20) */
+  function importFrom(from: Project, nodeIds: string[]): ImportResult | undefined {
+    const picked = nodeIds.map((id) => locate(from, id)?.node).filter((n): n is Node => !!n);
+    if (!picked.length) return undefined;
+    const at = insertionPoint();
+    let out: ImportResult | undefined;
+    mutate((p) => {
+      const target = locate(p, at.parentId)?.node;
+      if (!target || target.kind !== 'container') return;
+      out = importNodes(picked, from, p);
+      p.state.push(...out.fields);
+      p.actions.push(...out.actions);
+      target.children.splice(at.index, 0, ...out.nodes);
+    });
+    if (out?.nodes[0]) select(out.nodes[0].id);
+    return out;
+  }
+
   function applyDraft(d: DraftResult, mode: 'new-screen' | 'insert') {
     let selectId = '';
     let screen = '';
@@ -538,7 +557,7 @@ export const useProject = defineStore('project', () => {
 
   return {
     project, screenId, selectedId, screen, selected, issues, issuesByRef, restoreNote, spelling, fixSpelling, allowWord,
-    setHandoffNotes, setStarter, applyDraft,
+    setHandoffNotes, setStarter, applyDraft, importFrom,
     canUndo: computed(() => undoStack.value.length > 0), canRedo: computed(() => redoStack.value.length > 0),
     undo, redo, replaceProject, openProject, select, selectScreen,
     addNode, insertionPoint, canMove, moveNode, removeNode, duplicateNode, nudge, canIndent, indent, canOutdent, outdent,
