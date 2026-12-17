@@ -6,14 +6,15 @@ import { componentSpec } from '../spec/catalog';
 import type { Node } from '../spec/types';
 import { useProject } from '../store/project';
 import { draftOpen } from '../app/ui';
-import { loadKey, MODEL, saveKey } from './keys';
+import { isRemembered, loadKey, MODEL, saveKey } from './keys';
 import { draftToNodes, type DraftResult } from './draft';
 
 const store = useProject();
 const description = ref('');
 const mode = ref<'new-screen' | 'insert'>('new-screen');
 const key = ref(loadKey());
-const remember = ref(true);
+// opt-in: by default the key lasts only as long as this tab (see keys.ts)
+const remember = ref(isRemembered());
 const busy = ref(false);
 const error = ref('');
 const result = ref<DraftResult | null>(null);
@@ -32,7 +33,7 @@ async function generate() {
   result.value = null;
   busy.value = true;
   abort = new AbortController();
-  saveKey(remember.value ? key.value.trim() : null);
+  saveKey(key.value.trim(), remember.value);
   try {
     // the SDK loads on first use only, so people who never draft don't download it
     const { requestDraft } = await import('./client');
@@ -105,7 +106,7 @@ const outline = computed(() => {
           <input v-model="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" :disabled="busy" />
           <label class="chk"><input v-model="remember" type="checkbox" /> Remember on this device</label>
           <button v-if="key" class="link" @click="forget">Forget key</button>
-          <p class="muted small">Your key stays in this browser and is sent only to api.anthropic.com. Each draft is one {{ MODEL }} request (usually a few cents). Don't use a shared computer for a key you care about. Get a key at console.anthropic.com.</p>
+          <p class="muted small">Your key is sent only to api.anthropic.com. It's kept for this tab and cleared when you close it, unless you tick "Remember on this device" (then any page on this site can read it until you forget it). Each draft is one {{ MODEL }} request (usually a few cents). Don't remember a key on a shared computer. Get a key at console.anthropic.com.</p>
         </details>
 
         <p v-if="error" class="err">{{ error }}</p>

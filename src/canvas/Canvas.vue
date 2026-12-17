@@ -89,7 +89,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 
 <template>
   <div class="canvas-col">
-    <div class="screens">
+    <div class="screens" data-tour="screens">
       <button v-for="sc in store.project.screens" :key="sc.id" class="stab" :class="{ on: sc.id === s.id }" @click="store.selectScreen(sc.id)">
         <span class="surf">{{ sc.surface === 'dialog' ? '◱' : sc.surface === 'settings' ? '⚙' : '▤' }}</span>{{ sc.title || sc.id }}
         <span v-if="store.project.entry.openScreen === sc.id" class="entry" title="Opened by the plugin's launch button">▶</span>

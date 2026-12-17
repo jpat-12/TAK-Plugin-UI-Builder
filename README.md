@@ -16,7 +16,7 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **Status (2026-11-10): Phases 0–4 done.** You can describe, design, generate and hand off a plugin:
 > - **✨ Describe…**: say what a screen should do in plain words and Claude (claude-opus-5-5) drafts it,
 >   using your own Anthropic API key (kept in your browser)
-> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates and a guided tour
+> - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates, an on-device project list, a new-project wizard (including import from an existing plugin) and a guided tour
 > - **generated code** for ATAK, CloudTAK, WinTAK and WebTAK, each checked by that platform's real
 >   compiler or runtime in the test suite (see the Code tab)
 > - **Export for agent…** produces a zip (HANDOFF.md, ui-spec.json, PROMPT.md, per-tab mockups,
@@ -25,6 +25,8 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
 > The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
+> **Plugin already built?** [docs/ROUND-TRIP.md](docs/ROUND-TRIP.md) has two agent prompts: one turns the
+> existing UI into a project you can open here, the other applies your edits back to the code.
 >
 > **2026-11-29: WearTAK** (Wear OS watch plugins) is a target: a round-watch preview and a Kotlin generator
 > for WearTAK's *hosted UI* (the card list and settings fields the watch draws for a plugin, plus the action
@@ -82,7 +84,7 @@ src/
     factory.ts                new projects/nodes with valid defaults, unique ids, deep clone
   store/project.ts            THE store: every mutation, undo/redo (typing coalesced), autosave, issues
   app/                        App.vue (shell + shortcuts), TopBar, ProblemsBar (issues + spelling),
-                              TemplateGallery ("New…"), ui.ts (shared panel state + tour signals)
+                              Home (landing page) + library.ts/projects.ts (projects kept in localStorage), NewProjectWizard ("New…": start point or import, name, platforms) + setup.ts, openFile.ts (.json/.zip), ui.ts (shared panel state + tour signals)
   palette/Palette.vue         catalog as drag sources; click adds at the selection (touch-friendly)
   canvas/                     Canvas (screen tabs, platform switch, frames, screen-size presets, scale-to-fit), CanvasNode (select/
                               drag/forgiving drops/layout), DropSlot, dnd.ts (why native DnD), view.ts (preview target)
@@ -177,7 +179,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 | TAKX: preview skin + Swing code generator (from the 5.8.0 SDK) | Phase 5 | ✅ Working (javac-verified against the documented API; not yet built against a real TAKX install) |
 | WearTAK: round-watch preview + Kotlin hosted-UI generator (from the plugin SDK @ bd4ec11, host @ 1524217) | added 2026-11-29 | ✅ Working (kotlinc-compiled against the SDK source, schemas pass the SDK's validators; not yet run on a watch) |
 | Survey-driven components: grid, alert, stat, timer, loading; `notify` action | added 2026-11-23 ([survey](docs/PLUGIN_SURVEY.md)) | ✅ Working, compiled on all five platforms via the triage template |
-| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md | added 2026-11-24 | 🟡 Designer + handoff working; emitters don't apply them yet |
+| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md and generated code | added 2026-11-24; code 2026-12-16 | 🟡 Designer, handoff and all six emitters apply them (WearTAK: icon + a banner title card; its host draws colors and logos). ATAK/WinTAK/WearTAK compiles of the branded output not yet run (need Android SDK / Windows / kotlinc) |
 | Map-item menu entries, map banners, pill groups, search box, split view | [survey](docs/PLUGIN_SURVEY.md) "Next" | ⬜ Ranked, not started |
 | "Build plugin" button | Phase 5 | ⬜ Deferred by decision |
 

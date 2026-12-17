@@ -218,7 +218,7 @@ export function actionsJava(p: Project, m: JavaModel): string {
   ];
   for (const a of p.actions) {
     const param = params.get(a.id);
-    out.push('', `${J}/**`, `${J} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${v}`).join(', ')}` : ''}]`,
+    out.push('', `${J}/**`, `${J} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${commentSafe(v)}`).join(', ')}` : ''}]`,
       `${J} * <p>${commentSafe(a.intent || 'TODO: no description; ask the designer.')}</p>`,
       `${J} * Triggered by: ${commentSafe((triggers.get(a.id) ?? ['nothing yet']).join(', '))}`,
       ...(param ? [`${J} * @param item the tapped row${params.get(a.id) && (triggers.get(a.id) ?? []).some((t) => !/itemClick|rowClick/.test(t)) ? ' (null when triggered from elsewhere)' : ''}`] : []),

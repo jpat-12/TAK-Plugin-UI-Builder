@@ -1,6 +1,6 @@
 // Phase 4 network half: one Messages API call from the browser with the user's own key
-// (PLAN.md §12 default 2: key entered in the browser, kept in localStorage, sent only to
-// api.anthropic.com; no proxy, so the site stays static).
+// (PLAN.md §12 default 2: key entered in the browser, kept for the tab unless the user opts
+// to remember it (keys.ts), sent only to api.anthropic.com; no proxy, so the site stays static).
 //
 // dangerouslyAllowBrowser is deliberate: the key is the VIEWER's own, typed into their own
 // browser, never bundled into the build. Anyone who can run JS on this origin could read it,

@@ -113,7 +113,14 @@ export function countCards(p: Project, screen: Screen): number {
     return elementRole(n, field(n.bind), inList) === 'none' ? 0 : 1;
   };
   const back = screen.id === weartakHome(p) ? 0 : 1;
-  return back + count(screen.root, false, true);
+  return back + (weartakBanner(p, screen) ? 1 : 0) + count(screen.root, false, true);
+}
+
+/** The banner is a title card at the top of the page (the host draws no logos or colors). Home = the page the
+ *  plugin menu opens; all = every page except dialogs, matching the preview. */
+export function weartakBanner(p: Project, screen: Screen): boolean {
+  if (!p.banner || screen.surface !== 'pane') return false;
+  return (p.banner.showOn ?? 'home') === 'all' || screen.id === weartakHome(p);
 }
 
 /** Settings inputs across settings screens, one field per data field (the SDK rejects duplicate ids) */

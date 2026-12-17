@@ -107,6 +107,18 @@ describe('semantic rules', () => {
     expect(messages(wrongField)).toMatch(/connected to "\$item.nope"/);
   });
 
+  it('table columns must name fields of the connected list', () => {
+    const findTable = (n: any): any => (n.type === 'table' ? n : (n.children ?? []).map(findTable).find(Boolean));
+    const ok = issuesAfter('event-cad.takui.json', () => {});
+    expect(messages(ok)).not.toMatch(/has a column/);
+    const is = issuesAfter('event-cad.takui.json', (p) => {
+      const table = p.screens.map((s) => findTable(s.root)).find(Boolean);
+      table.props.columns = [...table.props.columns, 'nope"); x(); //'];
+    });
+    expect(hasErrors(is)).toBe(true);
+    expect(messages(is)).toMatch(/has a column "nope"\); x\(\); \/\/", which isn't a field of/);
+  });
+
   it('tabs must be titled containers', () => {
     const is = issuesAfter('event-cad.takui.json', (p) => { delete root(p).children[0]!.props.title; });
     expect(messages(is)).toMatch(/Each tab in "main-tabs" must be a Section/);

@@ -4,7 +4,8 @@
 import JSZip from 'jszip';
 import { walk } from '../spec/tree';
 import type { Project, Screen, Target } from '../spec/types';
-import { emitScaffold } from '../emit';
+import { emitScaffold, scaffoldImages } from '../emit';
+import { dataUrlBytes } from '../emit/common';
 import { bannerLogoFile, buildHandoff, buildPrompt, ICON_FILE, type MockupRef } from './handoff';
 
 /** tab: index into the screen's first tabs block (tabbed screens get one image per tab) */
@@ -33,12 +34,9 @@ export function handoffFiles(p: Project, generatedAt: string, mockups: RenderedM
   }
   for (const m of mockups) files[mockupPath(m.target, m.screen, m.tab)] = m.png;
   for (const [t, fm] of Object.entries(scaffold)) for (const [path, body] of Object.entries(fm ?? {})) files[`scaffold/${t}/${path}`] = body;
+  // the scaffolds reference the uploaded icon / banner logos at platform-native paths
+  if (withScaffold) for (const [t, im] of Object.entries(scaffoldImages(p))) for (const [path, bytes] of Object.entries(im ?? {})) files[`scaffold/${t}/${path}`] = bytes;
   return files;
-}
-
-function dataUrlBytes(url: string): Uint8Array {
-  const bin = atob(url.slice(url.indexOf(',') + 1));
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
 export async function buildZip(p: Project, generatedAt: string, mockups: RenderedMockup[], withScaffold = true): Promise<Blob> {

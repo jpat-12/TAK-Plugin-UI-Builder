@@ -100,6 +100,16 @@ export const useProject = defineStore('project', () => {
     selectedId.value = null;
   }
 
+  /** Switch to another project (landing page, wizard): a fresh start, so undo history doesn't cross projects */
+  function openProject(p: Project) {
+    project.value = JSON.parse(JSON.stringify(p)) as Project;
+    undoStack.value = [];
+    redoStack.value = [];
+    lastKey = '';
+    screenId.value = project.value.screens[0]!.id;
+    selectedId.value = null;
+  }
+
   // ---- selection ----
   function select(id: string | null) {
     selectedId.value = id;
@@ -530,7 +540,7 @@ export const useProject = defineStore('project', () => {
     project, screenId, selectedId, screen, selected, issues, issuesByRef, restoreNote, spelling, fixSpelling, allowWord,
     setHandoffNotes, setStarter, applyDraft,
     canUndo: computed(() => undoStack.value.length > 0), canRedo: computed(() => redoStack.value.length > 0),
-    undo, redo, replaceProject, select, selectScreen,
+    undo, redo, replaceProject, openProject, select, selectScreen,
     addNode, insertionPoint, canMove, moveNode, removeNode, duplicateNode, nudge, canIndent, indent, canOutdent, outdent,
     setProp, setBind, setEvent, setVisibleWhen, setHiddenOn, setContainerType, renameNode, addTab,
     addScreen, removeScreen, updateScreen, renameScreen,
