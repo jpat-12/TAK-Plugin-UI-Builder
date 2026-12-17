@@ -8,7 +8,7 @@ import { leftTab, signals } from '../app/ui';
 import { previewTarget } from '../canvas/view';
 import { ORIENT_STEPS, STEPS } from './steps';
 import Demo from './Demo.vue';
-import { startProject } from '../app/projects';
+import { startProject, view } from '../app/projects';
 import { markOriented, markToured, tourActive, tourMode } from './state';
 
 const store = useProject();
@@ -51,6 +51,10 @@ watch(tourActive, (on) => {
   }
 }, { immediate: true });
 onBeforeUnmount(() => cancelAnimationFrame(raf));
+// Leaving the editor for the project list ends a tour that was running there: its steps
+// point at editor panels, so the card would hang over the list with nothing to do (R-19).
+// A tour started from the list itself keeps going, because it opens before the view changes.
+watch(view, (v, was) => { if (v === 'home' && was !== 'home' && tourActive.value) end(); });
 
 // auto-advance when the step's check passes
 let timer: ReturnType<typeof setTimeout> | undefined;

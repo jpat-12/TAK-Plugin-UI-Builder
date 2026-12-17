@@ -17,7 +17,7 @@
   ],
   "entry": { "label": "IU Plugin", "icon": "IU trident", "openScreen": "home" },
   "theme": { "accent": "#EFDFC8", "primary": "#990000", "header": "#990000" },
-  "banner": { "title": "IU Plugin", "subtitle": "Indiana University", "background": "#990000", "showOn": "all" },
+  "banner": { "title": "Indiana University", "background": "#990000", "showOn": "all" },
   "screens": [
     {
       "id": "home",
