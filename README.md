@@ -77,6 +77,8 @@ npm run dev        # then open http://localhost:5173
 How the code is laid out, what is finished, and why it works the way it does:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+What each version brings, and what hasn't been tested yet: [CHANGELOG.md](CHANGELOG.md).
+
 Found a problem or missing something? [Open an issue](https://github.com/jpat-12/TAK-Plugin-UI-Builder/issues).
 
 ## License

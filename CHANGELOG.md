@@ -1,0 +1,32 @@
+# Changelog
+
+## 1.0.0
+
+First release. Design the screens of a TAK plugin by dragging and dropping in the browser, then export a package that a
+developer or a coding agent turns into a real plugin. It gives you a design and starter code, **not a finished plugin**.
+
+**What it does**
+
+- Designs for ATAK, CloudTAK, WebTAK, TAKX, WearTAK and WinTAK, with a preview for each. WinTAK is end of life, so its
+  part is released as it is.
+- Eight templates, a guided tour, spell check, and a list of problems in plain words.
+- Export: a full description, pictures of every screen, the design as data, and starter code for each app.
+- Bring in an existing plugin's screens, or copy elements from another project.
+- Your own launch icon, colors and home banner.
+- **Describe…** drafts a screen from your words, and **Build plugin…** writes the code behind the buttons as source.
+  Both are optional and use your own Anthropic API key.
+
+**Not tested yet**
+
+- **Describe…** and **Build plugin…** with a real API key. They were tested with canned replies, so how good the
+  drafted screens and code are is unknown.
+- Any exported plugin built with a real TAK SDK and run in ATAK, TAKX, WebTAK, CloudTAK or WinTAK, or on a watch.
+- The ATAK, WinTAK and WearTAK starter code with a custom icon, colors or banner hasn't been compiled.
+- A first-time user who doesn't write code trying it without help.
+- The previews are close to the real apps, not exact.
+
+What was tested: the automated tests, the type check and the site build. The starter code for CloudTAK, WebTAK and TAKX
+is checked in those tests; the ATAK, WinTAK and WearTAK checks are skipped on a computer without those tools.
+
+**Known limits:** dragging needs a mouse (touch screens can tap to add), spell check knows US English only, and projects
+are stored only in your browser, so save a file to keep a copy.
