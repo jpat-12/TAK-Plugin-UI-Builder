@@ -63,6 +63,7 @@ CloudTAK web plugin: Vue 3 single-file components with a class-based plugin entr
 - **cot-send actions:** CloudTAK's map/worker CoT APIs. Use the documented plugin APIs before any internal reach-ins.
 - **notify actions:** An inline alert in the panel (TablerInlineAlert), or the host's toast/notification API if the plugin API exposes one; style=alert → a TablerModal.
 - **alert / loading / empty:** Prefer the host's Tabler components where the plugin can import them: TablerInlineAlert, TablerLoading, TablerNone. The generated markup uses the equivalent Tabler CSS classes.
+- Start from the CloudTAK plugin guide, https://github.com/jpat-12/CloudTAK-Plugin-Development: read AGENTS.md, then docs/00-cloudtak-14.md for where plugin files go on CloudTAK 14.
 - Register routes in install(), never in enable()/disable().
 - Wrap every component/icon passed to CloudTAK in markRaw().
 - Namespace all keys and route names (plugin-<name>, home-menu-<name>).
