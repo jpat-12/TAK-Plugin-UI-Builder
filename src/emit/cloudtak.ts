@@ -3,6 +3,7 @@
 // gate CloudTAK's build enforces (export/platforms.ts rule). Registration (install(), routes,
 // markRaw, home-menu entry) is left to the agent: it depends on the CloudTAK version.
 
+import { CLOUDTAK_GUIDE_URL } from '../export/platforms';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
@@ -504,7 +505,9 @@ export function emitCloudtak(p: Project): FileMap {
   }
   files['SCAFFOLD.md'] = [
     `# CloudTAK scaffold: ${p.meta.name}`, '', HEADER_NOTE, '',
-    'Copy `plugin/` into the CloudTAK plugin template (see CloudTAK-Plugin_Development). Then:', '',
+    `Copy \`plugin/\` into [\`template/plugin/\`](${CLOUDTAK_GUIDE_URL}/tree/main/template) of the`,
+    `[CloudTAK plugin guide](${CLOUDTAK_GUIDE_URL}). Read its [AGENTS.md](${CLOUDTAK_GUIDE_URL}/blob/main/AGENTS.md)`,
+    `first, and [what changed in CloudTAK 14](${CLOUDTAK_GUIDE_URL}/blob/main/docs/00-cloudtak-14.md). Then:`, '',
     '1. Register a route per panel in the plugin class\'s `install()` (never in enable/disable), wrap components in `markRaw()`,',
     `   and namespace keys and routes (\`plugin-${shortName(p)}\`).`,
     '2. Add the home-menu entry for the launch button "' + p.entry.label + '".',
@@ -512,6 +515,8 @@ export function emitCloudtak(p: Project): FileMap {
     '4. Must pass `vue-tsc --noEmit` and `eslint`, or CloudTAK\'s build fails. The builder\'s tests run vue-tsc --strict on this output.',
     ...(images.icon ? ['5. **Launch icon:** `assets/icon.png` is the designer\'s icon. Use it for the home-menu entry (e.g. `new URL(\'./assets/icon.png\', import.meta.url).href`) instead of a stock Tabler icon.'] : []),
     ...(styled(p) ? [`${images.icon ? 6 : 5}. **Colors${p.banner ? ' and banner' : ''}:** \`look.css\` holds the designer's colors as Tabler variables scoped to \`.${lookClass(p)}\`; every panel includes it.${p.banner ? ' `components/PluginBanner.vue` is the banner; the screens that show it render it above their content.' : ''}`] : []),
+    '',
+    `To install it, use the template's \`install.sh\` ([steps](${CLOUDTAK_GUIDE_URL}/blob/main/docs/04-build-install-deploy.md)).`,
     '',
     '## Screens', '', ...lines, '',
   ].join('\n');

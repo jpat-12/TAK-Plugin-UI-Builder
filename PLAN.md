@@ -48,7 +48,7 @@ build setup:
 | Target | Starting point the agent is told to use |
 |---|---|
 | ATAK 5.6 / 5.7 | `TAK-PluginSuite-IndianaUniversity/ATAK5.x-Template` + `tools/new-atak-plugin.ps1` |
-| CloudTAK | `CloudTAK-Plugin_Development/template` + its AGENTS.md rules (R1–R8) |
+| CloudTAK | [`CloudTAK-Plugin-Development/template`](https://github.com/jpat-12/CloudTAK-Plugin-Development/tree/main/template) + its AGENTS.md rules (R1–R8) |
 | WebTAK | `WebTAK-Plugin-Channels` pattern (ES modules → `build.js` → single IIFE) |
 | WinTAK 5.6 / 5.7 | `TAK-PluginSuite-FeatureLink/WinTAK5.x` (XAML Views + csproj) |
 | WearTAK | `weartak-plugin-template` on TAK.gov (public mirror aegorsuch/weartak-plugin-template @ f9850fd): a standalone Wear OS app (Kotlin, JVM 17) whose plugin service returns hosted-UI schemas that WearTAK renders. **Verified 2026-11-29 from the plugin SDK (@ bd4ec11) and host renderer (@ 1524217) source** |

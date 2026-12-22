@@ -142,6 +142,9 @@ describe('look: CloudTAK', () => {
     expect(cloudtakImages(p)).toEqual({ icon: 'plugin/assets/icon.png', 'banner-right': 'plugin/assets/banner-right.png' });
     expect(files['SCAFFOLD.md']).toContain('assets/icon.png');
   });
+  it('SCAFFOLD.md links the CloudTAK plugin guide', () => {
+    expect(files['SCAFFOLD.md']).toContain('https://github.com/jpat-12/CloudTAK-Plugin-Development/blob/main/AGENTS.md');
+  });
 });
 
 describe('look: WebTAK', () => {

@@ -146,7 +146,7 @@ function goToProblems() {
           <label v-for="t in p.meta.targets" :key="t" class="starter">
             <span>{{ TARGET_NAMES[t] }}</span>
             <input :value="p.handoff?.starters?.[t] ?? ''" spellcheck="false"
-              :placeholder="t === 'atak' ? 'e.g. TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' : t === 'cloudtak' ? 'e.g. CloudTAK-Plugin_Development/template' : 'official SDK template'"
+              :placeholder="t === 'atak' ? 'e.g. TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' : t === 'cloudtak' ? 'e.g. CloudTAK-Plugin-Development/template' : 'official SDK template'"
               @input="store.setStarter(t, ($event.target as HTMLInputElement).value)" />
           </label>
 

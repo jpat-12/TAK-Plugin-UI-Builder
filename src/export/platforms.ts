@@ -5,6 +5,9 @@
 
 import type { Target } from '../spec/types';
 
+/** The CloudTAK plugin guide and template that the CloudTAK export builds on */
+export const CLOUDTAK_GUIDE_URL = 'https://github.com/jpat-12/CloudTAK-Plugin-Development';
+
 export interface PlatformGuide {
   name: string;
   stack: string;
@@ -48,6 +51,7 @@ export const PLATFORM_GUIDES: Record<Target, PlatformGuide> = {
       { concept: 'alert / loading / empty', how: 'Prefer the host\'s Tabler components where the plugin can import them: TablerInlineAlert, TablerLoading, TablerNone. The generated markup uses the equivalent Tabler CSS classes.' },
     ],
     rules: [
+      `Start from the CloudTAK plugin guide, ${CLOUDTAK_GUIDE_URL}: read AGENTS.md, then docs/00-cloudtak-14.md for where plugin files go on CloudTAK 14.`,
       'Register routes in install(), never in enable()/disable().',
       'Wrap every component/icon passed to CloudTAK in markRaw().',
       'Namespace all keys and route names (plugin-<name>, home-menu-<name>).',
