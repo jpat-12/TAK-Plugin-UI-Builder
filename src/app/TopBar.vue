@@ -3,7 +3,7 @@
 // this browser's scratch copy (static site, PLAN.md D6), the file is the real save.
 import { ref } from 'vue';
 import { useProject } from '../store/project';
-import { draftOpen, signals, wizardOpen } from './ui';
+import { buildOpen, draftOpen, signals, wizardOpen } from './ui';
 import { startTour } from '../tour/state';
 import { exportOpen } from '../export/state';
 import { CHANNEL } from './channel';
@@ -40,6 +40,7 @@ function onSave() {
     <button @click="fileInput?.click()">Open…</button>
     <input ref="fileInput" type="file" accept=".json,.zip,application/json,application/zip" hidden @change="onOpen" />
     <button data-tour="save" title="Download the project as a .takui.json file" @click="onSave">Save file</button>
+    <button title="Claude writes the code behind your buttons, for one platform" @click="buildOpen = true">🔨 Build plugin…</button>
     <button class="primary" data-tour="export" title="Build the handoff package for a coding agent" @click="exportOpen = true">Export for agent…</button>
     <span class="sep" />
     <button :disabled="!store.canUndo" title="Undo (Ctrl+Z)" @click="store.undo()">↶</button>

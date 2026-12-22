@@ -2,7 +2,7 @@
 
 > Status: **Phases 0–4 built (2026-11-10)**: spec, designer (+ skins, spell check, templates, tour),
 > handoff export, compiler-verified code generators, and Claude screen drafting. TAKX added from its
-> 5.8.0 SDK (Phase 5); only the "Build plugin" button remains deferred. WearTAK added 2026-11-29 (D9).
+> 5.8.0 SDK (Phase 5); "Build plugin" added 2026-12-22 (source only). WearTAK added 2026-11-29 (D9).
 
 ## 1. What this is (one sentence)
 
@@ -131,7 +131,7 @@ test/fixtures/ sample specs; emitter + handoff snapshot tests
 | **2. Handoff** ✅ | `HANDOFF.md` generator, PNG mockups, zip export, support-matrix warnings | An agent given only the zip produces a building plugin whose UI matches the mockup (tested on one real plugin) |
 | **3. Scaffolds** ✅ | ATAK `res/layout` XML emitter first, then CloudTAK, WinTAK, WebTAK, plus their skins and the TAK-specific components | Generated ATAK layout drops into the IU template and builds without edits |
 | **4. Text → draft layout** ✅ | Describe a screen in words; Claude drafts the node tree onto the canvas (you edit from there) | Draft is valid `takui/v1` and is editable like any hand-built screen |
-| **5. TAKX** ✅ **+ 'Build plugin'** (deferred) | TAKX skin + Swing emitter (done 2026-11-10, javac-verified against the documented API); a button that sends the handoff to an agent and returns code (deferred) | TAKX: compiles in tests. Build plugin: deferred by decision |
+| **5. TAKX** ✅ **+ 'Build plugin'** ✅ (source only) | TAKX skin + Swing emitter (done 2026-11-10, javac-verified against the documented API); a button that sends the design to Claude and returns code (built 2026-12-22: one file per platform, the actions; the static site can't compile, so it returns source plus a report of what is left) | TAKX: compiles in tests. Build plugin: a real-key run on one platform compiles in its starter project (not done yet) |
 
 ## 8. Testing
 

@@ -23,7 +23,8 @@ your own Claude API key, entered in the browser and never sent anywhere but the 
 >   scaffold/) or copies one self-contained prompt for Claude Code
 >
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
-> The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
+> **🔨 Build plugin…** has Claude write the code behind the actions for one platform. You get source to finish and
+> compile, not an installable plugin. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 > **Plugin already built?** [docs/ROUND-TRIP.md](docs/ROUND-TRIP.md) has two agent prompts: one turns the
 > existing UI into a project you can open here, the other applies your edits back to the code.
@@ -102,7 +103,9 @@ src/
                               weartak.ts (Kotlin hosted-UI cards + settings + action dispatcher for the watch),
                               index.ts (EMITTERS per target)
   ai/                         draft.ts (flat output schema, prompts built from the catalog, draft → spec repair; pure),
-                              client.ts (one Messages API call, lazy-loaded), keys.ts, DraftDialog.vue
+                              build.ts ("Build plugin": prompt, which file Claude writes per platform, checks,
+                              BUILD-REPORT.md; pure), client.ts (the two Messages API calls, lazy-loaded),
+                              keys.ts, KeyField.vue, DraftDialog.vue, BuildDialog.vue
   export/                     handoff.ts (HANDOFF.md + prompts, pure), platforms.ts (per-platform agent guidance),
                               package.ts (zip contents, per-tab mockup naming), ExportDialog.vue (checks,
                               notes, starters, preview, off-screen mockup capture via html-to-image)
@@ -126,6 +129,7 @@ test/
   emit-takx.test.ts           every template → javac --release 17; plugin class against stubs transcribed from the 5.8.0 Javadoc
   emit-weartak.test.ts        every template → kotlinc against the WearTAK SDK's own source; then each page runs through the
                               SDK's validators and every chip is tapped the way the host does (skips without kotlinc / SDK)
+  build.test.ts               the written file fits every scaffold; a sample is compiled (TAKX) and run (WebTAK); checks; mocked stream
   draft.test.ts               strict non-recursive schema; messy-draft repair validates clean; request shape via mocked fetch
   __snapshots__/              event-cad.HANDOFF.md: review the diff whenever the generator changes
   schema-file.test.ts         committed JSON Schema matches source
@@ -181,7 +185,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 | Survey-driven components: grid, alert, stat, timer, loading; `notify` action | added 2026-11-23 ([survey](docs/PLUGIN_SURVEY.md)) | ✅ Working, compiled on all five platforms via the triage template |
 | Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md and generated code | added 2026-11-24; code 2026-12-16 | 🟡 Designer, handoff and all six emitters apply them (WearTAK: icon + a banner title card; its host draws colors and logos). ATAK/WinTAK/WearTAK compiles of the branded output not yet run (need Android SDK / Windows / kotlinc) |
 | Map-item menu entries, map banners, pill groups, search box, split view | [survey](docs/PLUGIN_SURVEY.md) "Next" | ⬜ Ranked, not started |
-| "Build plugin" button | Phase 5 | ⬜ Deferred by decision |
+| "Build plugin" button: Claude writes the actions file for one platform, checked in the browser, downloaded as source with BUILD-REPORT.md | Phase 5 | 🟡 Works with canned replies (Java compiled, JavaScript run in tests). Not yet run with a real key; the browser can't compile the result |
 
 ## Known gaps
 
