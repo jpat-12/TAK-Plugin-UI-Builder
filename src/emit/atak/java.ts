@@ -298,7 +298,7 @@ export function screenViewsJava(p: Project, m: JavaModel, plan: ScreenPlan, cls:
   L('/** true while render() writes into views, so listeners don\'t echo the write back */');
   L('private boolean rendering;');
   L();
-  const fields = plan.views.filter((v) => v.role !== 'body' || v.tabIndex !== undefined);
+  const fields = plan.views;
   for (const v of fields) L(`public final ${v.javaType} ${javaIdent(v.field)};`);
   for (const l of plan.lists) L(`private final ${pascal(l.node.id)}Adapter ${camel(l.node.id)}Adapter = new ${pascal(l.node.id)}Adapter();`);
   // timers (here or in list rows) need a clock: one tick per screen re-renders every second.

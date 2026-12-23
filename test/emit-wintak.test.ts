@@ -17,12 +17,15 @@ let dotnet = false;
 try { execFileSync('dotnet', ['--version'], { stdio: 'pipe' }); dotnet = true; } catch { /* no .NET SDK: skip the build */ }
 const isWindows = process.platform === 'win32';
 
-/** every template, plain and with icon, colors and banner (PluginTheme.xaml, PluginBanner.xaml) */
-const projects: Project[] = TEMPLATES.flatMap((t) => [t.raw, brandRaw(t.raw)]).map((raw) => {
+const load = (raw: unknown): Project => {
   const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
-});
+};
+/** every template, plain and with icon, colors and banner (PluginTheme.xaml, PluginBanner.xaml) */
+const plain = TEMPLATES.map((t) => load(t.raw));
+const branded = TEMPLATES.map((t) => load(brandRaw(t.raw)));
+const projects = [...plain, ...branded];
 
 describe('WinTAK scaffold', () => {
   it('every {Binding} path exists on the view model or an item class', () => {
@@ -39,17 +42,19 @@ describe('WinTAK scaffold', () => {
     }
   });
 
-  it.skipIf(!dotnet || !isWindows)(`builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, () => {
-    rmSync(ROOT, { recursive: true, force: true });
-    projects.forEach((p, i) => {
+  // two builds: both variants of a template share its namespace, so one library can't hold them
+  it.skipIf(!dotnet || !isWindows).each([['plain', plain], ['branded', branded]] as const)(`%s: builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, (name, variant) => {
+    const root = join(ROOT, name);
+    rmSync(root, { recursive: true, force: true });
+    variant.forEach((p, i) => {
       for (const [path, body] of Object.entries(emitWintak(p))) {
         if (path.endsWith('.md')) continue;
-        const full = join(ROOT, `t${i}`, path);
+        const full = join(root, `t${i}`, path);
         mkdirSync(dirname(full), { recursive: true });
         writeFileSync(full, body);
       }
     });
-    writeFileSync(join(ROOT, 'Scaffolds.csproj'), [
+    writeFileSync(join(root, 'Scaffolds.csproj'), [
       '<Project Sdk="Microsoft.NET.Sdk">', '  <PropertyGroup>',
       '    <TargetFramework>net8.0-windows</TargetFramework>', '    <UseWPF>true</UseWPF>', '    <OutputType>Library</OutputType>',
       '    <LangVersion>7.3</LangVersion>', '    <Nullable>disable</Nullable>', '    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>',
@@ -57,7 +62,7 @@ describe('WinTAK scaffold', () => {
     let output = '';
     let ok = true;
     try {
-      output = execFileSync('dotnet', ['build', join(ROOT, 'Scaffolds.csproj'), '-nologo', '-v', 'q', '-clp:ErrorsOnly'], { stdio: 'pipe' }).toString();
+      output = execFileSync('dotnet', ['build', join(root, 'Scaffolds.csproj'), '-nologo', '-v', 'q', '-clp:ErrorsOnly'], { stdio: 'pipe' }).toString();
     } catch (e) {
       ok = false;
       const err = e as { stdout?: Buffer; stderr?: Buffer };
