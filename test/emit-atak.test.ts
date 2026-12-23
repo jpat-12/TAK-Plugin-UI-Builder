@@ -61,6 +61,13 @@ describe('ATAK scaffold: structure', () => {
     expect(a).toMatch(/void openIncident\(PluginState\.IncidentsItem item\);/);
     expect(a).toMatch(/void setStatus\(\);/);
   });
+  it('declares the body view a collapsible section opens and closes', () => {
+    const cap = emitAtak(load(TEMPLATES.find((t) => t.id.startsWith('cap'))!.raw));
+    const java = Object.entries(cap).find(([f]) => f.endsWith('MainViews.java'))![1];
+    expect(java).toContain('profileSectionBody.setVisibility(');
+    expect(java).toContain('public final LinearLayout profileSectionBody;');
+    expect(java).toContain('profileSectionBody = root.findViewById(R.id.profile_section_body);');
+  });
   it('settings keys match PluginState preference keys', () => {
     const prefs = files['app/src/main/res/xml/eventcad_prefs_settings.xml']!;
     expect(prefs).toContain('android:key="org.example.eventcad.isDispatcher"');
