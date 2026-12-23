@@ -7,6 +7,7 @@ import { previewTarget } from '../canvas/view';
 import { walk } from '../spec/tree';
 import type { Node } from '../spec/types';
 import type { useProject } from '../store/project';
+import { TARGET_NAMES } from '../spec/validate';
 
 type Store = ReturnType<typeof useProject>;
 
@@ -178,5 +179,61 @@ export const STEPS: Step[] = [
   {
     title: 'Done!',
     text: 'That\'s the whole loop: lay out, connect data, describe actions, check, save. When you\'re ready, "Export for agent…" (top right) packages it all for Claude Code. Next time, try New… → a template to start further along.',
+  },
+];
+
+// ---- Look-around tour, shown after the new-project wizard ----
+// Next-button steps only: it points at each area and changes nothing in the project.
+
+const names = (s: Store) => {
+  const t = s.project.meta.targets.map((x) => TARGET_NAMES[x]);
+  return t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t.at(-1)}` : t[0]!;
+};
+
+export const ORIENT_STEPS: Step[] = [
+  {
+    title: 'Your project is ready',
+    text: (s) => `"${s.project.meta.name}" is set up for ${names(s)}. Here's a quick look at where everything is. It takes about 30 seconds.`,
+  },
+  {
+    title: 'Components',
+    text: 'Everything you can put on a screen lives here: headings, buttons, text boxes, lists and more. Drag one onto the screen, or just click it.',
+    target: '[data-tour="left"]',
+  },
+  {
+    title: 'Your screen',
+    text: () => `This is your plugin's screen, drawn the way it will look in ${TARGET_NAMES[previewTarget.value]}. Click anything on it to change it.`,
+    target: '[data-tour="pane"]',
+  },
+  {
+    title: 'Preview switch',
+    text: (s) => (s.project.meta.targets.length > 1
+      ? `Flip the drawing between the platforms you picked: ${names(s)}. Only the platforms this project targets appear here.`
+      : `This shows the platform you picked: ${names(s)}. Only the platforms this project targets appear here, so it has just one button for now.`),
+    target: '[data-tour="preview"]',
+  },
+  {
+    title: 'Settings panel',
+    text: 'Settings for whatever you click. With nothing selected it shows the plugin itself. Tick boxes under Platforms to add or remove platforms at any time; the preview switch follows.',
+    target: '[data-tour="platforms"]',
+  },
+  {
+    title: 'More screens',
+    text: 'Add another screen, a pop-up dialog or a settings page here. The ▶ marks the screen the plugin opens first.',
+    target: '[data-tour="screens"]',
+  },
+  {
+    title: 'Problems',
+    text: 'This bar lists anything a coding agent would trip on, plus spelling. Click it to see the list and jump to each one.',
+    target: '[data-tour="problems"]',
+  },
+  {
+    title: 'Save and hand off',
+    text: 'Save file downloads your design so you can come back to it. When it\'s ready, "Export for agent…" packages it for a coding agent to build.',
+    target: '[data-tour="export"]',
+  },
+  {
+    title: "You're all set",
+    text: 'Want a hands-on lesson? Click Tour at the top any time for a 2-minute guided build (it starts from a blank project, and Ctrl+Z brings yours back).',
   },
 ];

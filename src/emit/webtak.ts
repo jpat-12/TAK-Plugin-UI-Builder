@@ -9,7 +9,10 @@
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { camel, commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, type FileMap } from './common';
+import {
+  bannerOn, bannerPlan, camel, commentSafe, HEADER_NOTE, imageData, jsIdent, lookOf, pascal, shortName, strLit, upperSnake, tableColumns,
+  type FileMap, type ImagePaths, type ImageRef,
+} from './common';
 
 const T = '  ';
 const optName = (prefix: string, key: string) => `${prefix}${upperSnake(key)}_OPTIONS`;
@@ -109,8 +112,12 @@ const DOM_JS = [
   `${T}if (el.ownerDocument.activeElement !== el) el.value = value == null ? '' : String(value);`, '}', '',
 ].join('\n');
 
-function stylesJs(prefix: string): string {
+function stylesJs(prefix: string, p: Project): string {
   const c = `.${prefix}`;
+  const l = lookOf(p);
+  const b = bannerPlan(p);
+  const accent = l.accent ?? '#3fb1e3';
+  const primary = l.primary ?? '#0d6efd';
   return [`// ${HEADER_NOTE}`, '// Namespaced so nothing leaks into WebTAK. Call once at boot.', '',
     'export function injectStyles(doc) {', `${T}if (doc.getElementById(${strLit(`${prefix}-styles`)})) return;`,
     `${T}const s = doc.createElement('style');`, `${T}s.id = ${strLit(`${prefix}-styles`)};`, `${T}s.textContent = \``,
@@ -118,18 +125,23 @@ function stylesJs(prefix: string): string {
     `${c}-stack { display: flex; flex-direction: column; } ${c}-row { display: flex; align-items: center; }`,
     `${c}-card { border: 1px solid #495057; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; } ${c}-card > h4 { margin: 0 0 6px; font-size: 13px; }`,
     `${c}-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #495057; background: #343a40; color: inherit; cursor: pointer; }`,
-    `${c}-btn.primary { background: #0d6efd; border-color: #0d6efd; } ${c}-btn.danger { background: #dc3545; border-color: #dc3545; } ${c}-btn.subtle { background: none; border-color: transparent; color: #3fb1e3; }`,
+    `${c}-btn.primary { background: ${primary}; border-color: ${primary};${l.primaryText ? ` color: ${l.primaryText};` : ''} } ${c}-btn.danger { background: #dc3545; border-color: #dc3545; } ${c}-btn.subtle { background: none; border-color: transparent; color: ${accent}; }`,
     `${c}-input { width: 100%; box-sizing: border-box; padding: 5px 8px; border-radius: 6px; border: 1px solid #495057; background: #1a1d20; color: inherit; }`,
     `${c}-label { font-size: 12px; color: #adb5bd; display: block; margin-bottom: 2px; }`,
     `${c}-muted { color: #adb5bd; } ${c}-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 12px; }`,
-    `${c}-tabs { display: flex; gap: 4px; border-bottom: 1px solid #495057; margin-bottom: 6px; } ${c}-tabs button.on { border-bottom: 2px solid #3fb1e3; }`,
+    `${c}-tabs { display: flex; gap: 4px; border-bottom: 1px solid #495057; margin-bottom: 6px; } ${c}-tabs button.on { border-bottom: 2px solid ${accent}; }`,
     `${c}-list-row { padding: 6px 0; border-bottom: 1px solid #495057; } ${c}-empty { font-style: italic; color: #adb5bd; padding: 8px 0; }`,
     `${c}-table { width: 100%; border-collapse: collapse; } ${c}-table th, ${c}-table td { text-align: left; padding: 4px; border-bottom: 1px solid #495057; }`,
     `${c}-alert { padding: 8px 10px; border-radius: 6px; border-left: 4px solid; white-space: pre-line; } ${c}-alert.info { background: #0d2a45; border-color: #1e88e5; }`,
     `${c}-alert.success { background: #10301a; border-color: #43a047; } ${c}-alert.warning { background: #3d3007; border-color: #f9a825; } ${c}-alert.danger { background: #3d1010; border-color: #e53935; }`,
     `${c}-stat { display: flex; flex-direction: column; align-items: center; padding: 8px; border: 1px solid #495057; border-radius: 6px; } ${c}-stat b { font-size: 24px; } ${c}-stat span { font-size: 12px; color: #adb5bd; }`,
     `${c}-timer { font: 600 22px/1.2 ui-monospace, Consolas, monospace; } ${c}-timer.warn { color: #e53935; }`,
-    `${c}-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #495057; border-top-color: #3fb1e3; border-radius: 50%; animation: ${prefix}-spin .9s linear infinite; } @keyframes ${prefix}-spin { to { transform: rotate(360deg); } }`,
+    `${c}-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #495057; border-top-color: ${accent}; border-radius: 50%; animation: ${prefix}-spin .9s linear infinite; } @keyframes ${prefix}-spin { to { transform: rotate(360deg); } }`,
+    ...(l.accent ? [`${c}-card > h4 { color: ${l.accent}; } ${c}-input:focus { outline: 2px solid ${l.accent}; outline-offset: -1px; } ${c}-panel input[type=checkbox], ${c}-panel input[type=radio], ${c}-panel input[type=range], ${c}-panel progress { accent-color: ${l.accent}; }`] : []),
+    ...(l.header ? [`${c}-title { display: block; margin: -8px -8px 0; padding: 6px 8px; background: ${l.header}; color: ${l.headerText}; }`] : []),
+    ...(b ? [`${c}-banner { display: flex; align-items: center; gap: 8px; margin: ${l.header ? '0' : '-8px'} -8px 0; padding: 8px; background: ${b.bg ?? '#2b3035'}; color: ${b.fg ?? 'inherit'}; border-bottom: 2px solid ${accent}; }`,
+      `${c}-banner img { height: 44px; width: auto; max-width: 132px; object-fit: contain; } ${c}-banner-text { flex: 1; min-width: 0; text-align: ${b.align}; }`,
+      `${c}-banner-title { font-size: 17px; font-weight: 700; line-height: 1.2; } ${c}-banner-subtitle { font-size: 12px; opacity: .85; }`] : []),
     '`;', `${T}doc.head.appendChild(s);`, '}', ''].join('\n');
 }
 
@@ -392,7 +404,7 @@ function genElement(ctx: JCtx, n: ElementNode): string {
       if (r) live(ctx, `${e}.textContent = ${display(ctx, r)};`);
       return e;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       if (!r || r.field.type !== 'list') { B(`// TODO #${n.id}: table isn't bound to a list`); return ''; }
       const lf = r.field;
       const rowClick = call(ctx, n.on?.rowClick, 'row');
@@ -426,13 +438,15 @@ function genElement(ctx: JCtx, n: ElementNode): string {
 
 function panelJs(p: Project, s: Screen, cls: string): string {
   const ctx: JCtx = { p, cls, imports: new Set(), scopes: [], body: [], render: [], fns: [], tabs: [], clock: false };
-  ctx.body.push(`const root = h('div', { class: '${cls}-panel', 'data-screen': ${strLit(s.id)} }, h('strong', null, ${strLit(s.title)}));`);
+  ctx.body.push(`const root = h('div', { class: '${cls}-panel', 'data-screen': ${strLit(s.id)} }, h('strong', { class: '${cls}-title' }, ${strLit(s.title)}));`);
+  if (bannerOn(p, s)) ctx.body.push('root.append(banner());');
   gen(ctx, s.root, 'root', 0, true, 'v');
   const fnName = `mount${pascal(s.id)}`;
   const stateImports = [...ctx.imports].filter((x) => x !== 'setValue').sort();
   return [
     `// Screen "${commentSafe(s.title)}" (#${s.id}). ${HEADER_NOTE}`,
     `import { h${ctx.imports.has('setValue') ? ', setValue' : ''} } from './dom.js';`,
+    ...(bannerOn(p, s) ? ["import { banner } from './look.js';"] : []),
     ...(stateImports.length ? [`import { ${stateImports.join(', ')} } from './state.js';`] : []), '',
     '/**',
     ` * Build the "${commentSafe(s.title)}" panel into \`host\`. Returns { root, render${ctx.clock ? ', dispose' : ''} }: call render() after changing state.`,
@@ -453,14 +467,48 @@ function panelJs(p: Project, s: Screen, cls: string): string {
   ].join('\n');
 }
 
+// ------------------------------------------------------------------ look: icon + banner pictures
+
+/** WebTAK loads one script and has no asset pipeline: pictures travel inside look.js as data: URLs, not files */
+export function webtakImages(_p: Project): ImagePaths {
+  return {};
+}
+
+const IMAGE_CONST: Record<ImageRef, string> = { icon: 'ICON', 'banner-left': 'BANNER_LEFT', 'banner-right': 'BANNER_RIGHT' };
+
+/** look.js: the launch icon and banner logos (data: URLs) and the banner element */
+function lookJs(p: Project, cls: string): string {
+  const b = bannerPlan(p);
+  const refs = (['icon', 'banner-left', 'banner-right'] as ImageRef[]).filter((r) => imageData(p, r) && (r === 'icon' || b?.left === r || b?.right === r));
+  const out = [`// ${HEADER_NOTE}`, '// The designer\'s launch icon and banner (ui-spec "entry.iconImage", "banner"). Pictures are PNG data: URLs.'];
+  if (b) out.push("import { h } from './dom.js';");
+  out.push('');
+  for (const r of refs) {
+    out.push(r === 'icon' ? '/** Launch icon: use it for the WebTAK menu entry */' : `/** Banner logo (${r === 'banner-left' ? 'left' : 'right'}) */`,
+      `export const ${IMAGE_CONST[r]} = ${strLit(imageData(p, r)!)};`, '');
+  }
+  if (b) {
+    const logo = (r: ImageRef | undefined) => (r ? `h('img', { src: ${IMAGE_CONST[r]}, alt: '' })` : null);
+    out.push('/** The banner strip: logos, title and subtitle. Panels that show it append it under their title. */', 'export function banner() {',
+      `${T}return h('div', { class: '${cls}-banner' },`,
+      ...(b.left ? [`${T}${T}${logo(b.left)},`] : []),
+      `${T}${T}h('div', { class: '${cls}-banner-text' }, h('div', { class: '${cls}-banner-title' }, ${strLit(b.title)})${b.subtitle ? `, h('div', { class: '${cls}-banner-subtitle' }, ${strLit(b.subtitle)})` : ''}),`,
+      ...(b.right ? [`${T}${T}${logo(b.right)},`] : []),
+      `${T});`, '}', '');
+  }
+  return out.join('\n');
+}
+
 export function emitWebtak(p: Project): FileMap {
   const cls = `takui-${shortName(p)}`;
   const files: FileMap = {
     'plugin/src/state.js': stateJs(p),
     'plugin/src/actions.js': actionsJs(p),
     'plugin/src/dom.js': DOM_JS,
-    'plugin/src/styles.js': stylesJs(cls),
+    'plugin/src/styles.js': stylesJs(cls, p),
   };
+  const withLook = !!(p.banner || p.entry.iconImage);
+  if (withLook) files['plugin/src/look.js'] = lookJs(p, cls);
   const lines: string[] = [];
   for (const s of p.screens) {
     files[`plugin/src/panel-${s.id}.js`] = panelJs(p, s, cls);
@@ -469,12 +517,15 @@ export function emitWebtak(p: Project): FileMap {
   files['SCAFFOLD.md'] = [
     `# WebTAK scaffold: ${p.meta.name}`, '', HEADER_NOTE, '',
     'Copy `plugin/src/` into the WebTAK plugin (see WebTAK-Plugin-Channels). Then:', '',
-    '1. Add these modules to the build\'s module order: `state.js`, `actions.js`, `dom.js`, `styles.js`, then the panels, then your boot code.',
+    `1. Add these modules to the build's module order: \`state.js\`, \`actions.js\`, \`dom.js\`, \`styles.js\`${withLook ? ', `look.js`' : ''}, then the panels, then your boot code.`,
     '   WebTAK loads ONE classic script, so the build strips import/export and concatenates.',
     '2. At boot: `injectStyles(document)`, `const state = createState()`, `const actions = createActions(state)`,',
     `   then mount the launch screen into a floating panel opened by the "${p.entry.label}" menu entry.`,
     '3. Implement `actions.js` (each JSDoc is the designer\'s description). After changing state, call the panel\'s `render()`;',
-    '   call `saveState(state)` after changing a remembered field.', '',
+    '   call `saveState(state)` after changing a remembered field.',
+    ...(p.entry.iconImage ? ['4. **Launch icon:** `ICON` in `look.js` is the designer\'s icon (a PNG data: URL). Use it for the menu entry instead of a stock icon.'] : []),
+    ...(Object.keys(lookOf(p)).length || p.banner ? [`${p.entry.iconImage ? 5 : 4}. **Colors${p.banner ? ' and banner' : ''}** are already in \`styles.js\`${p.banner ? ' and `look.js` (`banner()`, appended under the title of each screen that shows it)' : ''}.${lookOf(p).header ? ` The \`.${cls}-title\` rule colors each panel's title line; if the floating panel has its own title bar, give it the same colors.` : ''}`] : []),
+    '',
     '## Screens', '', ...lines, '',
     '## Verified', '', 'The builder\'s tests run every panel in jsdom: mount, render, type into inputs, and check state updates.', '',
   ].join('\n');

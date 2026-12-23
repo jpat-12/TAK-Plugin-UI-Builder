@@ -16,7 +16,7 @@ Facts the code can't show. The workspace-level `../CLAUDE.md` playbook applies t
   label and id, not JSON paths. The path goes in `Issue.path`.
 - **Done means:** `npm test`, `npm run typecheck` and `npm run build` all pass.
 - **Emitter tests use real toolchains:** Android SDK (build-tools + platform) + javac for ATAK, the .NET
-  SDK on Windows for WinTAK. They skip (with a reason in the test name) when absent, so a green run on a
+  SDK on Windows for WinTAK, kotlinc + the WearTAK SDK source (`WEARTAK_SDK_SRC`) for WearTAK. They skip (with a reason in the test name) when absent, so a green run on a
   machine without them has NOT verified those emitters. They write to `.emit-tmp/` (gitignored).
 - **Any emitter change:** run its compile test. A planted error must fail it, or the test isn't checking.
 - Lives in OneDrive (D8). `node_modules/` is gitignored but still synced. If installs fail

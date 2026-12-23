@@ -2,7 +2,7 @@
 
 > Status: **Phases 0–4 built (2026-11-10)**: spec, designer (+ skins, spell check, templates, tour),
 > handoff export, compiler-verified code generators, and Claude screen drafting. TAKX added from its
-> 5.8.0 SDK (Phase 5); only the "Build plugin" button remains deferred.
+> 5.8.0 SDK (Phase 5); only the "Build plugin" button remains deferred. WearTAK added 2026-11-29 (D9).
 
 ## 1. What this is (one sentence)
 
@@ -48,9 +48,10 @@ build setup:
 | Target | Starting point the agent is told to use |
 |---|---|
 | ATAK 5.6 / 5.7 | `TAK-PluginSuite-IndianaUniversity/ATAK5.x-Template` + `tools/new-atak-plugin.ps1` |
-| CloudTAK | `CloudTAK-Plugin_Development/template` + its AGENTS.md rules (R1–R8) |
+| CloudTAK | [`CloudTAK-Plugin-Development/template`](https://github.com/jpat-12/CloudTAK-Plugin-Development/tree/main/template) + its AGENTS.md rules (R1–R8) |
 | WebTAK | `WebTAK-Plugin-Channels` pattern (ES modules → `build.js` → single IIFE) |
 | WinTAK 5.6 / 5.7 | `TAK-PluginSuite-FeatureLink/WinTAK5.x` (XAML Views + csproj) |
+| WearTAK | `weartak-plugin-template` on TAK.gov (public mirror aegorsuch/weartak-plugin-template @ f9850fd): a standalone Wear OS app (Kotlin, JVM 17) whose plugin service returns hosted-UI schemas that WearTAK renders. **Verified 2026-11-29 from the plugin SDK (@ bd4ec11) and host renderer (@ 1524217) source** |
 | TAKX | [TAK-Product-Center/TAKX](https://github.com/TAK-Product-Center/TAKX): Java 17/Gradle desktop app (WinTAK + RaptorX successor); plugins are jars against the `Platform` module API. **Verified 2026-11-10 from the 5.8.0 SDK: Java 17 + Swing**; app plugins (`@AppPlugin`, `AAppPlugin`) mount JPanels via `IUISpaceManager`. Starting point: the SDK's `takx-raven-plugin-offline` project |
 
 ## 4. The spec model (`takui/v1`)
@@ -168,13 +169,15 @@ sequence, with no UI automation in v1.
 | D6 | Hosting: **static site** (Vite build). Runs locally or on GitHub Pages / your infra. No backend, so no project data leaves the browser |
 | D7 | **One design, all targets**: a single spec with per-target overrides and support-matrix warnings |
 | D8 | Repo stays in OneDrive; `node_modules/` and `dist/` gitignored |
+| D9 | (2026-11-29) **WearTAK** is a sixth target, from its plugin SDK + host source: generate the *hosted UI* (card list, settings fields, action dispatcher) for the starter, not Compose screens. One hosted page per plugin; settings screens map to hosted settings |
 
 ## 12. Proposed defaults (confirm or change during proofread)
 
 1. **Settings screens**: yes. A `settings` screen type emits a native ATAK PreferenceScreen
    (Phase 3) and plain panels on the other targets.
-2. **Phase 4 API key**: the user pastes their own key into the browser, stored only in
-   localStorage and sent only to api.anthropic.com. No proxy, which keeps the site static (D6).
+2. **Phase 4 API key**: the user pastes their own key into the browser, kept in the tab's
+   sessionStorage (localStorage only if they tick "Remember on this device", since the Pages
+   origin is shared) and sent only to api.anthropic.com. No proxy, which keeps the site static (D6).
 3. **Name**: "TAK Plugin UI Builder" (repo `TAK-Plugin-UI-Builder`).
 4. **Starter templates in Phase 2** (moved up because of D5): 3 starter projects built from the fixtures.
 5. **License**: MIT (match FeatureLink?).

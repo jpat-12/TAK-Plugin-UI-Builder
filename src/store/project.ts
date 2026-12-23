@@ -5,10 +5,11 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { cloneWithNewIds, createNode, newProject, uniqueId } from '../spec/factory';
+import { importNodes, type ImportResult } from '../spec/importNodes';
 import { loadProject } from '../spec/load';
 import { projectSchema } from '../spec/schema';
 import { allNodeIds, contains, fieldAt, locate, resolveKey, walk, walkWithAncestors } from '../spec/tree';
-import type { Action, ContainerType, Node, Project, PropValue, Screen, StateField, Surface, Target, VisibleWhen } from '../spec/types';
+import type { Action, Banner, ContainerType, Node, Project, PropValue, Screen, StateField, Surface, Target, Theme, VisibleWhen } from '../spec/types';
 
 const IDENT = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 import { validateProject, type Issue } from '../spec/validate';
@@ -16,9 +17,11 @@ import type { DraftResult } from '../ai/draft';
 import { dictionary } from '../spell/dictionary';
 import { collectText, setText } from '../spell/text';
 import { findMisspellings, replaceWord, type Misspelling } from '../spell/words';
+import { CHANNEL, storageKeyFor } from '../app/channel';
 
-/** Versioned key: on a breaking spec change, bump instead of migrating stale browser copies */
-export const STORAGE_KEY = 'takui:v1';
+/** Versioned key: on a breaking spec change, bump instead of migrating stale browser copies.
+ *  The dev preview uses its own key (app/channel.ts) so it never touches live autosaves. */
+export const STORAGE_KEY = storageKeyFor(CHANNEL);
 const UNDO_LIMIT = 100;
 /** Edits with the same coalesce key inside this window share one undo step (typing) */
 const COALESCE_MS = 1000;
@@ -94,6 +97,16 @@ export const useProject = defineStore('project', () => {
   function replaceProject(p: Project) {
     // JSON round-trip, not structuredClone: callers may pass reactive proxies, which structuredClone rejects
     mutate(() => { project.value = JSON.parse(JSON.stringify(p)) as Project; });
+    screenId.value = project.value.screens[0]!.id;
+    selectedId.value = null;
+  }
+
+  /** Switch to another project (landing page, wizard): a fresh start, so undo history doesn't cross projects */
+  function openProject(p: Project) {
+    project.value = JSON.parse(JSON.stringify(p)) as Project;
+    undoStack.value = [];
+    redoStack.value = [];
+    lastKey = '';
     screenId.value = project.value.screens[0]!.id;
     selectedId.value = null;
   }
@@ -316,7 +329,22 @@ export const useProject = defineStore('project', () => {
     mutate((p) => { p.meta.targets = has ? p.meta.targets.filter((x) => x !== t) : [...p.meta.targets, t]; });
   }
   const updateEntry = (patch: Partial<Project['entry']>) =>
-    mutate((p) => { Object.assign(p.entry, patch); }, `entry:${Object.keys(patch).join()}`);
+    mutate((p) => { Object.assign(p.entry, patch); dropUndefined(p.entry); }, `entry:${Object.keys(patch).join()}`);
+  /** Show (patch) or remove (null) the banner; undefined fields go back to their defaults */
+  const updateBanner = (patch: Banner | null) =>
+    mutate((p) => {
+      if (patch === null) { delete p.banner; return; }
+      const b: Banner = { ...p.banner, ...patch };
+      dropUndefined(b);
+      p.banner = b;
+    }, patch ? `banner:${Object.keys(patch).join()}` : 'banner:remove');
+  /** Set or clear (undefined) custom colors; an empty theme is removed so the file stays clean */
+  const updateTheme = (patch: Theme) =>
+    mutate((p) => {
+      const t: Theme = { ...p.theme, ...patch };
+      dropUndefined(t);
+      if (Object.keys(t).length) p.theme = t; else delete p.theme;
+    }, `theme:${Object.keys(patch).join()}`);
 
   // ---- data fields ----
   // Fields are addressed by key path: ['incidents'] is top-level, ['incidents', 'priority'] is
@@ -446,6 +474,24 @@ export const useProject = defineStore('project', () => {
 
   // ---- Claude drafts (PLAN.md Phase 4) ----
   /** Insert a draft as ONE undo step: as a new screen, or into the current selection */
+  /** Elements copied from another project, with the fields and actions they use (R-20) */
+  function importFrom(from: Project, nodeIds: string[]): ImportResult | undefined {
+    const picked = nodeIds.map((id) => locate(from, id)?.node).filter((n): n is Node => !!n);
+    if (!picked.length) return undefined;
+    const at = insertionPoint();
+    let out: ImportResult | undefined;
+    mutate((p) => {
+      const target = locate(p, at.parentId)?.node;
+      if (!target || target.kind !== 'container') return;
+      out = importNodes(picked, from, p);
+      p.state.push(...out.fields);
+      p.actions.push(...out.actions);
+      target.children.splice(at.index, 0, ...out.nodes);
+    });
+    if (out?.nodes[0]) select(out.nodes[0].id);
+    return out;
+  }
+
   function applyDraft(d: DraftResult, mode: 'new-screen' | 'insert') {
     let selectId = '';
     let screen = '';
@@ -511,27 +557,38 @@ export const useProject = defineStore('project', () => {
 
   return {
     project, screenId, selectedId, screen, selected, issues, issuesByRef, restoreNote, spelling, fixSpelling, allowWord,
-    setHandoffNotes, setStarter, applyDraft,
+    setHandoffNotes, setStarter, applyDraft, importFrom,
     canUndo: computed(() => undoStack.value.length > 0), canRedo: computed(() => redoStack.value.length > 0),
-    undo, redo, replaceProject, select, selectScreen,
+    undo, redo, replaceProject, openProject, select, selectScreen,
     addNode, insertionPoint, canMove, moveNode, removeNode, duplicateNode, nudge, canIndent, indent, canOutdent, outdent,
     setProp, setBind, setEvent, setVisibleWhen, setHiddenOn, setContainerType, renameNode, addTab,
     addScreen, removeScreen, updateScreen, renameScreen,
-    updateMeta, toggleTarget, updateEntry,
+    updateMeta, toggleTarget, updateEntry, updateTheme, updateBanner,
     addState, updateState, renameStateKey, removeState,
     updateFieldAt, renameFieldAt, renameOptionAt, addItemFieldAt, removeFieldAt,
     addAction, updateAction, renameAction, removeAction,
   };
 });
 
+/** Optional fields are absent, never `undefined` (keeps saved JSON and snapshots stable) */
+function dropUndefined(o: object) {
+  for (const [k, v] of Object.entries(o)) if (v === undefined) delete (o as Record<string, unknown>)[k];
+}
+
 function restore(): { project: Project; note: string } {
   let raw: string | null = null;
+  let note = '';
   try { raw = localStorage.getItem(STORAGE_KEY); } catch { /* storage blocked: start fresh */ }
+  // first visit to the dev preview: start from a COPY of the live autosave (read only, never written back)
+  if (!raw && CHANNEL === 'dev') {
+    try { raw = localStorage.getItem(storageKeyFor('live')); } catch { /* blocked */ }
+    if (raw) note = 'This is the dev preview. It opened a copy of your project from the live site; changes here stay in the dev preview and never change the live one.';
+  }
   if (!raw) return { project: newProject(), note: '' };
   const r = loadProject(raw);
-  if (r.ok) return { project: r.project, note: '' };
+  if (r.ok) return { project: r.project, note };
   try { localStorage.setItem(`${STORAGE_KEY}:recovered`, raw); } catch { /* best effort */ }
-  return { project: newProject(), note: "Your last session couldn't be reopened, so a fresh project was started. The old copy is saved in this browser under takui:v1:recovered." };
+  return { project: newProject(), note: `Your last session couldn't be reopened, so a fresh project was started. The old copy is saved in this browser under ${STORAGE_KEY}:recovered.` };
 }
 
 /** Drafts come from parsed JSON (plain data), but copy anyway so the store never shares references with a preview */

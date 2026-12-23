@@ -8,6 +8,8 @@
 // where, not "invalid reference at $.screens[0]...".
 
 import { componentSpec, type PropSpec } from './catalog';
+import { contrast, PLATFORM_BG, UI_CONTRAST } from './color';
+import { countCards, settingsFields, weartakPages, WEARTAK_MAX_CARDS, WEARTAK_MAX_SETTINGS_FIELDS } from './weartak';
 import { type Node, type Project, type StateField, type Target } from './types';
 
 export interface Issue {
@@ -81,6 +83,35 @@ export function validateProject(p: Project): Issue[] {
 
   // ---- entry ----
   if (!screenIds.has(p.entry.openScreen)) err('/entry', `The plugin's launch button opens "${p.entry.openScreen}", which isn't a screen.`);
+  // base64 is 4/3 of the bytes; a launch icon over ~100 KB bloats every project file and the APK
+  if (p.entry.iconImage && p.entry.iconImage.length > 140_000) warn('/entry/iconImage', 'The launch icon image is large (over 100 KB). A simpler picture with fewer colors keeps the plugin small.');
+
+  // ---- banner ----
+  if (p.banner) {
+    const b = p.banner;
+    for (const side of ['left', 'right'] as const) {
+      const logo = b[side];
+      if (logo === 'icon' && !p.entry.iconImage) warn(`/banner/${side}`, `The banner shows the launch icon on the ${side}, but no icon picture is uploaded yet.`);
+      if (logo && logo !== 'icon' && logo.length > 200_000) warn(`/banner/${side}`, `The banner's ${side} logo image is large (over 150 KB). A simpler picture keeps the plugin small.`);
+    }
+    if (b.showOn !== 'all' && p.screens.find((s) => s.id === p.entry.openScreen)?.surface === 'dialog') {
+      warn('/banner', "The banner only shows on pane and settings screens, but the launch button opens a dialog. Show it on every screen, or open a pane first.");
+    }
+    // The pane's title bar sits right above the banner, so the same words twice read as a stutter
+    const bannerTitle = (b.title?.trim() || p.meta.name || '').toLowerCase();
+    const twice = p.screens.find((s) => s.surface !== 'dialog' && (b.showOn === 'all' || s.id === p.entry.openScreen)
+      && s.title.trim().toLowerCase() === bannerTitle);
+    if (bannerTitle && twice) {
+      warn('/banner/title', `The banner title "${b.title?.trim() || p.meta.name}" repeats the title of the "${twice.title}" screen right above it. Give the banner your organization's name, or rename the screen.`);
+    }
+  }
+
+  // ---- theme: a highlight color that disappears into the dark panel helps nobody ----
+  if (p.theme?.accent) {
+    const accent = p.theme.accent;
+    const faint = p.meta.targets.filter((t) => contrast(accent, PLATFORM_BG[t]) < UI_CONTRAST);
+    if (faint.length) warn('/theme/accent', `The highlight color ${accent} is hard to see on the dark background of ${faint.map((t) => TARGET_NAMES[t]).join(', ')}. Try a lighter or brighter color.`);
+  }
 
   // ---- node tree ----
   const nodeIds = new Set<string>();
@@ -128,6 +159,12 @@ export function validateProject(p: Project): Issue[] {
             if (!(n.bind.startsWith(ITEM_PREFIX) && !listItem)) err(path, `"${n.id}" is connected to "${n.bind}", which isn't a data field.`, n.id);
           } else if (!spec.bindTypes.includes(field.type)) {
             err(path, `${spec.label} "${n.id}" can't show "${n.bind}" (type: ${field.type}). It takes: ${spec.bindTypes.join(', ')}.`, n.id);
+          } else if (field.type === 'list' && spec.props.columns?.kind === 'stringList' && Array.isArray(n.props.columns)) {
+            // columns name item fields; generated code reads them as field names
+            const known = new Set((field.itemFields ?? []).map((f) => f.key));
+            for (const c of n.props.columns) {
+              if (!known.has(String(c))) err(path, `${spec.label} "${n.id}" has a column "${c}", which isn't a field of "${n.bind}".`, n.id);
+            }
           }
         }
       }
@@ -176,6 +213,20 @@ export function validateProject(p: Project): Issue[] {
 
   p.screens.forEach((s, i) => walk(s.root, `/screens/${i}/root`, undefined));
 
+  // ---- WearTAK: the watch page and settings have hard size limits (src/spec/weartak.ts) ----
+  if (p.meta.targets.includes('weartak')) {
+    for (const s of weartakPages(p)) {
+      const n = countCards(p, s);
+      if (n > WEARTAK_MAX_CARDS) {
+        warn(`/screens/${p.screens.indexOf(s)}`, `On WearTAK, screen "${s.title || s.id}" needs ${n} cards but a watch page shows at most ${WEARTAK_MAX_CARDS}. Move some of it to another screen or the settings screen.`, s.id);
+      }
+    }
+    const fields = settingsFields(p).length;
+    if (fields > WEARTAK_MAX_SETTINGS_FIELDS) {
+      warn('/screens', `On WearTAK, the settings screens have ${fields} fields but the watch's settings page holds at most ${WEARTAK_MAX_SETTINGS_FIELDS}.`);
+    }
+  }
+
   for (const a of p.actions) {
     if (!usedActions.has(a.id)) {
       warn('/actions', `Action "${a.label}" isn't triggered by anything yet.`, a.id);
@@ -186,7 +237,7 @@ export function validateProject(p: Project): Issue[] {
 }
 
 export const TARGET_NAMES: Record<Target, string> = {
-  atak: 'ATAK', wintak: 'WinTAK', webtak: 'WebTAK', cloudtak: 'CloudTAK', takx: 'TAKX',
+  atak: 'ATAK', wintak: 'WinTAK', webtak: 'WebTAK', cloudtak: 'CloudTAK', takx: 'TAKX', weartak: 'WearTAK',
 };
 
 function propMatches(ps: PropSpec, v: unknown): boolean {

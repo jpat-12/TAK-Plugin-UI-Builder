@@ -6,21 +6,26 @@ import { newProject } from '../spec/factory';
 import { useProject } from '../store/project';
 import { leftTab, signals } from '../app/ui';
 import { previewTarget } from '../canvas/view';
-import { STEPS } from './steps';
+import { ORIENT_STEPS, STEPS } from './steps';
 import Demo from './Demo.vue';
-import { tourActive } from './state';
+import { startProject, view } from '../app/projects';
+import { markOriented, markToured, tourActive, tourMode } from './state';
 
 const store = useProject();
 const i = ref(0);
 const done = ref(false);
-const step = computed(() => STEPS[i.value]!);
+const steps = computed(() => (tourMode.value === 'orient' ? ORIENT_STEPS : STEPS));
+const step = computed(() => steps.value[i.value]!);
+/** the build tour opens on a Start card (step 0) that resets the project; the look-around doesn't */
+const first = computed(() => (tourMode.value === 'orient' ? 0 : 1));
+const last = computed(() => steps.value.length - 1);
 const text = computed(() => (typeof step.value.text === 'function' ? step.value.text(store) : step.value.text));
 const selector = computed(() => (typeof step.value.target === 'function' ? step.value.target(store) : step.value.target));
 
 // "Show me" animation: auto-plays whenever the step (or its state-dependent demo) changes,
 // rests after a few loops, and replays from the card button
 const demo = computed(() => (typeof step.value.demo === 'function' ? step.value.demo(store) : step.value.demo));
-const demoSig = computed(() => `${i.value}:${JSON.stringify(demo.value ?? null)}`);
+const demoSig = computed(() => `${tourMode.value}:${i.value}:${JSON.stringify(demo.value ?? null)}`);
 const run = ref(0);
 const playing = ref(true);
 watch(demoSig, () => { playing.value = true; });
@@ -39,9 +44,17 @@ function track() {
 }
 watch(tourActive, (on) => {
   cancelAnimationFrame(raf);
-  if (on) track();
+  i.value = 0;
+  if (on) {
+    if (tourMode.value === 'orient') { store.select(null); leftTab.value = 'add'; }
+    track();
+  }
 }, { immediate: true });
 onBeforeUnmount(() => cancelAnimationFrame(raf));
+// Leaving the editor for the project list ends a tour that was running there: its steps
+// point at editor panels, so the card would hang over the list with nothing to do (R-19).
+// A tour started from the list itself keeps going, because it opens before the view changes.
+watch(view, (v, was) => { if (v === 'home' && was !== 'home' && tourActive.value) end(); });
 
 // auto-advance when the step's check passes
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -53,11 +66,8 @@ watch(() => [i.value, tourActive.value && !!step.value.check?.(store)] as const,
 }, { immediate: true });
 
 function start() {
-  // the tour builds from a blank project; replaceProject is undoable
-  if (store.project.state.length || store.project.screens.some((s) => s.root.children.length)) {
-    if (!confirm('The tour starts from a blank project. Replace the current one? (Ctrl+Z undoes this.)')) { tourActive.value = false; return; }
-  }
-  store.replaceProject(newProject());
+  // the tour builds a fresh practice project; the one you were editing stays in the project list
+  startProject(newProject());
   leftTab.value = 'add';
   previewTarget.value = 'atak';
   signals.value.saved = false;
@@ -65,15 +75,16 @@ function start() {
 }
 function next() {
   clearTimeout(timer);
-  if (i.value < STEPS.length - 1) i.value++;
+  if (i.value < last.value) i.value++;
 }
 function back() {
-  if (i.value > 1) i.value--;
+  if (i.value > first.value) i.value--;
 }
 function end() {
   tourActive.value = false;
   i.value = 0;
-  try { localStorage.setItem('takui:toured', '1'); } catch { /* per-viewer convenience */ }
+  if (tourMode.value === 'orient') markOriented();
+  else markToured();
 }
 </script>
 
@@ -82,19 +93,19 @@ function end() {
     <Demo v-if="demo && playing && !done" :key="demoSig + ':' + run" :demo="demo" @finished="playing = false" />
     <div v-if="rect" class="ring" :style="{ left: rect.left - 6 + 'px', top: rect.top - 6 + 'px', width: rect.width + 12 + 'px', height: rect.height + 12 + 'px' }" />
     <aside class="card" role="dialog" aria-live="polite" :aria-label="step.title">
-      <div class="progress"><i :style="{ width: (i / (STEPS.length - 1)) * 100 + '%' }" /></div>
+      <div class="progress"><i :style="{ width: (i / last) * 100 + '%' }" /></div>
       <h3>{{ step.title }} <span v-if="done" class="tick">✓</span></h3>
       <p>{{ text }}</p>
       <div class="btns">
-        <template v-if="i === 0">
+        <template v-if="i === 0 && tourMode === 'build'">
           <button class="primary" @click="start">Start the tour</button>
           <button @click="end">Not now</button>
         </template>
-        <template v-else-if="i === STEPS.length - 1">
+        <template v-else-if="i === last">
           <button class="primary" @click="end">Finish</button>
         </template>
         <template v-else>
-          <button :disabled="i <= 1" @click="back">Back</button>
+          <button :disabled="i <= first" @click="back">Back</button>
           <button v-if="demo && !done" class="show" @click="showMe">▶ Show me</button>
           <button v-if="!step.check" class="primary" @click="next">Next</button>
           <button v-else class="ghost" @click="next">Skip step</button>

@@ -3,11 +3,15 @@
 // gate CloudTAK's build enforces (export/platforms.ts rule). Registration (install(), routes,
 // markRaw, home-menu entry) is left to the agent: it depends on the CloudTAK version.
 
+import { CLOUDTAK_GUIDE_URL } from '../export/platforms';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
-import { commentSafe, HEADER_NOTE, jsIdent, pascal, shortName, strLit, upperSnake, xmlEsc, type FileMap } from './common';
+import {
+  bannerOn, bannerPlan, commentSafe, HEADER_NOTE, jsIdent, lookOf, pascal, presentImages, shortName, strLit, upperSnake, xmlEsc, tableColumns,
+  type FileMap, type ImagePaths, type ImageRef,
+} from './common';
 
 interface Scope {
   /** item variable name at this depth ("item", "item2") */
@@ -146,7 +150,7 @@ function actionsTs(p: Project): string {
   ];
   for (const a of p.actions) {
     const t = items.get(a.id);
-    out.push(`${T}/**`, `${T} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${v}`).join(', ')}` : ''}]`,
+    out.push(`${T}/**`, `${T} * ${commentSafe(a.label)} [${a.kind}${a.params && Object.keys(a.params).length ? `: ${Object.entries(a.params).map(([k, v]) => `${k}=${commentSafe(v)}`).join(', ')}` : ''}]`,
       `${T} * ${commentSafe(a.intent || 'TODO: no description; ask the designer.')}`, `${T} */`,
       `${T}${jsIdent(camelId(a.id))}(${t ? `item: ${t} | null = null` : ''}): void {`,
       `${T}${T}console.warn('[plugin-${shortName(p)}] TODO ${a.id}'${t ? ', item' : ''});`, `${T}},`);
@@ -193,12 +197,14 @@ function cond(ctx: Ctx, n: Node): string | undefined {
   const truthy = t === 'list' ? `${r.expr}.length > 0` : `!!${r.expr}`;
   if (v.op === 'truthy') return truthy;
   if (v.op === 'falsy') return `!(${truthy})`;
-  const lit = t === 'number' ? String(Number(v.value)) : t === 'boolean' ? String(v.value === true || v.value === 'true') : `'${String(v.value).replace(/'/g, "\\'")}'`;
+  const lit = t === 'number' ? String(Number(v.value)) : t === 'boolean' ? String(v.value === true || v.value === 'true') : strLit(String(v.value));
   return `${r.expr} ${v.op === 'eq' ? '===' : '!=='} ${lit}`;
 }
 
 const on = (ctx: Ctx, actionId: string | undefined, arg = '') => (actionId ? `${use(ctx, 'actions')}.${jsIdent(camelId(actionId))}(${arg})` : undefined);
-const esc = (s: unknown) => xmlEsc(String(s ?? ''));
+/** Template text and attribute values. Braces become entities so designer text can't open a
+ *  {{ }} interpolation; Vue decodes them back when it renders, in text and attributes alike. */
+const esc = (s: unknown) => xmlEsc(String(s ?? '')).replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
 
 function node(ctx: Ctx, raw: Node, ind: string): string[] {
   const n = withOverrides(raw, 'cloudtak');
@@ -348,7 +354,7 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
     }
     case 'loading': out = L(`${ind}<div ${self('d-flex align-items-center gap-2 text-secondary')}><span class="spinner-border spinner-border-sm" role="status"></span>${esc(p.text ?? 'Loading…')}</div>`); break;
     case 'table': {
-      const cols = Array.isArray(p.columns) ? (p.columns as string[]) : [];
+      const cols = tableColumns(p);
       const lr = r?.field.type === 'list' ? r : undefined;
       const row = on(ctx, n.on?.rowClick, 'row');
       const itemOpt = (col: string) => {
@@ -383,8 +389,76 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
   return [...approx, ...out];
 }
 
+// ------------------------------------------------------------------ look: icon, colors, banner
+
+/** Uploaded pictures under plugin/assets/ (Vite bundles them via new URL(..., import.meta.url)) */
+export function cloudtakImages(p: Project): ImagePaths {
+  return presentImages(p, { icon: 'plugin/assets/icon.png', 'banner-left': 'plugin/assets/banner-left.png', 'banner-right': 'plugin/assets/banner-right.png' });
+}
+const assetName = (ref: ImageRef) => `${ref}.png`;
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+
+/** Scoped class on every panel root when the project has colors or a banner */
+const lookClass = (p: Project) => `plugin-${shortName(p)}`;
+const styled = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner);
+
+/** The designer's colors as Tabler variables, scoped to the plugin's panels. Values are validated #RRGGBB. */
+function lookCss(p: Project): string {
+  const l = lookOf(p);
+  const b = bannerPlan(p);
+  const c = `.${lookClass(p)}`;
+  const out = [`/* ${HEADER_NOTE} */`, '/* The designer\'s colors (ui-spec "theme"), scoped to this plugin\'s panels. Unset roles keep CloudTAK\'s own. */', `${c} {`];
+  if (l.accent) out.push(`  /* Highlight: focus rings, checked inputs, active tabs, progress bars, links */`, `  --tblr-primary: ${l.accent};`, `  --tblr-primary-rgb: ${rgb(l.accent)};`);
+  if (l.header) out.push('  /* Title bar: use for the panel header if the plugin draws one */', `  --plugin-header: ${l.header};`, `  --plugin-header-fg: ${l.headerText};`);
+  if (b) out.push(`  --plugin-banner-bg: ${b.bg ?? 'var(--tblr-bg-surface-secondary, #1b2434)'};`, `  --plugin-banner-fg: ${b.fg ?? 'inherit'};`);
+  out.push('}');
+  if (l.primary) {
+    out.push('/* Main buttons (style "primary") */', `${c} .btn-primary {`,
+      `  --tblr-btn-bg: ${l.primary};`, `  --tblr-btn-border-color: ${l.primary};`, `  --tblr-btn-color: ${l.primaryText};`,
+      `  --tblr-btn-hover-bg: ${l.primary};`, `  --tblr-btn-hover-border-color: ${l.primary};`, `  --tblr-btn-hover-color: ${l.primaryText};`,
+      `  --tblr-btn-active-bg: ${l.primary};`, `  --tblr-btn-active-color: ${l.primaryText};`, '}');
+  }
+  if (b) {
+    out.push(`${c} .plugin-banner {`, '  display: flex; align-items: center; gap: 8px; padding: 8px;',
+      '  background: var(--plugin-banner-bg); color: var(--plugin-banner-fg);',
+      `  border-bottom: 2px solid ${l.accent ?? 'var(--tblr-primary)'};`, '}',
+      `${c} .plugin-banner img { height: 44px; width: auto; max-width: 132px; object-fit: contain; }`,
+      `${c} .plugin-banner .plugin-banner-text { flex: 1; min-width: 0; text-align: ${b.align}; }`,
+      `${c} .plugin-banner .plugin-banner-title { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }`,
+      `${c} .plugin-banner .plugin-banner-subtitle { font-size: .8rem; opacity: .85; }`);
+  }
+  return out.join('\n') + '\n';
+}
+
+function bannerVue(p: Project): string {
+  const b = bannerPlan(p)!;
+  const imgs: string[] = [];
+  const logo = (ref: ImageRef | undefined) => {
+    if (!ref) return [];
+    const v = ref === 'icon' ? 'iconUrl' : ref === 'banner-left' ? 'leftUrl' : 'rightUrl';
+    if (!imgs.includes(v)) imgs.push(v);
+    return [`${T}${T}<img :src="${v}" alt="">`];
+  };
+  const url = (v: string) => `const ${v} = new URL('../assets/${assetName(v === 'iconUrl' ? 'icon' : v === 'leftUrl' ? 'banner-left' : 'banner-right')}', import.meta.url).href;`;
+  const tpl = [
+    '<template>',
+    `${T}<div class="plugin-banner">`,
+    ...logo(b.left),
+    `${T}${T}<div class="plugin-banner-text">`,
+    `${T}${T}${T}<div class="plugin-banner-title">${esc(b.title)}</div>`,
+    ...(b.subtitle ? [`${T}${T}${T}<div class="plugin-banner-subtitle">${esc(b.subtitle)}</div>`] : []),
+    `${T}${T}</div>`,
+    ...logo(b.right),
+    `${T}</div>`,
+    '</template>', '',
+  ];
+  return [...tpl, '<script setup lang="ts">', `// The plugin's banner (ui-spec "banner"). ${HEADER_NOTE}`, ...imgs.map(url), '</script>', ''].join('\n');
+}
+
 function panelVue(p: Project, s: Screen): string {
   const ctx: Ctx = { p, imports: new Set(), scopes: [], tabs: [], clock: false };
+  const banner = bannerOn(p, s);
   const body = node(ctx, s.root, T + T);
   const stateImports = [...ctx.imports].filter((x) => x !== 'actions').sort();
   const script = ["<script setup lang=\"ts\">", `// Screen "${commentSafe(s.title)}" (#${s.id}). ${HEADER_NOTE}`];
@@ -392,20 +466,26 @@ function panelVue(p: Project, s: Screen): string {
   if (vue.length) script.push(`import { ${vue.join(', ')} } from 'vue';`);
   if (stateImports.length) script.push(`import { ${stateImports.join(', ')} } from '../state';`);
   if (ctx.imports.has('actions')) script.push("import { actions } from '../actions';");
+  if (banner) script.push("import PluginBanner from './PluginBanner.vue';");
   if (ctx.tabs.length) script.push('', '/** active tab index per tabs block */', `const tabs = reactive<Record<string, number>>({ ${ctx.tabs.map((t) => `'${t}': 0`).join(', ')} });`);
   if (ctx.clock) {
     script.push('', '/** one shared 1-second clock for every timer on this panel */', 'const now = ref(Date.now());',
       'const clock = window.setInterval(() => { now.value = Date.now(); }, 1000);', 'onUnmounted(() => window.clearInterval(clock));');
   }
-  script.push('</script>');
+  // "</script" anywhere inside the block (even in a comment) would end it early
+  const scriptBody = script.map((l, i) => (i ? l.replace(/<\//g, '<\\/') : l));
+  scriptBody.push('</script>');
   return [
     '<template>',
-    `${T}<div class="takui-panel p-2">`,
+    ...(banner ? [`${T}<div class="${lookClass(p)}">`, `${T}<PluginBanner />`] : []),
+    `${T}<div class="takui-panel p-2${styled(p) && !banner ? ` ${lookClass(p)}` : ''}">`,
     `${T}${T}<!-- ${commentSafe(s.title)} -->`,
     ...body,
     `${T}</div>`,
+    ...(banner ? [`${T}</div>`] : []),
     '</template>', '',
-    ...script, '',
+    ...scriptBody, '',
+    ...(styled(p) ? ['<style src="../look.css"></style>', ''] : []),
   ].join('\n');
 }
 
@@ -415,6 +495,9 @@ export function emitCloudtak(p: Project): FileMap {
     'plugin/actions.ts': actionsTs(p),
   };
   const lines: string[] = [];
+  if (styled(p)) files['plugin/look.css'] = lookCss(p);
+  if (p.banner) files['plugin/components/PluginBanner.vue'] = bannerVue(p);
+  const images = cloudtakImages(p);
   for (const s of p.screens) {
     const name = `${pascal(s.id)}Panel.vue`;
     files[`plugin/components/${name}`] = panelVue(p, s);
@@ -422,12 +505,19 @@ export function emitCloudtak(p: Project): FileMap {
   }
   files['SCAFFOLD.md'] = [
     `# CloudTAK scaffold: ${p.meta.name}`, '', HEADER_NOTE, '',
-    'Copy `plugin/` into the CloudTAK plugin template (see CloudTAK-Plugin_Development). Then:', '',
+    `Copy \`plugin/\` into [\`template/plugin/\`](${CLOUDTAK_GUIDE_URL}/tree/main/template) of the`,
+    `[CloudTAK plugin guide](${CLOUDTAK_GUIDE_URL}). Read its [AGENTS.md](${CLOUDTAK_GUIDE_URL}/blob/main/AGENTS.md)`,
+    `first, and [what changed in CloudTAK 14](${CLOUDTAK_GUIDE_URL}/blob/main/docs/00-cloudtak-14.md). Then:`, '',
     '1. Register a route per panel in the plugin class\'s `install()` (never in enable/disable), wrap components in `markRaw()`,',
     `   and namespace keys and routes (\`plugin-${shortName(p)}\`).`,
     '2. Add the home-menu entry for the launch button "' + p.entry.label + '".',
     '3. Implement `actions.ts`: each doc comment is the designer\'s description. Call `save()` after changing a remembered field.',
-    '4. Must pass `vue-tsc --noEmit` and `eslint`, or CloudTAK\'s build fails. The builder\'s tests run vue-tsc --strict on this output.', '',
+    '4. Must pass `vue-tsc --noEmit` and `eslint`, or CloudTAK\'s build fails. The builder\'s tests run vue-tsc --strict on this output.',
+    ...(images.icon ? ['5. **Launch icon:** `assets/icon.png` is the designer\'s icon. Use it for the home-menu entry (e.g. `new URL(\'./assets/icon.png\', import.meta.url).href`) instead of a stock Tabler icon.'] : []),
+    ...(styled(p) ? [`${images.icon ? 6 : 5}. **Colors${p.banner ? ' and banner' : ''}:** \`look.css\` holds the designer's colors as Tabler variables scoped to \`.${lookClass(p)}\`; every panel includes it.${p.banner ? ' `components/PluginBanner.vue` is the banner; the screens that show it render it above their content.' : ''}`] : []),
+    '',
+    `To install it, use the template's \`install.sh\` ([steps](${CLOUDTAK_GUIDE_URL}/blob/main/docs/04-build-install-deploy.md)).`,
+    '',
     '## Screens', '', ...lines, '',
   ].join('\n');
   return files;

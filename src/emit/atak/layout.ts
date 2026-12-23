@@ -10,7 +10,7 @@
 import { componentSpec } from '../../spec/catalog';
 import { hiddenOn, withOverrides } from '../../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../../spec/types';
-import { androidStr, camel, commentSafe, snake, xmlEsc } from '../common';
+import { androidStr, camel, commentSafe, lookOf, snake, tableColumns, xmlEsc } from '../common';
 
 /** wrap = the FrameLayout around anything with a show-when rule, so the whole thing (label included) hides */
 export type Role = 'main' | 'value' | 'action' | 'input' | 'header' | 'body' | 'tab' | 'empty' | 'wrap';
@@ -94,17 +94,23 @@ function open(tag: string, attrs: Attrs, indent: string, selfClose: boolean): st
   return `${indent}<${tag}\n${a.join('\n')}${selfClose ? ' />' : '>'}`;
 }
 
-export function planScreen(p: Project, screen: Screen, res: ResSink): ScreenPlan {
+/** banner: put the plugin's banner layout (see bannerXml) on top of this screen */
+export function planScreen(p: Project, screen: Screen, res: ResSink, banner = false): ScreenPlan {
   const ctx: Ctx = { p, res, views: [], lists: [], rows: [], scope: undefined };
   const layout = `${res.prefix}_screen_${snake(screen.id)}`;
-  const body = emit(ctx, withOverrides(screen.root, 'atak'), '', { dir: 'v', first: true, gap: 0, root: true });
+  let body = emit(ctx, withOverrides(screen.root, 'atak'), banner ? '    ' : '', { dir: 'v', first: true, gap: 0, root: true, ns: !banner });
+  if (banner) {
+    body = [open('LinearLayout', [[NS, undefined], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical']], '', false),
+      `    <include layout="@layout/${res.prefix}_banner" />`, ...body, '</LinearLayout>'];
+  }
   const xml = `<?xml version="1.0" encoding="utf-8"?>\n<!-- ${commentSafe(`Screen "${screen.title}" (#${screen.id}). Inflate with PluginLayoutInflater, then wrap in ${pascalScreen(screen)}Views.`)} -->\n${body.join('\n')}\n`;
   return { screen, layout, xml, views: ctx.views, lists: ctx.lists, rows: ctx.rows };
 }
 
 export const pascalScreen = (s: Screen) => camel(s.id).replace(/^./, (c) => c.toUpperCase());
 
-interface Pos { dir: 'v' | 'h'; first: boolean; gap: number; root?: boolean; fill?: boolean }
+/** ns: the root carries the android namespace (false when a banner wrapper above it does) */
+interface Pos { dir: 'v' | 'h'; first: boolean; gap: number; root?: boolean; fill?: boolean; ns?: boolean }
 
 /** Size + spacing attributes a child gets from its parent */
 function place(pos: Pos, n: Node, defaultW: 'match' | 'wrap'): Attrs {
@@ -116,7 +122,7 @@ function place(pos: Pos, n: Node, defaultW: 'match' | 'wrap'): Attrs {
     if (full || pos.fill) extra.push(['android:layout_weight', '1']);
   } else if (full) w = 'match_parent';
   const attrs: Attrs = [
-    ...(pos.root ? [[NS, undefined] as [string, undefined]] : []),
+    ...(pos.root && pos.ns !== false ? [[NS, undefined] as [string, undefined]] : []),
     ['android:layout_width', w],
     ['android:layout_height', 'wrap_content'],
     ...extra,
@@ -295,7 +301,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
   const s = (prop: string, fallback = '') => (typeof p[prop] === 'string' && p[prop] ? String(p[prop]) : fallback);
   const textRes = (prop: string, fallback = '') => str(ctx.res, node.id, prop, s(prop, fallback));
   const field = fieldFor(ctx, node.bind);
-  const comment = node.visibleWhen ? [`${ind}<!-- #${node.id}: shown only when ${node.visibleWhen.key} ${node.visibleWhen.op} ${node.visibleWhen.value ?? ''} (applied in Java) -->`] : [];
+  const comment = node.visibleWhen ? [`${ind}<!-- ${commentSafe(`#${node.id}: shown only when ${node.visibleWhen.key} ${node.visibleWhen.op} ${node.visibleWhen.value ?? ''} (applied in Java)`)} -->`] : [];
   // inner elements of a labelled wrapper sit flush; the wrapper takes the parent's spacing
   const wrapped = typeof p.label === 'string' && p.label && !['checkbox', 'toggle'].includes(node.type);
   const own = (w: 'match' | 'wrap'): Attrs => (wrapped ? [['android:layout_width', w === 'match' ? 'match_parent' : 'wrap_content'], ['android:layout_height', 'wrap_content']] : place(pos, node, w));
@@ -325,6 +331,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
       const style = s('style', 'primary');
       lines = single('Button', 'action', [['android:text', str(ctx.res, node.id, 'text', text)],
         ['android:backgroundTint', style === 'danger' ? `@color/${ctx.res.prefix}_danger` : style === 'primary' && node.type === 'button' ? `@color/${ctx.res.prefix}_primary` : undefined],
+        ['android:textColor', style === 'primary' && node.type === 'button' && lookOf(ctx.p).primary ? `@color/${ctx.res.prefix}_primary_text` : undefined],
         ['style', style === 'subtle' ? '?android:attr/borderlessButtonStyle' : undefined]], pos.dir === 'h' || !p.fullWidth ? 'wrap' : 'match');
       break;
     }
@@ -412,7 +419,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
       lines = single('TextView', 'main', [['android:textStyle', 'bold']], 'wrap');
       break;
     case 'table':
-      return [...comment, ...listView(ctx, node, ind, pos, true, Array.isArray(p.columns) ? (p.columns as string[]) : [])];
+      return [...comment, ...listView(ctx, node, ind, pos, true, tableColumns(p))];
     case 'map-point-picker':
     case 'data-package-attach':
     case 'chat-send': {

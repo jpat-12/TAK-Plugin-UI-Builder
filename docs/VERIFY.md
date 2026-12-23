@@ -16,6 +16,7 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 10. **Sample:** Samples → *Event CAD*. Tabs switch, the incident list shows 3 rows with different priority colors,
     the dialog screen renders as a pop-up, and Problems says "No problems".
 11. **Frames:** switch Tablet half → full → Phone. The pane resizes and nothing overflows sideways.
+   **Screen size:** pick Big phone → Small phone, then a desktop platform at Big screen computer → Small laptop, then Custom size… and type 900 × 600. The device and panel resize, the note under the canvas shows the px size, and the choice survives a reload.
 12. **Platforms:** open the Incident Report template and switch ATAK → WinTAK → CloudTAK. Each has its own look and frame.
 13. **Spelling:** change a button's text to "Sned". It shows in the inspector and bottom bar. Click the word, then "send". Fixed.
 14. **Renames carry through:** in Status Board, rename the list item field `team › status` to `state`. The badge in the row stays connected, with no errors.
@@ -27,3 +28,9 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 20. **Scaffold in the zip:** export with "Include generated code" ticked. The zip has `scaffold/atak/…` and `scaffold/cloudtak/…`, each with a SCAFFOLD.md.
 21. **Describe a screen:** **✨ Describe…** → pick an example → enter your API key → **Draft it**. The preview lists components, new fields and actions, plus notes. **Insert as a new screen**: Problems shows no errors, and Ctrl+Z removes it in one step.
 22. **Bad key:** enter `sk-ant-nope` and draft. You get "That API key was rejected" (and no crash). **Forget key** clears it.
+23. **Launch icon:** deselect everything → **Launch icon & colors** → **Upload picture…** (or drop a PNG/JPG/SVG on the tile). The icon shows at toolbar sizes and in the preview's toolbar (on the map for ATAK/CloudTAK, in the ribbon for WinTAK/TAKX/WebTAK). Export: the zip has `assets/icon.png` and HANDOFF.md has a "Look and feel" section.
+24. **Custom colors:** click a preset (or "From icon"). Headings, the selected tab, underlines and primary buttons recolor on every platform preview and in the mockups. Type `#333333` as Highlight: the panel and Problems both warn it's hard to see. ↺ resets one color; **Use platform colors** resets all; Ctrl+Z undoes each step.
+25. **Home banner:** deselect → **Home banner** → tick "Show a banner…". The launch screen gets a strip with the plugin name under its title bar; other screens don't (unless "Show on: Every screen"; dialogs never). Try each layout (Logo left / right / Both sides / Text only), set a side to "Its own picture…" and upload a wide logo (it keeps its shape), add a second line, center the text, change the background. Export: HANDOFF.md describes the banner and the zip has `assets/banner-<side>.png` for own-picture logos.
+26. **WearTAK:** open Team Check-In and pick **WearTAK**. The screen shows in a round watch face, buttons are full-width pills
+    stacked one per line, and a gray back pill sits at the bottom. **Code → WearTAK** lists SCAFFOLD.md, PluginState.kt, Actions.kt
+    and HostedUi.kt. Add 20 headings to the screen: Problems warns that the watch page shows at most 16 cards.

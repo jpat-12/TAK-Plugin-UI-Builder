@@ -10,14 +10,16 @@ import { emitWintak } from '../src/emit/wintak';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
 import { TEMPLATES } from '../src/templates';
+import { brandRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'wintak');
 let dotnet = false;
 try { execFileSync('dotnet', ['--version'], { stdio: 'pipe' }); dotnet = true; } catch { /* no .NET SDK: skip the build */ }
 const isWindows = process.platform === 'win32';
 
-const projects: Project[] = TEMPLATES.map((t) => {
-  const r = loadProject(t.raw);
+/** every template, plain and with icon, colors and banner (PluginTheme.xaml, PluginBanner.xaml) */
+const projects: Project[] = TEMPLATES.flatMap((t) => [t.raw, brandRaw(t.raw)]).map((raw) => {
+  const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
 });

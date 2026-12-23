@@ -68,7 +68,8 @@ Keep it so you can reopen and change things.
 
 ## Next things to try
 
-- **New… → Team Status Board** (or any template) to start further along.
+- **New…** opens a short wizard: pick a start point (try Team Status Board), name the plugin,
+  tick the platforms it targets, then take a 30-second look around.
 - **Tabs:** drag **Tabs** onto a screen, then click **＋** in the tab bar to add tabs.
 - **Repeating list:** drag a **Repeating list** in and connect it to a *List of records*
   field. Design one row, and the preview shows three.

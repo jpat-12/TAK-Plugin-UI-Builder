@@ -9,7 +9,7 @@ import type { TextSpot } from './text';
  * project dictionary (meta.spellingAllow) instead.
  */
 export const TAK_WORDS = new Set([
-  'atak', 'wintak', 'webtak', 'cloudtak', 'takx', 'tak', 'cot', 'pli', 'mgrs', 'utm', 'hae', 'uid', 'uids',
+  'atak', 'wintak', 'webtak', 'cloudtak', 'takx', 'weartak', 'tak', 'cot', 'pli', 'mgrs', 'utm', 'hae', 'uid', 'uids',
   'callsign', 'callsigns', 'geochat', 'geofence', 'geofences', 'iconset', 'iconsets', 'datapackage', 'datapackages',
   'plugin', 'plugins', 'toolbar', 'dropdown', 'dropdowns', 'checkbox', 'checkboxes', 'toast', 'toasts',
   'arcgis', 'caltopo', 'wmirs', 'what3words', 'latlon', 'lat', 'lon', 'gps', 'sitrep', 'sitreps',

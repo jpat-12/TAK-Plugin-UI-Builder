@@ -6,8 +6,11 @@
 import { computed, nextTick, ref } from 'vue';
 import { toBlob } from 'html-to-image';
 import { useProject } from '../store/project';
-import { FRAMES, SKINNED } from '../skins/frames';
-import { frameKeyFor } from '../canvas/view';
+import { SKINNED } from '../skins/frames';
+import { themeVars } from '../skins/theme';
+import { bannerFor } from '../skins/banner';
+import BannerView from '../skins/BannerView.vue';
+import { frameFor } from '../canvas/view';
 import { TARGET_NAMES } from '../spec/validate';
 import type { Screen, Target } from '../spec/types';
 import CanvasNode from '../canvas/CanvasNode.vue';
@@ -35,7 +38,7 @@ const done = ref('');
 // ---- mockup rendering ----
 const job = ref<{ target: Target; screen: Screen; tab?: number } | null>(null);
 const stage = ref<HTMLElement | null>(null);
-const paneWidth = (t: Target) => Math.min(FRAMES[t]![frameKeyFor(t)]!.pane, 560);
+const paneWidth = (t: Target) => Math.min(frameFor(t).pane, 560);
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
 async function renderMockups(): Promise<RenderedMockup[]> {
@@ -143,7 +146,7 @@ function goToProblems() {
           <label v-for="t in p.meta.targets" :key="t" class="starter">
             <span>{{ TARGET_NAMES[t] }}</span>
             <input :value="p.handoff?.starters?.[t] ?? ''" spellcheck="false"
-              :placeholder="t === 'atak' ? 'e.g. TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' : t === 'cloudtak' ? 'e.g. CloudTAK-Plugin_Development/template' : 'official SDK template'"
+              :placeholder="t === 'atak' ? 'e.g. TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' : t === 'cloudtak' ? 'e.g. CloudTAK-Plugin-Development/template' : 'official SDK template'"
               @input="store.setStarter(t, ($event.target as HTMLInputElement).value)" />
           </label>
 
@@ -161,7 +164,7 @@ function goToProblems() {
           </div>
           <p v-if="busy" class="busy">{{ busy }}</p>
           <p v-else-if="done" class="done">{{ done }}</p>
-          <p class="muted">The zip holds <code>HANDOFF.md</code>, <code>ui-spec.json</code>, <code>PROMPT.md</code>, <code>mockups/</code> and <code>scaffold/</code>.</p>
+          <p class="muted">The zip holds <code>HANDOFF.md</code>, <code>ui-spec.json</code>, <code>PROMPT.md</code>, <code>mockups/</code><template v-if="p.entry.iconImage">, <code>assets/icon.png</code></template> and <code>scaffold/</code>.</p>
         </section>
 
         <section class="right">
@@ -173,13 +176,15 @@ function goToProblems() {
 
     <!-- off-screen mockup stage: one screen, one platform, no editor chrome -->
     <div v-if="job" class="stage-wrap" aria-hidden="true">
-      <div ref="stage" class="mock skin" :class="['skin-' + job.target, job.screen.surface]" :style="{ width: paneWidth(job.target) + 'px' }">
-        <div :class="job.screen.surface === 'dialog' ? 'd-title' : 'p-title'">
+      <div ref="stage" class="mock skin" :class="['skin-' + job.target, job.screen.surface]" :style="{ width: paneWidth(job.target) + 'px', ...themeVars(p.theme) }">
+        <!-- WearTAK shows a dialog as its one plugin page: no dialog chrome, no close box -->
+        <div :class="job.screen.surface === 'dialog' && job.target !== 'weartak' ? 'd-title' : 'p-title'">
           <span>{{ job.screen.surface === 'settings' && job.target === 'atak' ? `Settings › ${job.screen.title}` : job.screen.title }}</span>
-          <span v-if="job.screen.surface !== 'dialog'" class="mx">✕</span>
+          <span v-if="job.screen.surface !== 'dialog' && job.target !== 'weartak'" class="mx">✕</span>
         </div>
+        <BannerView v-if="bannerFor(p, job.screen)" :look="bannerFor(p, job.screen)!" />
         <div class="mbody"><CanvasNode :node="job.screen.root" :ctx="{ project: p }" is-root ghost mockup :target="job.target" :tab="job.tab" /></div>
-        <div v-if="job.screen.surface === 'dialog'" class="d-buttons">
+        <div v-if="job.screen.surface === 'dialog' && job.target !== 'weartak'" class="d-buttons">
           <template v-if="job.target === 'atak'"><span>CANCEL</span><span>OK</span></template>
           <template v-else><span class="k-btn">Cancel</span><span class="k-btn primary">OK</span></template>
         </div>
