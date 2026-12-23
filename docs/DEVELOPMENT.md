@@ -50,7 +50,9 @@ src/
                               weartak.ts (Kotlin hosted-UI cards + settings + action dispatcher for the watch),
                               index.ts (EMITTERS per target)
   ai/                         draft.ts (flat output schema, prompts built from the catalog, draft → spec repair; pure),
-                              client.ts (one Messages API call, lazy-loaded), keys.ts, DraftDialog.vue
+                              build.ts ("Build plugin": prompt, which file Claude writes per platform, checks,
+                              BUILD-REPORT.md; pure), client.ts (the two Messages API calls, lazy-loaded),
+                              keys.ts, KeyField.vue, DraftDialog.vue, BuildDialog.vue
   export/                     handoff.ts (HANDOFF.md + prompts, pure), platforms.ts (per-platform agent guidance),
                               package.ts (zip contents, per-tab mockup naming), ExportDialog.vue (checks,
                               notes, starters, preview, off-screen mockup capture via html-to-image)
@@ -127,9 +129,9 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 | TAKX: preview skin + Swing code generator (from the 5.8.0 SDK) | Phase 5 | ✅ Working (javac-verified against the documented API; not yet built against a real TAKX install) |
 | WearTAK: round-watch preview + Kotlin hosted-UI generator (from the plugin SDK @ bd4ec11, host @ 1524217) | added 2026-11-29 | ✅ Working (kotlinc-compiled against the SDK source, schemas pass the SDK's validators; not yet run on a watch) |
 | Survey-driven components: grid, alert, stat, timer, loading; `notify` action | added 2026-11-23 ([survey](PLUGIN_SURVEY.md)) | ✅ Working, compiled on all five platforms via the triage template |
-| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md and generated code | added 2026-11-24; code 2026-12-16 | 🟡 Designer, handoff and all six emitters apply them (WearTAK: icon + a banner title card; its host draws colors and logos). ATAK/WinTAK/WearTAK compiles of the branded output not yet run (need Android SDK / Windows / kotlinc) |
+| Launch icon upload, custom colors (presets, from-icon, contrast check), home banner (name + left/right/both logos) in previews, mockups, HANDOFF.md and generated code | added 2026-11-24; code 2026-12-16 | 🟡 Designer, handoff and all six emitters apply them (WearTAK: icon + a banner title card; its host draws colors and logos). ATAK and WinTAK compiles of the branded output pass (2026-12-23); WearTAK's not yet run (needs kotlinc) |
 | Map-item menu entries, map banners, pill groups, search box, split view | [survey](PLUGIN_SURVEY.md) "Next" | ⬜ Ranked, not started |
-| "Build plugin" button | Phase 5 | ⬜ Deferred by decision |
+| "Build plugin" button: Claude writes the actions file for one platform, checked in the browser, downloaded as source with BUILD-REPORT.md | Phase 5 | 🟡 Works with canned replies (Java compiled, JavaScript run in tests). Not yet run with a real key; the browser can't compile the result |
 
 ## Known gaps
 
@@ -202,7 +204,8 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 >   scaffold/) or copies one self-contained prompt for Claude Code
 >
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
-> The "Build plugin" button is still deferred by decision. **New here?** Click **Tour**, or read
+> **🔨 Build plugin…** has Claude write the code behind the actions for one platform.
+> You get source to finish and compile, not an installable plugin. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](WALKTHROUGH.md).
 > **Plugin already built?** [docs/ROUND-TRIP.md](ROUND-TRIP.md) has two agent prompts: one turns the
 > existing UI into a project you can open here, the other applies your edits back to the code.

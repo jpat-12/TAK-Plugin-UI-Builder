@@ -49,6 +49,8 @@ and send the changes back to the code.
   downloads your project, and **Open a file…** brings it back on any computer.
 - **✨ Describe…** lets Claude draft a screen from your words. It is optional and needs your own Anthropic API key,
   which Anthropic bills to you. The key is kept in your browser and sent only to Anthropic.
+- **🔨 Build plugin…** has Claude write the code behind your buttons for one app, with the same API key. You get
+  source code for a developer to finish and compile, not a plugin you can install.
 - **The previews are close, not exact.** Check the finished plugin in the real app.
 - **Spell check** knows US English only.
 - **Try what's coming next** in the [dev preview](https://jpat-12.github.io/TAK-Plugin-UI-Builder/dev/). It saves its
@@ -74,6 +76,8 @@ npm run dev        # then open http://localhost:5173
 
 How the code is laid out, what is finished, and why it works the way it does:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+What each version brings, and what hasn't been tested yet: [CHANGELOG.md](CHANGELOG.md).
 
 Found a problem or missing something? [Open an issue](https://github.com/jpat-12/TAK-Plugin-UI-Builder/issues).
 
