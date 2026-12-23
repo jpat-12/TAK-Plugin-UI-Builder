@@ -14,5 +14,8 @@ export const wizardStart = ref<'pick' | 'import'>('pick');
 /** "Describe a screen" (Claude draft) dialog */
 export const draftOpen = ref(false);
 
+/** "Build plugin" dialog */
+export const buildOpen = ref(false);
+
 /** One-shot signals the guided tour waits on (events that leave no trace in the project) */
 export const signals = ref({ saved: false });

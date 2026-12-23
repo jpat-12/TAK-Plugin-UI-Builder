@@ -18,6 +18,7 @@ import { syncLibrary, view } from './projects';
 import Tour from '../tour/Tour.vue';
 import ExportDialog from '../export/ExportDialog.vue';
 import DraftDialog from '../ai/DraftDialog.vue';
+import BuildDialog from '../ai/BuildDialog.vue';
 import { leftTab as tab, type LeftTab as Tab } from './ui';
 import { loadDictionary } from '../spell/dictionary';
 
@@ -87,6 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <NewProjectWizard />
     <ExportDialog />
     <DraftDialog />
+    <BuildDialog />
     <Tour />
   </div>
 </template>

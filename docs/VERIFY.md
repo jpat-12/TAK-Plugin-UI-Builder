@@ -34,3 +34,8 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 26. **WearTAK:** open Team Check-In and pick **WearTAK**. The screen shows in a round watch face, buttons are full-width pills
     stacked one per line, and a gray back pill sits at the bottom. **Code → WearTAK** lists SCAFFOLD.md, PluginState.kt, Actions.kt
     and HostedUi.kt. Add 20 headings to the screen: Problems warns that the watch page shows at most 16 cards.
+27. **Build plugin:** open Resource Request → **🔨 Build plugin…** → pick a platform, enter your API key → **Build for …**. The button counts
+    characters while Claude writes. The result lists each action's state, anything to read first and Claude's questions; answer one and
+    **Build again**. **Download source** gives a zip with BUILD-REPORT.md, HANDOFF.md, PROMPT.md and the scaffold with the written file in it.
+    Then put it into the platform's starter project and compile it: that is the only real test of the code.
+28. **Build blocked:** clear an action's description. The dialog names the problem and Build is disabled.

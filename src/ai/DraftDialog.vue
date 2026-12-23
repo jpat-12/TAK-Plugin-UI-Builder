@@ -7,6 +7,7 @@ import type { Node } from '../spec/types';
 import { useProject } from '../store/project';
 import { draftOpen } from '../app/ui';
 import { isRemembered, loadKey, MODEL, saveKey } from './keys';
+import KeyField from './KeyField.vue';
 import { draftToNodes, type DraftResult } from './draft';
 
 const store = useProject();
@@ -60,11 +61,6 @@ function close() {
   result.value = null;
   error.value = '';
 }
-function forget() {
-  saveKey(null);
-  key.value = '';
-}
-
 /** flat, indented outline of the drafted tree for the preview */
 const outline = computed(() => {
   const rows: { depth: number; label: string; text: string; extra: string }[] = [];
@@ -101,13 +97,7 @@ const outline = computed(() => {
           <label><input v-model="mode" type="radio" value="insert" :disabled="busy" /> Add to the current screen{{ store.selected ? ' (at the selection)' : '' }}</label>
         </div>
 
-        <details class="key" :open="!key">
-          <summary>Anthropic API key {{ key ? '✓' : '(needed)' }}</summary>
-          <input v-model="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" :disabled="busy" />
-          <label class="chk"><input v-model="remember" type="checkbox" /> Remember on this device</label>
-          <button v-if="key" class="link" @click="forget">Forget key</button>
-          <p class="muted small">Your key is sent only to api.anthropic.com. It's kept for this tab and cleared when you close it, unless you tick "Remember on this device" (then any page on this site can read it until you forget it). Each draft is one {{ MODEL }} request (usually a few cents). Don't remember a key on a shared computer. Get a key at console.anthropic.com.</p>
-        </details>
+        <KeyField v-model="key" v-model:remember="remember" :disabled="busy">Each draft is one {{ MODEL }} request (usually a few cents).</KeyField>
 
         <p v-if="error" class="err">{{ error }}</p>
         <div class="actions">
@@ -147,11 +137,6 @@ textarea, .key input[type='password'] { width: 100%; font: inherit; padding: 8px
 .examples { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
 .chip { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--accent); cursor: pointer; }
 .row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-bottom: 8px; }
-.key { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 8px 0; font-size: 13px; }
-.key summary { cursor: pointer; }
-.key input[type='password'] { margin-top: 6px; }
-.chk { display: inline-flex; gap: 6px; align-items: center; margin: 6px 12px 0 0; font-size: 12px; }
-.link { border: 0; background: none; color: var(--err); cursor: pointer; font: inherit; font-size: 12px; padding: 0; }
 .err { color: var(--err); font-size: 13px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 button { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }

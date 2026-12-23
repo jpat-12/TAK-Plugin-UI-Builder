@@ -22,3 +22,5 @@ Facts the code can't show. The workspace-level `../CLAUDE.md` playbook applies t
 - Lives in OneDrive (D8). `node_modules/` is gitignored but still synced. If installs fail
   with EPERM/EBUSY, pause OneDrive sync and retry.
 - Pin exact dependency versions (no ^ or ~).
+- **Version:** `package.json` and `package-lock.json` (`npm version --no-git-tag-version <x.y.z>` sets both), plus the top
+  entry of `CHANGELOG.md`. The `0.0.1` in templates and fixtures is the version of the plugin being designed, not ours.
