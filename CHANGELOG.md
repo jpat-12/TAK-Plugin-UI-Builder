@@ -7,8 +7,8 @@ developer or a coding agent turns into a real plugin. It gives you a design and 
 
 **What it does**
 
-- Designs for ATAK, CloudTAK, WebTAK, TAKX, WearTAK and WinTAK, with a preview for each. WinTAK is end of life, so its
-  part is released as it is.
+- Designs for ATAK, CloudTAK, WebTAK, TAKX, WearTAK and WinTAK, with a preview for each. WinTAK is in
+  long-term support; for a new Windows plugin, pick TAKX.
 - Eight templates, a guided tour, spell check, and a list of problems in plain words.
 - Export: a full description, pictures of every screen, the design as data, and starter code for each app.
 - Bring in an existing plugin's screens, or copy elements from another project.
@@ -21,12 +21,13 @@ developer or a coding agent turns into a real plugin. It gives you a design and 
 - **Describe…** and **Build plugin…** with a real API key. They were tested with canned replies, so how good the
   drafted screens and code are is unknown.
 - Any exported plugin built with a real TAK SDK and run in ATAK, TAKX, WebTAK, CloudTAK or WinTAK, or on a watch.
-- The ATAK, WinTAK and WearTAK starter code with a custom icon, colors or banner hasn't been compiled.
+- The WearTAK starter code with a custom icon or banner hasn't been compiled.
 - A first-time user who doesn't write code trying it without help.
 - The previews are close to the real apps, not exact.
 
-What was tested: the automated tests, the type check and the site build. The starter code for CloudTAK, WebTAK and TAKX
-is checked in those tests; the ATAK, WinTAK and WearTAK checks are skipped on a computer without those tools.
+What was tested: the automated tests, the type check and the site build. The starter code of every
+template, plain and with an icon, colors and banner, compiles for ATAK, WinTAK, CloudTAK and TAKX and runs for WebTAK.
+These compile checks use each platform's compiler, not the TAK SDK, and are skipped on a computer without those tools.
 
 **Known limits:** dragging needs a mouse (touch screens can tap to add), spell check knows US English only, and projects
 are stored only in your browser, so save a file to keep a copy.
