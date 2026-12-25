@@ -12,6 +12,7 @@
 // A plugin gets ONE hosted page plus the host's settings page, so the generated code switches the
 // page's cards between pane/dialog screens itself (navigate actions) and puts a BACK icon in the header.
 
+import { bannerShowsTitle } from './banner';
 import { componentSpec } from './catalog';
 import { walk } from './tree';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from './types';
@@ -120,6 +121,8 @@ export function countCards(p: Project, screen: Screen): number {
  *  plugin menu opens; all = every page except dialogs, matching the preview. */
 export function weartakBanner(p: Project, screen: Screen): boolean {
   if (!p.banner || screen.surface !== 'pane') return false;
+  // the page title already says it, and there's no second line to show
+  if (!bannerShowsTitle(p, screen, 'weartak') && !p.banner.subtitle?.trim()) return false;
   return (p.banner.showOn ?? 'home') === 'all' || screen.id === weartakHome(p);
 }
 

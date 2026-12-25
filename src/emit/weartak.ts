@@ -12,6 +12,7 @@
 //                    invokeMainUiAction(): the Binder delegates to these
 // Compiled in test/emit-weartak.test.ts with kotlinc against the SDK's own source.
 
+import { bannerShowsTitle } from '../spec/banner';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { Action, ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
 import {
@@ -490,8 +491,9 @@ function pageFun(ctx: Ctx, s: Screen, home: string | undefined): string {
   if (s.id !== home) ctx.L.push(`${I}${I}back(cards)`);
   if (weartakBanner(ctx.p, s)) {
     const b = bannerPlan(ctx.p)!;
+    const text = [...(bannerShowsTitle(ctx.p, s, 'weartak') ? [b.title] : []), ...(b.subtitle ? [b.subtitle] : [])].map(kt).join(', ');
     // "#" can't start a component id, so the banner's card id can't collide with one
-    ctx.L.push(`${I}${I}status(cards, "#banner", ${kt(b.title)}${b.subtitle ? `, ${kt(b.subtitle)}` : ''}) // the banner: the host draws no logos or custom colors`);
+    ctx.L.push(`${I}${I}status(cards, "#banner", ${text}) // the banner: the host draws no logos or custom colors`);
   }
   const start = ctx.L.length;
   const walkTop = (raw: Node, ind: string) => {
@@ -775,7 +777,7 @@ function scaffoldMd(p: Project, m: Model): string {
     '  number/slider → NUMBER, dropdown/radio → SELECT). That is the only place the watch can type text or numbers.',
     '- **On the page**, a switch bound to a yes/no field is a chip that flips it, and a dropdown or radio group is a chip that',
     '  steps through its choices. Other inputs show their value read-only.',
-    ...(p.banner ? [`- **Banner**: a title card ("${bannerPlan(p)!.title}") at the top of ${(p.banner.showOn ?? 'home') === 'all' ? 'every page' : `\`${home ?? ''}\``}. The host draws cards itself, so banner logos don't show on the watch.`] : []),
+    ...(p.banner ? [`- **Banner**: a title card ("${bannerPlan(p)!.title}") at the top of ${(p.banner.showOn ?? 'home') === 'all' ? 'every page' : `\`${home ?? ''}\``}. The host draws cards itself, so banner logos don't show on the watch. Where the page has the same title, only the banner's second line shows.`] : []),
     ...(Object.keys(lookOf(p)).length ? ['- **Colors**: the hosted page is drawn in WearTAK\'s own colors (the schema has no color fields), so the designer\'s highlight, button and title-bar colors don\'t apply on the watch.'] : []),
     ...(over.length ? ['', `**Over the card limit:** ${over.map((s) => `\`${s.id}\` needs ${countCards(p, s)}`).join(', ')}. The host shows ${WEARTAK_MAX_CARDS}; the extra cards are dropped. Split the screen.`] : []),
     '', '## Limits (WearTakPluginContract / MainUiActionContract)', '',

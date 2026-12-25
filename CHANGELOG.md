@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+- **One name at the top.** With the home banner on, the plugin's name showed twice: in the title bar and again on the
+  banner under it. Now it shows once, in the preview, the pictures, the handoff and the generated code. The title bar
+  keeps the name and the banner keeps its logos and second line. In ATAK, which gives a panel no title bar, the banner
+  shows the name.
+- If that leaves the banner empty, the Problems bar says so and how to fix it.
+
+**Not tested yet:** the WearTAK starter code from this change hasn't been compiled.
+
 ## 1.0.0
 
 First release. Design the screens of a TAK plugin by dragging and dropping in the browser, then export a package that a

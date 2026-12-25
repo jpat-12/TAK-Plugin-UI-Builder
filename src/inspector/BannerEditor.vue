@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // "Home banner": a branded header (plugin name + logos) above the home screen's content.
 import { computed, ref } from 'vue';
+import { bannerPlaced, bannerTitle, repeatsTitle } from '../spec/banner';
 import { isHex } from '../spec/color';
 import type { Banner, BannerLogo } from '../spec/types';
 import { useProject } from '../store/project';
@@ -62,6 +63,8 @@ function commitBg(v: string) {
   if (isHex(hex)) store.updateBanner({ background: hex.toLowerCase() });
   bgDraft.value = null;
 }
+/** Same words as a screen's title: the name is shown once (spec/banner.ts), so say why it isn't on the banner too */
+const repeats = computed(() => store.project.screens.some((s) => bannerPlaced(store.project, s) && repeatsTitle(store.project, s)));
 const bgFallback = computed(() => store.project.theme?.header ?? '#2e2e2e');
 </script>
 
@@ -99,6 +102,7 @@ const bgFallback = computed(() => store.project.theme?.header ?? '#2e2e2e');
       <p v-if="(b.left === 'icon' || b.right === 'icon') && !hasIcon" class="warn">Upload a launch icon under <b>Launch icon &amp; colors</b> to fill this spot.</p>
 
       <div class="row"><span class="l">Title</span><input :value="b.title ?? ''" :placeholder="store.project.meta.name || 'Plugin name'" spellcheck="true" @input="store.updateBanner({ title: ($event.target as HTMLInputElement).value || undefined })" /></div>
+      <p v-if="repeats" class="muted">The title bar already says "{{ bannerTitle(store.project) }}", so the banner doesn't repeat it. In ATAK, which gives a panel no title bar, the banner shows it. For more text here, type a different title, like your organization's name.</p>
       <div class="row"><span class="l">Second line</span><input :value="b.subtitle ?? ''" placeholder="optional: agency, unit, motto" spellcheck="true" @input="store.updateBanner({ subtitle: ($event.target as HTMLInputElement).value || undefined })" /></div>
       <div class="row"><span class="l">Text</span>
         <span class="seg">

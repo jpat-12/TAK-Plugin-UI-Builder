@@ -10,7 +10,7 @@ defineProps<{ look: BannerLook }>();
       <img v-if="look.left" :src="look.left" alt="" /><b v-else>{{ look.initial }}</b>
     </span>
     <div class="txt">
-      <div class="t">{{ look.title }}</div>
+      <div v-if="look.title" class="t">{{ look.title }}</div>
       <div v-if="look.subtitle" class="s">{{ look.subtitle }}</div>
     </div>
     <span v-if="look.right !== undefined" class="logo">

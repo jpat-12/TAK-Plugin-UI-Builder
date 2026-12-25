@@ -13,7 +13,8 @@ import { walk } from '../src/spec/tree';
 import type { Project } from '../src/spec/types';
 import { TEMPLATES } from '../src/templates';
 import { bannerOn } from '../src/emit/common';
-import { brandRaw } from './branded';
+import { bannerShowsTitle, bannerTitle } from '../src/spec/banner';
+import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = resolve('.emit-tmp', 'webtak');
 const g = globalThis as unknown as Record<string, unknown>;
@@ -27,7 +28,7 @@ afterAll(() => { for (const k of ['window', 'document', 'localStorage', 'HTMLEle
 
 describe('WebTAK scaffold runs in a browser DOM', () => {
   rmSync(ROOT, { recursive: true, force: true });
-  for (const t of TEMPLATES.flatMap((x) => [{ id: x.id, name: x.name, raw: x.raw }, { id: `${x.id}-branded`, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }])) {
+  for (const t of TEMPLATES.flatMap((x) => [{ id: x.id, name: x.name, raw: x.raw }, { id: `${x.id}-branded`, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }, { id: `${x.id}-repeat`, name: `${x.name} (banner repeats the title)`, raw: repeatRaw(x.raw) }])) {
     it(`${t.name}: mounts, renders, binds inputs, fires actions`, async () => {
       const r = loadProject(t.raw);
       if (!r.ok) throw new Error('bad template');
@@ -57,10 +58,10 @@ describe('WebTAK scaffold runs in a browser DOM', () => {
         panel.render();
         // the banner sits under the title of each screen that shows it, with its title and logos
         const banner = host.querySelector('[class$="-banner"]');
-        expect(!!banner, `${s.id} banner`).toBe(bannerOn(p, s));
+        expect(!!banner, `${s.id} banner`).toBe(bannerOn(p, s, 'webtak'));
         if (banner) {
           // starters that ship their own banner (IU, CAP) keep its title; branded variants use BANNER
-          expect(banner.textContent).toContain(p.banner!.title);
+          expect(banner.textContent!.includes(bannerTitle(p)), `${s.id}: the name is on the banner only if the title above isn't the same`).toBe(bannerShowsTitle(p, s, 'webtak'));
           if (t.id.endsWith('-branded')) expect([...banner.querySelectorAll('img')].map((i) => i.getAttribute('src')!.slice(0, 22))).toEqual(['data:image/png;base64,', 'data:image/png;base64,']);
         }
 
