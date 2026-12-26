@@ -1,3 +1,15 @@
+# Private files, SDK files and builds that must never be committed
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+*.har
+*.pcap
+CoreConfig.xml
+
 # Dependencies — OneDrive will still sync this folder; it's ignored by git only (PLAN.md D8)
 node_modules/
 
