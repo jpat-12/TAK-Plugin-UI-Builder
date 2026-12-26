@@ -9,6 +9,7 @@ import { useProject } from '../store/project';
 import { SKINNED } from '../skins/frames';
 import { themeVars } from '../skins/theme';
 import { bannerFor } from '../skins/banner';
+import { bannerIsTitleBar } from '../spec/banner';
 import BannerView from '../skins/BannerView.vue';
 import { frameFor } from '../canvas/view';
 import { TARGET_NAMES } from '../spec/validate';
@@ -178,11 +179,11 @@ function goToProblems() {
     <div v-if="job" class="stage-wrap" aria-hidden="true">
       <div ref="stage" class="mock skin" :class="['skin-' + job.target, job.screen.surface]" :style="{ width: paneWidth(job.target) + 'px', ...themeVars(p.theme) }">
         <!-- WearTAK shows a dialog as its one plugin page: no dialog chrome, no close box -->
-        <div :class="job.screen.surface === 'dialog' && job.target !== 'weartak' ? 'd-title' : 'p-title'">
+        <div v-if="!bannerIsTitleBar(p, job.screen, job.target)" :class="job.screen.surface === 'dialog' && job.target !== 'weartak' ? 'd-title' : 'p-title'">
           <span>{{ job.screen.surface === 'settings' && job.target === 'atak' ? `Settings › ${job.screen.title}` : job.screen.title }}</span>
           <span v-if="job.screen.surface !== 'dialog' && job.target !== 'weartak'" class="mx">✕</span>
         </div>
-        <BannerView v-if="bannerFor(p, job.screen)" :look="bannerFor(p, job.screen)!" />
+        <BannerView v-if="bannerFor(p, job.screen, job.target)" :look="bannerFor(p, job.screen, job.target)!" />
         <div class="mbody"><CanvasNode :node="job.screen.root" :ctx="{ project: p }" is-root ghost mockup :target="job.target" :tab="job.tab" /></div>
         <div v-if="job.screen.surface === 'dialog' && job.target !== 'weartak'" class="d-buttons">
           <template v-if="job.target === 'atak'"><span>CANCEL</span><span>OK</span></template>

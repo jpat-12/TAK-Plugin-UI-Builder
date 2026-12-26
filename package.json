@@ -1,7 +1,7 @@
 {
   "name": "tak-plugin-ui-builder",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Drag-and-drop UI designer for TAK plugins that exports a coding-agent handoff package",
   "license": "MIT",

@@ -46,6 +46,16 @@ export function brandRaw(raw: unknown, extra: { theme?: Theme; banner?: Banner; 
   return o;
 }
 
+/** Branding whose banner has no title of its own on a plugin named like its home screen, so the title bar and
+ *  the banner would say the same thing (R-21). Its own package id: TAKX and WinTAK compile every variant together. */
+export function repeatRaw(raw: unknown): unknown {
+  const { title: _, ...banner } = BANNER;
+  const o = brandRaw(raw, { banner }) as { meta: { name: string; packageId: string }; entry: { openScreen: string }; screens: { id: string; title: string }[] };
+  o.meta.name = o.screens.find((s) => s.id === o.entry.openScreen)!.title;
+  o.meta.packageId += 'repeat';
+  return o;
+}
+
 export function branded(raw: unknown, extra?: Parameters<typeof brandRaw>[1]): Project {
   const r = loadProject(brandRaw(raw, extra));
   if (!r.ok) throw new Error('branded template failed to load');

@@ -5,6 +5,7 @@ import { useProject } from '../store/project';
 import { CUSTOM, FRAMES, SIZES, SIZE_MAX, SIZE_MIN, SKINNED, clampSize } from '../skins/frames';
 import { themeVars } from '../skins/theme';
 import { bannerFor } from '../skins/banner';
+import { bannerIsTitleBar } from '../spec/banner';
 import BannerView from '../skins/BannerView.vue';
 import AtakHost from '../skins/AtakHost.vue';
 import { TARGET_NAMES } from '../spec/validate';
@@ -79,7 +80,9 @@ const ctx = computed(() => ({ project: store.project }));
 const s = computed(() => store.screen);
 const colors = computed(() => themeVars(store.project.theme));
 const entry = computed(() => store.project.entry);
-const banner = computed(() => bannerFor(store.project, s.value));
+const banner = computed(() => bannerFor(store.project, s.value, target.value));
+/** ATAK gives a pane no title bar, so a banner with the same name stands in for the one drawn here */
+const titleBar = computed(() => !bannerIsTitleBar(store.project, s.value, target.value));
 const ins = computed(() => frame.value.inset ?? { top: 0, left: 0, bottom: 0 });
 /** where the map starts: below a window title bar, a host ribbon or the phone's status bar */
 const top = computed(() => (frame.value.chrome === 'window' ? 30 : 0) + (frame.value.topbar ?? 0) + ins.value.top);
@@ -176,7 +179,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 
           <div v-else class="pane skin" data-tour="pane" :class="['skin-' + target, frame.dock]"
             :style="{ width: frame.pane + 'px', top: frame.dock === 'float' ? top + 24 + 'px' : paneTop + 'px', bottom: frame.dock === 'float' ? undefined : ins.bottom + 'px', ...colors }">
-            <div class="p-title">
+            <div v-if="titleBar" class="p-title">
               <span>{{ s.surface === 'settings' ? (target === 'atak' ? `Settings › ${s.title}` : `${s.title} (settings)`) : s.title }}</span>
               <span class="x">✕</span>
             </div>
