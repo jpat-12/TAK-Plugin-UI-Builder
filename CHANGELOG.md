@@ -7,6 +7,7 @@
   keeps the name and the banner keeps its logos and second line. In ATAK, which gives a panel no title bar, the banner
   shows the name.
 - If that leaves the banner empty, the Problems bar says so and how to fix it.
+- The prompt for the coding agent now says that a project's own rules (`CLAUDE.md` or `AGENTS.md`) come first.
 
 **Not tested yet:** the WearTAK starter code from this change hasn't been compiled.
 
