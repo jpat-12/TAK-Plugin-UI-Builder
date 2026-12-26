@@ -23,7 +23,7 @@ const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/, 'must start with a lette
 
 const target = z.enum(TARGETS);
 const propValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
-const props = z.record(propValue);
+const props = z.record(z.string(), propValue);
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a #RRGGBB hex color');
 
 const metaSchema: z.ZodType<ProjectMeta> = z.object({
@@ -56,7 +56,7 @@ const actionSchema: z.ZodType<Action> = z.object({
   label: z.string(),
   intent: z.string(),
   kind: z.enum(ACTION_KINDS),
-  params: z.record(z.string()).optional(),
+  params: z.record(z.string(), z.string()).optional(),
 }).strict();
 
 const pngDataUrl = z.string().regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/, 'must be a PNG image (base64 data: URL)');
@@ -101,7 +101,7 @@ const nodeBase = {
   visibleWhen: visibleWhenSchema.optional(),
   targetOverrides: targetOverridesSchema.optional(),
   bind: z.string().optional(),
-  on: z.record(id).optional(),
+  on: z.record(z.string(), id).optional(),
 };
 
 export const containerSchema: z.ZodType<ContainerNode> = z.lazy(() => z.object({

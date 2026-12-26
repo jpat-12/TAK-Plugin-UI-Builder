@@ -1,15 +1,15 @@
 // JSON Schema rendering of projectSchema — shape only; cross-reference rules live in
 // validate.ts and are summarized in the description so agents know they exist.
-// Node-only (imports zod-to-json-schema, a devDependency): used by scripts/ and tests, never the app.
+// Used by scripts/ and tests, never the app.
 
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { z } from 'zod';
 import { projectSchema } from './schema';
 import { SPEC_VERSION } from './types';
 
 export const SCHEMA_PATH = 'schema/takui-v1.schema.json';
 
 export function buildJsonSchema(): string {
-  const schema = zodToJsonSchema(projectSchema, { name: 'TakUiProject', $refStrategy: 'root' });
+  const schema = z.toJSONSchema(projectSchema, { target: 'draft-7' });
   const out = {
     $comment: `GENERATED from src/spec/schema.ts by \`npm run schema\` — do not edit by hand.`,
     title: `TAK Plugin UI Builder project (${SPEC_VERSION})`,

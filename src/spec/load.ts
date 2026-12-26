@@ -2,7 +2,7 @@
 // pasted JSON, (Phase 4) a Claude-drafted layout. Order: migrate → shape-check → semantic
 // validate. Nothing else should call projectSchema.parse directly.
 
-import type { ZodIssue } from 'zod';
+import type { core } from 'zod';
 import { projectSchema } from './schema';
 import { SPEC_VERSION, type Project } from './types';
 import { validateProject, type Issue } from './validate';
@@ -48,9 +48,10 @@ export function loadProject(raw: unknown): LoadResult {
 
 export const hasErrors = (issues: Issue[]) => issues.some((i) => i.severity === 'error');
 
-function zodToIssue(z: ZodIssue): Issue {
+function zodToIssue(z: core.$ZodIssue): Issue {
   const path = '/' + z.path.join('/');
   // union failures (node = container | element) bury the useful message; surface the first branch's
-  if (z.code === 'invalid_union' && z.unionErrors[0]?.issues[0]) return zodToIssue(z.unionErrors[0].issues[0]);
+  // (zod gives those paths relative to the union, so put the union's own path back in front)
+  if (z.code === 'invalid_union' && z.errors[0]?.[0]) return zodToIssue({ ...z.errors[0][0], path: [...z.path, ...z.errors[0][0].path] });
   return { severity: 'error', path, message: `${path}: ${z.message}` };
 }
