@@ -8,6 +8,7 @@
   shows the name.
 - If that leaves the banner empty, the Problems bar says so and how to fix it.
 - The prompt for the coding agent now says that a project's own rules (`CLAUDE.md` or `AGENTS.md`) come first.
+- Updated the building blocks with known security flaws, including zod, which checks every project file you open.
 
 **Not tested yet:** the WearTAK starter code from this change hasn't been compiled.
 

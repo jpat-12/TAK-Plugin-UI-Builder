@@ -2,294 +2,685 @@
   "$comment": "GENERATED from src/spec/schema.ts by `npm run schema` — do not edit by hand.",
   "title": "TAK Plugin UI Builder project (takui/v1)",
   "description": "Platform-neutral plugin UI spec. Shape only — the builder additionally checks: unique ids, bind/on/visibleWhen references, bind type compatibility and allowed events per component (src/spec/catalog.ts), and per-target support warnings.",
-  "$ref": "#/definitions/TakUiProject",
-  "definitions": {
-    "TakUiProject": {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "spec": {
+      "type": "string",
+      "const": "takui/v1"
+    },
+    "meta": {
       "type": "object",
       "properties": {
-        "spec": {
-          "type": "string",
-          "const": "takui/v1"
+        "name": {
+          "type": "string"
         },
-        "meta": {
+        "packageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "description": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "targets": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "atak",
+              "wintak",
+              "webtak",
+              "cloudtak",
+              "takx",
+              "weartak"
+            ]
+          }
+        },
+        "spellingAllow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "packageId",
+        "version",
+        "description",
+        "targets"
+      ],
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cot-send",
+              "http",
+              "map-pick",
+              "navigate",
+              "state-set",
+              "notify",
+              "custom"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "intent",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "iconImage": {
+          "type": "string",
+          "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+        },
+        "openScreen": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        }
+      },
+      "required": [
+        "label",
+        "openScreen"
+      ],
+      "additionalProperties": false
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "primary": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "header": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "banner": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "left": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "icon"
+            },
+            {
+              "type": "string",
+              "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+            }
+          ]
+        },
+        "right": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "icon"
+            },
+            {
+              "type": "string",
+              "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+            }
+          ]
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "showOn": {
+          "type": "string",
+          "enum": [
+            "home",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "screens": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "pane",
+              "dialog",
+              "settings"
+            ]
+          },
+          "root": {
+            "$ref": "#/definitions/__schema1"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "surface",
+          "root"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "string"
+        },
+        "starters": {
           "type": "object",
           "properties": {
-            "name": {
+            "atak": {
               "type": "string"
             },
-            "packageId": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
-            },
-            "version": {
-              "type": "string",
-              "pattern": "^\\d+\\.\\d+\\.\\d+$"
-            },
-            "description": {
+            "wintak": {
               "type": "string"
             },
-            "author": {
+            "webtak": {
               "type": "string"
             },
-            "targets": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "atak",
-                  "wintak",
-                  "webtak",
-                  "cloudtak",
-                  "takx",
-                  "weartak"
-                ]
-              },
-              "minItems": 1
+            "cloudtak": {
+              "type": "string"
             },
-            "spellingAllow": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+            "takx": {
+              "type": "string"
+            },
+            "weartak": {
+              "type": "string"
             }
           },
-          "required": [
-            "name",
-            "packageId",
-            "version",
-            "description",
-            "targets"
-          ],
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "spec",
+    "meta",
+    "state",
+    "actions",
+    "entry",
+    "screens"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
         },
-        "state": {
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "enum",
+            "datetime",
+            "point",
+            "contact",
+            "list"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "options": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "key": {
+              "value": {
                 "type": "string",
-                "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                "minLength": 1
               },
               "label": {
                 "type": "string"
               },
-              "type": {
+              "color": {
                 "type": "string",
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "enum",
-                  "datetime",
-                  "point",
-                  "contact",
-                  "list"
-                ]
-              },
-              "description": {
-                "type": "string"
-              },
-              "options": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "value": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "color": {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  },
-                  "required": [
-                    "value",
-                    "label"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "itemFields": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/definitions/TakUiProject/properties/state/items"
-                }
-              },
-              "default": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "null"
-                ]
-              },
-              "persisted": {
-                "type": "boolean"
+                "pattern": "^#[0-9a-fA-F]{6}$"
               }
             },
             "required": [
-              "key",
-              "type"
+              "value",
+              "label"
             ],
             "additionalProperties": false
           }
         },
-        "actions": {
+        "itemFields": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
-              },
-              "label": {
+            "$ref": "#/definitions/__schema0"
+          }
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "persisted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
                 "type": "string"
               },
-              "intent": {
-                "type": "string"
+              {
+                "type": "number"
               },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "cot-send",
-                  "http",
-                  "map-pick",
-                  "navigate",
-                  "state-set",
-                  "notify",
-                  "custom"
-                ]
+              {
+                "type": "boolean"
               },
-              "params": {
-                "type": "object",
-                "additionalProperties": {
+              {
+                "type": "array",
+                "items": {
                   "type": "string"
                 }
               }
-            },
-            "required": [
-              "id",
-              "label",
-              "intent",
-              "kind"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
-        "entry": {
+        "visibleWhen": {
           "type": "object",
           "properties": {
-            "label": {
-              "type": "string"
-            },
-            "icon": {
-              "type": "string"
-            },
-            "iconImage": {
+            "key": {
               "type": "string",
-              "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+              "minLength": 1
             },
-            "openScreen": {
-              "$ref": "#/definitions/TakUiProject/properties/actions/items/properties/id"
+            "op": {
+              "type": "string",
+              "enum": [
+                "eq",
+                "neq",
+                "truthy",
+                "falsy"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
             }
           },
           "required": [
-            "label",
-            "openScreen"
+            "key",
+            "op"
           ],
           "additionalProperties": false
         },
-        "theme": {
+        "targetOverrides": {
           "type": "object",
           "properties": {
-            "accent": {
-              "$ref": "#/definitions/TakUiProject/properties/state/items/properties/options/items/properties/color"
-            },
-            "primary": {
-              "$ref": "#/definitions/TakUiProject/properties/state/items/properties/options/items/properties/color"
-            },
-            "header": {
-              "$ref": "#/definitions/TakUiProject/properties/state/items/properties/options/items/properties/color"
-            }
-          },
-          "additionalProperties": false
-        },
-        "banner": {
-          "type": "object",
-          "properties": {
-            "title": {
-              "type": "string"
-            },
-            "subtitle": {
-              "type": "string"
-            },
-            "left": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "const": "icon"
+            "atak": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
                 },
-                {
-                  "$ref": "#/definitions/TakUiProject/properties/entry/properties/iconImage"
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
                 }
-              ]
+              },
+              "additionalProperties": false
             },
-            "right": {
-              "$ref": "#/definitions/TakUiProject/properties/banner/properties/left"
+            "wintak": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
             },
-            "align": {
-              "type": "string",
-              "enum": [
-                "left",
-                "center"
-              ]
+            "webtak": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
             },
-            "background": {
-              "$ref": "#/definitions/TakUiProject/properties/state/items/properties/options/items/properties/color"
+            "cloudtak": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
             },
-            "showOn": {
-              "type": "string",
-              "enum": [
-                "home",
-                "all"
-              ]
+            "takx": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "weartak": {
+              "type": "object",
+              "properties": {
+                "hidden": {
+                  "type": "boolean"
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
         },
-        "screens": {
+        "bind": {
+          "type": "string"
+        },
+        "on": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "const": "container"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "stack",
+            "row",
+            "grid",
+            "tabs",
+            "section",
+            "collapsible",
+            "scroll",
+            "list"
+          ]
+        },
+        "children": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "$ref": "#/definitions/TakUiProject/properties/actions/items/properties/id"
+            "anyOf": [
+              {
+                "$ref": "#/definitions/__schema1"
               },
-              "title": {
-                "type": "string"
-              },
-              "surface": {
-                "type": "string",
-                "enum": [
-                  "pane",
-                  "dialog",
-                  "settings"
-                ]
-              },
-              "root": {
+              {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/TakUiProject/properties/actions/items/properties/id"
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
                   },
                   "props": {
                     "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
                     "additionalProperties": {
                       "anyOf": [
                         {
@@ -350,7 +741,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -362,7 +775,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -374,7 +809,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -386,7 +843,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -398,7 +877,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -410,7 +911,29 @@
                             "type": "boolean"
                           },
                           "props": {
-                            "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -423,140 +946,43 @@
                   },
                   "on": {
                     "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
                     "additionalProperties": {
-                      "$ref": "#/definitions/TakUiProject/properties/actions/items/properties/id"
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
                     }
                   },
                   "kind": {
                     "type": "string",
-                    "const": "container"
+                    "const": "element"
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "stack",
-                      "row",
-                      "grid",
-                      "tabs",
-                      "section",
-                      "collapsible",
-                      "scroll",
-                      "list"
-                    ]
-                  },
-                  "children": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/TakUiProject/properties/actions/items/properties/id"
-                            },
-                            "props": {
-                              "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/props"
-                            },
-                            "visibleWhen": {
-                              "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/visibleWhen"
-                            },
-                            "targetOverrides": {
-                              "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/targetOverrides"
-                            },
-                            "bind": {
-                              "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/bind"
-                            },
-                            "on": {
-                              "$ref": "#/definitions/TakUiProject/properties/screens/items/properties/root/properties/on"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "const": "element"
-                            },
-                            "type": {
-                              "type": "string",
-                              "minLength": 1
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "props",
-                            "kind",
-                            "type"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    }
+                    "minLength": 1
                   }
                 },
                 "required": [
                   "id",
                   "props",
                   "kind",
-                  "type",
-                  "children"
+                  "type"
                 ],
                 "additionalProperties": false
               }
-            },
-            "required": [
-              "id",
-              "title",
-              "surface",
-              "root"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1
-        },
-        "handoff": {
-          "type": "object",
-          "properties": {
-            "notes": {
-              "type": "string"
-            },
-            "starters": {
-              "type": "object",
-              "properties": {
-                "atak": {
-                  "type": "string"
-                },
-                "wintak": {
-                  "type": "string"
-                },
-                "webtak": {
-                  "type": "string"
-                },
-                "cloudtak": {
-                  "type": "string"
-                },
-                "takx": {
-                  "type": "string"
-                },
-                "weartak": {
-                  "type": "string"
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false
+            ]
+          }
         }
       },
       "required": [
-        "spec",
-        "meta",
-        "state",
-        "actions",
-        "entry",
-        "screens"
+        "id",
+        "props",
+        "kind",
+        "type",
+        "children"
       ],
       "additionalProperties": false
     }
-  },
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  }
 }
