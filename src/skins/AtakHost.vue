@@ -45,9 +45,8 @@ const px = (n: number) => `${n}px`;
       <div class="zoom"><b>+</b><b>−</b></div>
     </div>
 
-    <!-- record button + scale bar, bottom-left -->
-    <div class="rec" :style="{ left: px(ins.left + 10), bottom: px(ins.bottom + 8) }"><i /></div>
-    <div class="scale" :style="{ left: px(ins.left + 58), bottom: px(ins.bottom + 10) }"><span>500 m</span></div>
+    <!-- scale bar, bottom-left -->
+    <div class="scale" :style="{ left: px(ins.left + 10), bottom: px(ins.bottom + 10) }"><span>500 m</span></div>
 
     <!-- toolbar row: generic tools, the plugin's launch button, then the menu -->
     <div v-if="pane" class="band" :style="{ top: px(ins.top), height: px(bar), width: px(pane) }" />
@@ -93,8 +92,6 @@ const px = (n: number) => `${n}px`;
 .locate { fill: none; stroke: #fff; stroke-width: 2.4; margin-bottom: 14px; filter: drop-shadow(0 0 2px #000); }
 .zoom { width: 28px; height: 70px; border: 2.5px solid #fff; border-radius: 14px; background: rgba(0,0,0,.25); display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
 .zoom b { font: 700 20px system-ui; line-height: 1; }
-.rec { position: absolute; width: 38px; height: 46px; border-radius: 8px; background: #111; border: 2px solid #555; display: flex; align-items: center; justify-content: center; }
-.rec i { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 10px #e53935; }
 .scale { position: absolute; width: 90px; height: 8px; border: 1.5px solid #fff; border-top: 0; }
 .scale span { position: absolute; left: 0; top: -13px; font-size: 10px; background: rgba(0,0,0,.55); border-radius: 8px; padding: 0 5px; }
 .band { position: absolute; right: 0; background: #262626; border-bottom: 1px solid #3a3a3a; }
