@@ -7,6 +7,16 @@ happy with it, export a package that a coding agent (such as Claude Code) or a d
 
 Nothing to install and no account. Your designs are saved in your own browser.
 
+## What it looks like
+
+![The builder with a Team Status Board open: components to drag on the left, an ATAK tablet preview in the middle, and the settings of the selected Update status button on the right](docs/images/editor.png)
+
+*The editor. Drag parts from the left onto the screen, then say on the right what each one does. Made-up data.*
+
+![The Hand off to a coding agent window: checks, notes, a Download handoff button, and a preview of what the agent reads](docs/images/export.png)
+
+*The export window, with a preview of what the coding agent will read. Made-up data.*
+
 **New to TAK?** TAK (Team Awareness Kit) is a family of map apps that public-safety and other teams use to see each
 other on a live map. A **plugin** is an add-on that gives one of those apps a new screen or tool. The builder can
 design for six of them: **ATAK** (Android), **WinTAK** and **TAKX** (Windows), **WebTAK** and **CloudTAK** (web browser)
