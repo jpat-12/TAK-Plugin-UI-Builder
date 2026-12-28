@@ -77,24 +77,24 @@ export const SKINNED: readonly Target[] = ['atak', 'cloudtak', 'wintak', 'webtak
 const ATAK_TABLET = { inset: { top: 24, left: 0, bottom: 0 }, toolbar: 48 };
 export const FRAMES: Record<string, Record<string, Frame>> = {
   atak: {
-    'tablet-half': { label: 'Tablet · half pane', chrome: 'tablet', size: 'tablet', pane: 'half', dock: 'right', ...ATAK_TABLET },
-    'tablet-full': { label: 'Tablet · full pane', chrome: 'tablet', size: 'tablet', pane: 'full', dock: 'right', ...ATAK_TABLET },
+    'tablet-half': { label: 'Tablet, half pane', chrome: 'tablet', size: 'tablet', pane: 'half', dock: 'right', ...ATAK_TABLET },
+    'tablet-full': { label: 'Tablet, full pane', chrome: 'tablet', size: 'tablet', pane: 'full', dock: 'right', ...ATAK_TABLET },
     'phone-landscape': {
-      label: 'Phone · landscape, half pane', chrome: 'phone', size: 'big-phone', pane: 'half', dock: 'right',
+      label: 'Phone landscape, half pane', chrome: 'phone', size: 'big-phone', pane: 'half', dock: 'right',
       landscape: true, inset: { top: 28, left: 45, bottom: 24 }, toolbar: 50,
     },
-    phone: { label: 'Phone · portrait', chrome: 'phone', size: 'phone', pane: 'full', dock: 'right', inset: { top: 28, left: 0, bottom: 24 }, toolbar: 50 },
+    phone: { label: 'Phone, portrait', chrome: 'phone', size: 'phone', pane: 'full', dock: 'right', inset: { top: 28, left: 0, bottom: 24 }, toolbar: 50 },
   },
   cloudtak: {
-    browser: { label: 'Browser · side panel', chrome: 'window', size: 'laptop', pane: 420, dock: 'right', host: 'CloudTAK' },
+    browser: { label: 'Browser, side panel', chrome: 'window', size: 'laptop', pane: 420, dock: 'right', host: 'CloudTAK' },
   },
   wintak: {
-    desktop: { label: 'Desktop · dock pane', chrome: 'window', size: 'laptop', pane: 380, dock: 'right', topbar: 64, host: 'WinTAK' },
-    wide: { label: 'Desktop · wide pane', chrome: 'window', size: 'laptop', pane: 560, dock: 'right', topbar: 64, host: 'WinTAK' },
+    desktop: { label: 'Desktop, dock pane', chrome: 'window', size: 'laptop', pane: 380, dock: 'right', topbar: 64, host: 'WinTAK' },
+    wide: { label: 'Desktop, wide pane', chrome: 'window', size: 'laptop', pane: 560, dock: 'right', topbar: 64, host: 'WinTAK' },
   },
   takx: {
     // generated plugins dock at ComponentPosition.RIGHT; the ribbon is TAKX's tall icon toolbar
-    desktop: { label: 'Desktop · docked right', chrome: 'window', size: 'laptop', pane: 400, dock: 'right', topbar: 96, host: 'TAKX' },
+    desktop: { label: 'Desktop, docked right', chrome: 'window', size: 'laptop', pane: 400, dock: 'right', topbar: 96, host: 'TAKX' },
   },
   weartak: {
     // the guide's screenshots: Galaxy Watch Ultra (SM-L705U), round 480 x 480 px at 340 dpi. No square
@@ -102,7 +102,7 @@ export const FRAMES: Record<string, Record<string, Frame>> = {
     round: { label: 'Round watch', chrome: 'watch', size: 'round', pane: 'full', dock: 'fill', host: 'WearTAK' },
   },
   webtak: {
-    browser: { label: 'Browser · floating panel', chrome: 'window', size: 'laptop', pane: 400, dock: 'float', topbar: 44, host: 'WebTAK' },
+    browser: { label: 'Browser, floating panel', chrome: 'window', size: 'laptop', pane: 400, dock: 'float', topbar: 44, host: 'WebTAK' },
   },
 };
 

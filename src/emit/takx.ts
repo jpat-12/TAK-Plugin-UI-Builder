@@ -9,6 +9,7 @@
 // Data + actions reuse the ATAK Java model: PluginState (desktop flavor: java.util.prefs) and Actions.
 // Panels register one Runnable per live binding; render() replays them, lists rebuild their rows.
 
+import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
@@ -466,7 +467,7 @@ function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
     `${J}${J}final JPanel north = new JPanel(new BorderLayout());`,
     `${J}${J}north.add(content, BorderLayout.NORTH);`,
     `${J}${J}add(new JScrollPane(north), BorderLayout.CENTER);`,
-    ...(bannerOn(p, s) ? [`${J}${J}add(Look.banner(), BorderLayout.NORTH);`] : []),
+    ...(bannerOn(p, s, 'takx') ? [`${J}${J}add(Look.banner(${bannerShowsTitle(p, s, 'takx')}), BorderLayout.NORTH);`] : []),
     `${J}${J}render();`,
     // javax.swing.Timer fires on the EDT, so render() stays on the Swing thread
     ...(ctx.clock ? [`${J}${J}// timers: re-render once a second (runs on the EDT). Stop it if the panel is ever disposed.`, `${J}${J}new javax.swing.Timer(1000, e -> render()).start();`] : []),
@@ -557,8 +558,8 @@ function lookJava(p: Project, m: JavaModel): string {
     const left = resName(b.left);
     const right = resName(b.right);
     out.push('',
-      `${J}/** The banner strip above a screen's content: logos, title${b.subtitle ? ', subtitle' : ''}, and a line in the highlight color. */`,
-      `${J}public static JComponent banner() {`,
+      `${J}/** The banner strip above a screen's content: logos, title${b.subtitle ? ', subtitle' : ''}, and a line in the highlight color. showTitle = false where the panel's own title is the same name. */`,
+      `${J}public static JComponent banner(boolean showTitle) {`,
       `${J}${J}final JPanel banner = new JPanel(new BorderLayout(8, 0));`,
       ...(b.bg ? [`${J}${J}banner.setBackground(${hex(b.bg)});`] : []),
       `${J}${J}final Color line = ${l.accent ? 'ACCENT' : 'UIManager.getColor("Component.focusColor") != null ? UIManager.getColor("Component.focusColor") : Color.GRAY'};`,
@@ -571,7 +572,7 @@ function lookJava(p: Project, m: JavaModel): string {
       `${J}${J}title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));`,
       `${J}${J}title.setAlignmentX(${align});`,
       ...(b.fg ? [`${J}${J}title.setForeground(${hex(b.fg)});`] : []),
-      `${J}${J}text.add(title);`,
+      `${J}${J}if (showTitle) text.add(title);`,
       ...(b.subtitle ? [`${J}${J}final JLabel subtitle = new JLabel(${strLit(b.subtitle)});`, `${J}${J}subtitle.setFont(subtitle.getFont().deriveFont(11f));`,
         `${J}${J}subtitle.setAlignmentX(${align});`, ...(b.fg ? [`${J}${J}subtitle.setForeground(${hex(b.fg)});`] : []), `${J}${J}text.add(subtitle);`] : []),
       `${J}${J}banner.add(text, BorderLayout.CENTER);`,
@@ -720,7 +721,7 @@ export function emitTakx(p: Project): FileMap {
     '   state from an action, call the panel\'s `render()` on the EDT.',
     '4. Remembered fields load in `start()` and save in `stop()` (java.util.prefs). Swap in a TAKX settings API if your build has one.',
     '5. Globe interactions (pick a point, show on map) are TODOs: see the SDK\'s RavenAppPanel for `delegate.getGlobeManager()`.',
-    ...(Object.keys(lookOf(p)).length || p.banner ? [`6. **Colors${p.banner ? ' and banner' : ''}:** \`Look.java\` holds the designer's colors as \`Color\` constants${p.banner ? ' and `Look.banner()`, which the screens that show the banner add at the top (logos load from `src/main/resources/`)' : ''}. Panels reference them; don't repeat hex values.`] : []),
+    ...(Object.keys(lookOf(p)).length || p.banner ? [`6. **Colors${p.banner ? ' and banner' : ''}:** \`Look.java\` holds the designer's colors as \`Color\` constants${p.banner ? ' and `Look.banner(showTitle)`, which the screens that show the banner add at the top (logos load from `src/main/resources/`)' : ''}. Panels reference them; don't repeat hex values.`] : []),
     '',
     '## Screens', '', ...lines, '',
     '## Verified', '',

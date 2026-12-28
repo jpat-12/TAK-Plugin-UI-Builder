@@ -195,7 +195,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 ## Release notes
 
 > **Status (2026-11-10): Phases 0–4 done.** You can describe, design, generate and hand off a plugin:
-> - **✨ Describe…**: say what a screen should do in plain words and Claude (claude-opus-5-5) drafts it,
+> - **Describe…**: say what a screen should do in plain words and Claude (claude-opus-5-5) drafts it,
 >   using your own Anthropic API key (kept in your browser)
 > - designer with ATAK, CloudTAK, WinTAK and WebTAK previews, spell check, templates, an on-device project list, a new-project wizard (including import from an existing plugin) and a guided tour
 > - **generated code** for ATAK, CloudTAK, WinTAK and WebTAK, each checked by that platform's real
@@ -204,7 +204,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 >   scaffold/) or copies one self-contained prompt for Claude Code
 >
 > **TAKX** is supported too (added from the TAKX 5.8.0 SDK: Swing panels mounted through `IUISpaceManager`).
-> **🔨 Build plugin…** has Claude write the code behind the actions for one platform.
+> **Build plugin…** has Claude write the code behind the actions for one platform.
 > You get source to finish and compile, not an installable plugin. **New here?** Click **Tour**, or read
 > [docs/WALKTHROUGH.md](WALKTHROUGH.md).
 > **Plugin already built?** [docs/ROUND-TRIP.md](ROUND-TRIP.md) has two agent prompts: one turns the

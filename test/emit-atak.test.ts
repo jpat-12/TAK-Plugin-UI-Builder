@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { atakImages, emitAtak } from '../src/emit/atak';
 import { imageData } from '../src/emit/common';
-import { brandRaw } from './branded';
+import { brandRaw, repeatRaw } from './branded';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
 import { TEMPLATES } from '../src/templates';
@@ -76,7 +76,7 @@ describe('ATAK scaffold: structure', () => {
 });
 
 describe.skipIf(!sdk || !javac)(`ATAK scaffold: compiles with aapt2 + javac${sdk && javac ? '' : ' (SKIPPED: no Android SDK / javac found)'}`, () => {
-  for (const [name, raw] of TEMPLATES.flatMap((t) => [[t.name, t.raw], [`${t.name} (icon, colors, banner)`, brandRaw(t.raw)]] as const)) {
+  for (const [name, raw] of TEMPLATES.flatMap((t) => [[t.name, t.raw], [`${t.name} (icon, colors, banner)`, brandRaw(t.raw)], [`${t.name} (banner repeats the title)`, repeatRaw(t.raw)]] as const)) {
     it(`${name}`, () => {
       const p = load(raw);
       const dir = mkdtempSync(join(tmpdir(), 'takui-atak-'));

@@ -10,7 +10,7 @@ import { emitWintak } from '../src/emit/wintak';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
 import { TEMPLATES } from '../src/templates';
-import { brandRaw } from './branded';
+import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'wintak');
 let dotnet = false;
@@ -25,7 +25,8 @@ const load = (raw: unknown): Project => {
 /** every template, plain and with icon, colors and banner (PluginTheme.xaml, PluginBanner.xaml) */
 const plain = TEMPLATES.map((t) => load(t.raw));
 const branded = TEMPLATES.map((t) => load(brandRaw(t.raw)));
-const projects = [...plain, ...branded];
+const repeat = TEMPLATES.map((t) => load(repeatRaw(t.raw)));
+const projects = [...plain, ...branded, ...repeat];
 
 describe('WinTAK scaffold', () => {
   it('every {Binding} path exists on the view model or an item class', () => {
@@ -42,8 +43,8 @@ describe('WinTAK scaffold', () => {
     }
   });
 
-  // two builds: both variants of a template share its namespace, so one library can't hold them
-  it.skipIf(!dotnet || !isWindows).each([['plain', plain], ['branded', branded]] as const)(`%s: builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, (name, variant) => {
+  // one build per variant: plain and branded share a namespace, so one library can't hold them
+  it.skipIf(!dotnet || !isWindows).each([['plain', plain], ['branded', branded], ['repeated title', repeat]] as const)(`%s: builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, (name, variant) => {
     const root = join(ROOT, name);
     rmSync(root, { recursive: true, force: true });
     variant.forEach((p, i) => {

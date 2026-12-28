@@ -9,14 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { emitCloudtak } from '../src/emit/cloudtak';
 import { loadProject } from '../src/spec/load';
 import { TEMPLATES } from '../src/templates';
-import { brandRaw } from './branded';
+import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'cloudtak');
 
 describe('CloudTAK scaffold', () => {
   it('every template type-checks with vue-tsc --strict (plain and with icon, colors and banner)', () => {
     rmSync(ROOT, { recursive: true, force: true });
-    for (const [id, raw] of TEMPLATES.flatMap((t) => [[t.id, t.raw], [`${t.id}-branded`, brandRaw(t.raw)]] as const)) {
+    for (const [id, raw] of TEMPLATES.flatMap((t) => [[t.id, t.raw], [`${t.id}-branded`, brandRaw(t.raw)], [`${t.id}-repeat`, repeatRaw(t.raw)]] as const)) {
       const r = loadProject(raw);
       if (!r.ok) throw new Error('bad template');
       for (const [path, body] of Object.entries(emitCloudtak(r.project))) {

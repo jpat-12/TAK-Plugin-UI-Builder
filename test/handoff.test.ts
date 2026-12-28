@@ -88,6 +88,7 @@ describe('prompts', () => {
   });
   it('zip prompt points at the files', () => {
     expect(buildPrompt(eventCad, 'zip')).toMatch(/read HANDOFF\.md first/);
+    for (const mode of ['zip', 'inline'] as const) expect(buildPrompt(eventCad, mode, '')).toMatch(/has its own CLAUDE\.md or AGENTS\.md, read it first/);
   });
 });
 

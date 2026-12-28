@@ -8,6 +8,7 @@ import { leftTab, signals } from '../app/ui';
 import { previewTarget } from '../canvas/view';
 import { ORIENT_STEPS, STEPS } from './steps';
 import Demo from './Demo.vue';
+import Icon from '../app/Icon.vue';
 import { startProject, view } from '../app/projects';
 import { markOriented, markToured, tourActive, tourMode } from './state';
 
@@ -94,7 +95,7 @@ function end() {
     <div v-if="rect" class="ring" :style="{ left: rect.left - 6 + 'px', top: rect.top - 6 + 'px', width: rect.width + 12 + 'px', height: rect.height + 12 + 'px' }" />
     <aside class="card" role="dialog" aria-live="polite" :aria-label="step.title">
       <div class="progress"><i :style="{ width: (i / last) * 100 + '%' }" /></div>
-      <h3>{{ step.title }} <span v-if="done" class="tick">✓</span></h3>
+      <h3>{{ step.title }} <Icon v-if="done" class="tick" name="check" /></h3>
       <p>{{ text }}</p>
       <div class="btns">
         <template v-if="i === 0 && tourMode === 'build'">
@@ -106,10 +107,10 @@ function end() {
         </template>
         <template v-else>
           <button :disabled="i <= first" @click="back">Back</button>
-          <button v-if="demo && !done" class="show" @click="showMe">▶ Show me</button>
+          <button v-if="demo && !done" class="show" @click="showMe">Show me</button>
           <button v-if="!step.check" class="primary" @click="next">Next</button>
-          <button v-else class="ghost" @click="next">Skip step</button>
-          <button class="ghost end" @click="end">End tour</button>
+          <button v-else class="quiet" @click="next">Skip step</button>
+          <button class="quiet end" @click="end">End tour</button>
         </template>
       </div>
     </aside>
@@ -117,20 +118,16 @@ function end() {
 </template>
 
 <style scoped>
-.ring { position: fixed; z-index: 60; border: 3px solid #f59e0b; border-radius: 8px; pointer-events: none;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, .25); animation: pulse 1.4s ease-in-out infinite; transition: all .15s; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, .08); } }
-.card { position: fixed; z-index: 61; left: 50%; bottom: 44px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px));
-  background: var(--panel); color: var(--fg); border: 1px solid #f59e0b; border-radius: 10px; padding: 12px 14px 10px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
-.progress { height: 3px; background: var(--line); border-radius: 2px; margin-bottom: 8px; overflow: hidden; }
-.progress i { display: block; height: 100%; background: #f59e0b; transition: width .3s; }
-h3 { margin: 0 0 4px; font-size: 14px; } .tick { color: var(--ok); }
-p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
-.btns { display: flex; gap: 6px; }
-button { font: inherit; font-size: 12px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
-button:disabled { opacity: .4; cursor: default; }
-.primary { background: #f59e0b; border-color: #f59e0b; color: #1f1300; font-weight: 600; }
-.show { border-color: #f59e0b; color: #b45309; font-weight: 600; }
-.ghost { border-color: transparent; background: none; color: var(--muted); }
+.ring { position: fixed; z-index: 60; border: 3px solid var(--mark); border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--mark-fg); transition: all .15s; }
+.card { position: fixed; z-index: 61; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(440px, calc(100vw - 32px));
+  background: var(--panel); color: var(--fg); border-radius: 6px; overflow: hidden; padding: 20px 20px 16px; box-shadow: 0 0 0 2px var(--mark), 0 16px 50px rgba(10, 20, 13, .45); }
+.progress { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--line); }
+.progress i { display: block; height: 100%; background: var(--mark); transition: width .3s; }
+h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 18px; } .tick { color: var(--ok); }
+p { margin: 0 0 14px; font-size: 15px; }
+.btns { display: flex; gap: 8px; }
+.show { background: var(--mark); border-color: var(--mark); color: var(--mark-fg); font-weight: 650; }
+.show:hover { background: var(--mark); }
 .end { margin-left: auto; }
 </style>

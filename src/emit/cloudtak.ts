@@ -3,6 +3,7 @@
 // gate CloudTAK's build enforces (export/platforms.ts rule). Registration (install(), routes,
 // markRaw, home-menu entry) is left to the agent: it depends on the CloudTAK version.
 
+import { bannerShowsTitle } from '../spec/banner';
 import { CLOUDTAK_GUIDE_URL } from '../export/platforms';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
@@ -446,19 +447,20 @@ function bannerVue(p: Project): string {
     `${T}<div class="plugin-banner">`,
     ...logo(b.left),
     `${T}${T}<div class="plugin-banner-text">`,
-    `${T}${T}${T}<div class="plugin-banner-title">${esc(b.title)}</div>`,
+    `${T}${T}${T}<div v-if="showTitle" class="plugin-banner-title">${esc(b.title)}</div>`,
     ...(b.subtitle ? [`${T}${T}${T}<div class="plugin-banner-subtitle">${esc(b.subtitle)}</div>`] : []),
     `${T}${T}</div>`,
     ...logo(b.right),
     `${T}</div>`,
     '</template>', '',
   ];
-  return [...tpl, '<script setup lang="ts">', `// The plugin's banner (ui-spec "banner"). ${HEADER_NOTE}`, ...imgs.map(url), '</script>', ''].join('\n');
+  return [...tpl, '<script setup lang="ts">', `// The plugin's banner (ui-spec "banner"). ${HEADER_NOTE}`,
+    '/** false where the panel\'s title bar already shows the same name */', 'withDefaults(defineProps<{ showTitle?: boolean }>(), { showTitle: true });', ...imgs.map(url), '</script>', ''].join('\n');
 }
 
 function panelVue(p: Project, s: Screen): string {
   const ctx: Ctx = { p, imports: new Set(), scopes: [], tabs: [], clock: false };
-  const banner = bannerOn(p, s);
+  const banner = bannerOn(p, s, 'cloudtak');
   const body = node(ctx, s.root, T + T);
   const stateImports = [...ctx.imports].filter((x) => x !== 'actions').sort();
   const script = ["<script setup lang=\"ts\">", `// Screen "${commentSafe(s.title)}" (#${s.id}). ${HEADER_NOTE}`];
@@ -477,7 +479,7 @@ function panelVue(p: Project, s: Screen): string {
   scriptBody.push('</script>');
   return [
     '<template>',
-    ...(banner ? [`${T}<div class="${lookClass(p)}">`, `${T}<PluginBanner />`] : []),
+    ...(banner ? [`${T}<div class="${lookClass(p)}">`, `${T}<PluginBanner${bannerShowsTitle(p, s, 'cloudtak') ? '' : ' :show-title="false"'} />`] : []),
     `${T}<div class="takui-panel p-2${styled(p) && !banner ? ` ${lookClass(p)}` : ''}">`,
     `${T}${T}<!-- ${commentSafe(s.title)} -->`,
     ...body,

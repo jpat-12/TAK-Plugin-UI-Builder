@@ -152,23 +152,23 @@ describe('home banner', () => {
     const p = withBanner({ left: 'icon' });
     const home = p.entry.openScreen;
     const other = p.screens.find((s) => s.id !== home)!;
-    expect(bannerFor(p, screen(p, home))).not.toBeNull();
-    expect(bannerFor(p, other)).toBeNull();
+    expect(bannerFor(p, screen(p, home), 'atak')).not.toBeNull();
+    expect(bannerFor(p, other, 'atak')).toBeNull();
     const all = withBanner({ showOn: 'all' });
-    expect(bannerFor(all, other)).toEqual(other.surface === 'dialog' ? null : expect.objectContaining({ title: all.meta.name }));
-    expect(bannerFor(all, { ...other, surface: 'dialog' })).toBeNull();
+    expect(bannerFor(all, other, 'atak')).toEqual(other.surface === 'dialog' ? null : expect.objectContaining({ title: all.meta.name }));
+    expect(bannerFor(all, { ...other, surface: 'dialog' }, 'atak')).toBeNull();
   });
 
   it('resolves logos, title and readable colors', () => {
     const p = withBanner({ left: 'icon', right: ICON, title: 'County EMS', subtitle: 'Unit 7', align: 'center', background: '#ffeb3b' });
-    const look = bannerFor(p, screen(p, p.entry.openScreen))!;
+    const look = bannerFor(p, screen(p, p.entry.openScreen), 'atak')!;
     expect(look).toMatchObject({ title: 'County EMS', subtitle: 'Unit 7', left: null, right: ICON, align: 'center', bg: '#ffeb3b', fg: '#000000' });
     // icon not uploaded → placeholder tile, and a plain-language warning
     const r = loadProject({ ...raw(), banner: { left: 'icon' } });
     expect(r.ok && r.issues.find((i) => i.path === '/banner/left')?.message).toMatch(/no icon picture is uploaded/);
     // background falls back to the title bar color
     const q = withBanner({}, { theme: { header: '#13294b' } });
-    expect(bannerFor(q, screen(q, q.entry.openScreen))).toMatchObject({ bg: '#13294b', fg: '#ffffff', title: q.meta.name });
+    expect(bannerFor(q, screen(q, q.entry.openScreen), 'atak')).toMatchObject({ bg: '#13294b', fg: '#ffffff', title: q.meta.name });
   });
 
   it('rejects bad logos and options', () => {

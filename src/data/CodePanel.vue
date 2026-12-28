@@ -8,6 +8,7 @@ import { slugOf } from '../export/package';
 import { TARGET_NAMES } from '../spec/validate';
 import type { Target } from '../spec/types';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 
 const store = useProject();
 const targets = computed(() => store.project.meta.targets.filter((t) => EMITTERS[t]));
@@ -47,10 +48,10 @@ async function download() {
     <p v-if="!targets.length" class="muted">No code generator for {{ store.project.meta.targets.map((t) => TARGET_NAMES[t]).join(', ') }} yet.</p>
     <template v-else>
       <div class="bar">
-        <span class="seg">
+        <span class="ui-seg">
           <button v-for="t in targets" :key="t" :class="{ on: t === target }" @click="target = t">{{ TARGET_NAMES[t] }}</button>
         </span>
-        <button class="dl" title="Download just this platform's generated code" @click="download">⬇ .zip</button>
+        <button class="dl" title="Download just this platform's generated code" @click="download"><Icon name="download" />Download</button>
       </div>
       <ul class="files">
         <li v-for="p in paths" :key="p" :class="{ on: p === open }" :title="p" @click="open = p">{{ short(p) }}</li>
@@ -61,17 +62,14 @@ async function download() {
 </template>
 
 <style scoped>
-.panel { padding: 8px; display: flex; flex-direction: column; height: 100%; font-size: 12px; }
-.intro { color: var(--muted); margin: 2px 2px 8px; }
+.panel { padding: 12px 14px; display: flex; flex-direction: column; height: 100%; }
+.intro { color: var(--muted); margin: 2px 0 10px; }
 .muted { color: var(--muted); }
-.bar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { font: inherit; padding: 4px 9px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button.on { background: var(--accent); color: #fff; }
-.dl { margin-left: auto; font: inherit; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.files { list-style: none; margin: 0 0 6px; padding: 4px; max-height: 30%; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
-.files li { padding: 2px 6px; border-radius: 4px; cursor: pointer; font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.files li.on { background: var(--accent); color: #fff; }
-.code { flex: 1; min-height: 200px; margin: 0; overflow: auto; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: 11px/1.45 ui-monospace, Consolas, monospace; white-space: pre; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dl { margin-left: auto; }
+.files { list-style: none; margin: 0 0 8px; padding: 0; max-height: 30%; overflow: auto; }
+.files li { padding: 3px 8px; border-radius: 3px; cursor: pointer; font-family: var(--mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.files li:hover { background: var(--bg); }
+.files li.on { background: var(--wash); color: var(--accent); }
+.code { flex: 1; min-height: 200px; margin: 0; overflow: auto; padding: 12px; background: var(--bg); border-radius: 4px; font: 12px/1.5 var(--mono); white-space: pre; }
 </style>

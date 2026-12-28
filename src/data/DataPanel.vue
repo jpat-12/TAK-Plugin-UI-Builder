@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import { walk } from '../spec/tree';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 import FieldEditor from './FieldEditor.vue';
 
 const store = useProject();
@@ -37,12 +38,12 @@ function remove(key: string) {
       :used-by="usage.get(f.key) ?? 0"
       @remove="remove(f.key)"
     />
-    <button class="add" @click="add">+ Add data field</button>
+    <button class="add" @click="add"><Icon name="plus" />Add data field</button>
   </div>
 </template>
 
 <style scoped>
-.panel { padding: 8px; }
-.intro { font-size: 12px; color: var(--muted); margin: 2px 2px 10px; }
-.add { font: inherit; font-size: 12px; width: 100%; padding: 7px; border: 1px dashed var(--line); border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+.panel { padding: 12px 14px 24px; }
+.intro { color: var(--muted); margin: 2px 0 14px; }
+.add { width: 100%; padding: 8px; }
 </style>

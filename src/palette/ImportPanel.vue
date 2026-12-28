@@ -6,6 +6,7 @@ import { CONTAINERS, ELEMENTS } from '../spec/catalog';
 import type { Node, Project } from '../spec/types';
 import { library } from '../app/projects';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 
 const store = useProject();
 const open = ref(false);
@@ -20,7 +21,7 @@ interface Row { node: Node; depth: number; label: string }
 function rows(n: Node, depth: number, out: Row[]) {
   const spec = n.kind === 'container' ? CONTAINERS[n.type as keyof typeof CONTAINERS] : ELEMENTS[n.type];
   const words = [n.props.title, n.props.text, n.props.label, n.props.placeholder].find((v) => typeof v === 'string' && v.trim());
-  out.push({ node: n, depth, label: `${spec?.label ?? n.type}${words ? ` · ${String(words).slice(0, 40)}` : ''}` });
+  out.push({ node: n, depth, label: `${spec?.label ?? n.type}${words ? `: ${String(words).slice(0, 40)}` : ''}` });
   if (n.kind === 'container' && depth < 2) for (const c of n.children) rows(c, depth + 1, out);
 }
 const screens = computed(() => (source.value?.screens ?? []).map((s) => {
@@ -41,7 +42,7 @@ function add(n: Node) {
 
 <template>
   <section class="import">
-    <h4><button class="toggle" :aria-expanded="open" @click="open = !open">{{ open ? '▾' : '▸' }} From another project</button></h4>
+    <h4><button class="toggle" :aria-expanded="open" @click="open = !open"><Icon :name="open ? 'chev-down' : 'chev-right'" />From another project</button></h4>
     <template v-if="open">
       <p v-if="!others.length" class="hint">Your other projects show here once you have more than one.</p>
       <template v-else>
@@ -63,14 +64,11 @@ function add(n: Node) {
 </template>
 
 <style scoped>
-.import { margin-top: 10px; }
-.toggle { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-select { width: 100%; margin: 4px 0 6px; }
-.screen { margin-bottom: 6px; }
-.st { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 2px; }
-.row { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
-  border-radius: 6px; padding: 4px 8px; margin: 2px 0; cursor: pointer; font: inherit; font-size: 12px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row:hover { border-color: var(--accent); }
-.hint { font-size: 12px; color: var(--muted); margin: 4px 0; }
+.import { margin-top: 14px; padding: 12px 6px 0; border-top: 1px solid var(--line); }
+.toggle { padding: 2px 0; border: 0; background: none; font: inherit; }
+select { margin: 8px 0; }
+.screen { margin-bottom: 10px; }
+.st { font-weight: 650; margin: 6px 0 2px; }
+.row { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
 </style>

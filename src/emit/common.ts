@@ -2,9 +2,10 @@
 // Project → { path: contents }. They read the catalog for meaning and spec/overrides for
 // per-target views, and must be deterministic (snapshot-tested, compiled in tests).
 
+import { bannerPlaced, bannerShowsTitle, bannerTitle } from '../spec/banner';
 import { textOn } from '../spec/color';
 import { walk } from '../spec/tree';
-import type { Project, Screen, StateField } from '../spec/types';
+import type { Project, Screen, StateField, Target } from '../spec/types';
 
 export type FileMap = Record<string, string>;
 
@@ -190,7 +191,7 @@ export function bannerPlan(p: Project): BannerPlan | null {
   };
   const [left, right] = [logo('left'), logo('right')];
   return {
-    title: b.title?.trim() || p.meta.name || 'My plugin',
+    title: bannerTitle(p),
     subtitle: b.subtitle?.trim() ?? '',
     align: b.align === 'center' ? 'center' : 'left',
     ...(bg ? { bg, fg: textOn(bg) } : {}),
@@ -199,10 +200,12 @@ export function bannerPlan(p: Project): BannerPlan | null {
   };
 }
 
-/** Whether the banner sits on top of this screen: never on dialogs; home = only the launch screen (same rule as the preview) */
-export function bannerOn(p: Project, s: Screen): boolean {
-  if (!p.banner || s.surface === 'dialog') return false;
-  return (p.banner.showOn ?? 'home') === 'all' || s.id === p.entry.openScreen;
+/** Whether the banner sits on top of this screen (same rule as the preview). A banner whose title the
+ *  title bar already shows, with no logo and no second line, has nothing left to draw. */
+export function bannerOn(p: Project, s: Screen, t: Target): boolean {
+  if (!bannerPlaced(p, s)) return false;
+  const b = bannerPlan(p)!;
+  return bannerShowsTitle(p, s, t) || !!(b.subtitle || b.left || b.right);
 }
 
 /** Anything to brand at all */

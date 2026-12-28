@@ -6,6 +6,7 @@
 // State is a plain object (no framework): inputs write into it, actions change it and then
 // call panel.render(). Lists re-render their rows on every render().
 
+import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
@@ -439,14 +440,14 @@ function genElement(ctx: JCtx, n: ElementNode): string {
 function panelJs(p: Project, s: Screen, cls: string): string {
   const ctx: JCtx = { p, cls, imports: new Set(), scopes: [], body: [], render: [], fns: [], tabs: [], clock: false };
   ctx.body.push(`const root = h('div', { class: '${cls}-panel', 'data-screen': ${strLit(s.id)} }, h('strong', { class: '${cls}-title' }, ${strLit(s.title)}));`);
-  if (bannerOn(p, s)) ctx.body.push('root.append(banner());');
+  if (bannerOn(p, s, 'webtak')) ctx.body.push(`root.append(banner(${bannerShowsTitle(p, s, 'webtak') ? '' : 'false'}));`);
   gen(ctx, s.root, 'root', 0, true, 'v');
   const fnName = `mount${pascal(s.id)}`;
   const stateImports = [...ctx.imports].filter((x) => x !== 'setValue').sort();
   return [
     `// Screen "${commentSafe(s.title)}" (#${s.id}). ${HEADER_NOTE}`,
     `import { h${ctx.imports.has('setValue') ? ', setValue' : ''} } from './dom.js';`,
-    ...(bannerOn(p, s) ? ["import { banner } from './look.js';"] : []),
+    ...(bannerOn(p, s, 'webtak') ? ["import { banner } from './look.js';"] : []),
     ...(stateImports.length ? [`import { ${stateImports.join(', ')} } from './state.js';`] : []), '',
     '/**',
     ` * Build the "${commentSafe(s.title)}" panel into \`host\`. Returns { root, render${ctx.clock ? ', dispose' : ''} }: call render() after changing state.`,
@@ -489,10 +490,10 @@ function lookJs(p: Project, cls: string): string {
   }
   if (b) {
     const logo = (r: ImageRef | undefined) => (r ? `h('img', { src: ${IMAGE_CONST[r]}, alt: '' })` : null);
-    out.push('/** The banner strip: logos, title and subtitle. Panels that show it append it under their title. */', 'export function banner() {',
+    out.push('/** The banner strip: logos, title and subtitle. Panels that show it append it under their title; showTitle = false where that title is the same name. */', 'export function banner(showTitle = true) {',
       `${T}return h('div', { class: '${cls}-banner' },`,
       ...(b.left ? [`${T}${T}${logo(b.left)},`] : []),
-      `${T}${T}h('div', { class: '${cls}-banner-text' }, h('div', { class: '${cls}-banner-title' }, ${strLit(b.title)})${b.subtitle ? `, h('div', { class: '${cls}-banner-subtitle' }, ${strLit(b.subtitle)})` : ''}),`,
+      `${T}${T}h('div', { class: '${cls}-banner-text' }, showTitle ? h('div', { class: '${cls}-banner-title' }, ${strLit(b.title)}) : null${b.subtitle ? `, h('div', { class: '${cls}-banner-subtitle' }, ${strLit(b.subtitle)})` : ''}),`,
       ...(b.right ? [`${T}${T}${logo(b.right)},`] : []),
       `${T});`, '}', '');
   }
@@ -521,6 +522,7 @@ export function emitWebtak(p: Project): FileMap {
     '   WebTAK loads ONE classic script, so the build strips import/export and concatenates.',
     '2. At boot: `injectStyles(document)`, `const state = createState()`, `const actions = createActions(state)`,',
     `   then mount the launch screen into a floating panel opened by the "${p.entry.label}" menu entry.`,
+    `   Each panel starts with its own title line (\`.${cls}-title\`). If your floating panel has a title bar, put the name there and remove that line, so it isn't shown twice.`,
     '3. Implement `actions.js` (each JSDoc is the designer\'s description). After changing state, call the panel\'s `render()`;',
     '   call `saveState(state)` after changing a remembered field.',
     ...(p.entry.iconImage ? ['4. **Launch icon:** `ICON` in `look.js` is the designer\'s icon (a PNG data: URL). Use it for the menu entry instead of a stock icon.'] : []),

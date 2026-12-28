@@ -7,6 +7,7 @@ import { useProject } from '../store/project';
 import CommitField from './CommitField.vue';
 import LookEditor from './LookEditor.vue';
 import BannerEditor from './BannerEditor.vue';
+import Icon from '../app/Icon.vue';
 
 const store = useProject();
 const s = computed(() => store.screen);
@@ -29,7 +30,7 @@ const commitVersion = (v: string) => /^\d+\.\d+\.\d+$/.test(v) && (store.updateM
     </div>
     <div class="buttons">
       <button v-if="store.project.entry.openScreen !== s.id" @click="store.updateEntry({ openScreen: s.id })">Open this from the launch button</button>
-      <span v-else class="ok">▶ The launch button opens this screen</span>
+      <span v-else class="ok"><Icon name="launch" :size="12" />The launch button opens this screen</span>
       <button v-if="store.project.screens.length > 1" class="danger" @click="store.removeScreen(s.id)">Delete screen</button>
     </div>
 
@@ -50,7 +51,7 @@ const commitVersion = (v: string) => /^\d+\.\d+\.\d+$/.test(v) && (store.updateM
     <h3>Project dictionary</h3>
     <p v-if="!(meta.spellingAllow ?? []).length" class="muted">Words you add from spelling suggestions show up here. They're saved in the project file, so your team shares them.</p>
     <div v-else class="dict">
-      <span v-for="w in meta.spellingAllow" :key="w" class="w">{{ w }}<button title="Remove" @click="store.updateMeta({ spellingAllow: meta.spellingAllow!.filter((x) => x !== w) })">✕</button></span>
+      <span v-for="w in meta.spellingAllow" :key="w" class="w">{{ w }}<button title="Remove" @click="store.updateMeta({ spellingAllow: meta.spellingAllow!.filter((x) => x !== w) })"><Icon name="close" :size="12" /></button></span>
     </div>
 
     <LookEditor />
@@ -59,19 +60,17 @@ const commitVersion = (v: string) => /^\d+\.\d+\.\d+$/.test(v) && (store.updateM
 </template>
 
 <style scoped>
-.si { padding: 10px 12px; font-size: 13px; }
-h3 { margin: 16px 0 6px; font-size: 13px; } h3:first-child { margin-top: 0; }
-.row { display: grid; grid-template-columns: 90px 1fr; gap: 6px; align-items: center; margin: 5px 0; }
+.si { padding: 16px 16px 28px; }
+h3 { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); } h3:first-child { margin-top: 0; padding-top: 0; border: 0; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 7px 0; }
 .row.top { align-items: start; }
-.l { color: var(--muted); font-size: 12px; }
-select, input:not([type='checkbox']), textarea { font: inherit; font-size: 12px; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); }
-.targets { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
-.targets small { color: var(--muted); }
-.buttons { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-button { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.danger { color: var(--err); } .ok { color: var(--ok); font-size: 12px; }
-.muted { color: var(--muted); font-size: 11px; }
-.dict { display: flex; flex-wrap: wrap; gap: 4px; }
-.w { font-size: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 4px 1px 8px; }
-.w button { border: 0; padding: 0 2px; margin-left: 2px; background: none; color: var(--muted); }
+.l { color: var(--muted); }
+.targets { display: flex; flex-direction: column; gap: 6px; }
+.targets label { display: flex; align-items: center; gap: 8px; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 0; }
+.ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
+.muted { color: var(--muted); font-size: 12.5px; margin: 0; }
+.dict { display: flex; flex-wrap: wrap; gap: 6px; }
+.w { display: inline-flex; align-items: center; background: var(--wash); border-radius: 3px; padding: 1px 2px 1px 8px; }
+.w button { border: 0; padding: 5px; background: none; color: var(--muted); }
 </style>

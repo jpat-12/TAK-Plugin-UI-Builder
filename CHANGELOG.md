@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.2
+
+- **A new look for the builder.** The work area is a topographic map with real contour lines, and the panels are its
+  margin. It has its own colors, fonts and icons, in light and dark. Your designs, the previews and the generated code
+  don't change.
+- **Pictures instead of icons.** The start-point gallery and your project list show each plugin's real first screen.
+- Every component in the Add list has a small drawing of what it is.
+- The project list, the top bar and the editor now fit a phone screen. Dragging still needs a mouse.
+- The ATAK preview no longer draws the record button at the bottom left of its map.
+- **Fixed:** in pictures of pop-up screens for WinTAK, CloudTAK, WebTAK and TAKX, the OK button took the builder's
+  own blue. It now has the platform's color, or yours if you set one.
+
+## 1.0.1
+
+- **One name at the top.** With the home banner on, the plugin's name showed twice: in the title bar and again on the
+  banner under it. Now it shows once, in the preview, the pictures, the handoff and the generated code. The title bar
+  keeps the name and the banner keeps its logos and second line. In ATAK, which gives a panel no title bar, the banner
+  shows the name.
+- If that leaves the banner empty, the Problems bar says so and how to fix it.
+- The prompt for the coding agent now says that a project's own rules (`CLAUDE.md` or `AGENTS.md`) come first.
+- Updated the building blocks with known security flaws, including zod, which checks every project file you open.
+
+**Not tested yet:** the WearTAK starter code from this change hasn't been compiled.
+
 ## 1.0.0
 
 First release. Design the screens of a TAK plugin by dragging and dropping in the browser, then export a package that a

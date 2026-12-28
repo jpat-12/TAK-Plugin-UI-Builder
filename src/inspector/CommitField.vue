@@ -24,9 +24,8 @@ function apply() {
 </template>
 
 <style scoped>
-.cf { display: flex; flex-direction: column; gap: 2px; width: 100%; }
-input { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); }
-input.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.cf { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+input.mono { font-family: var(--mono); font-size: 12.5px; }
 input.bad { border-color: var(--err); }
-.why { color: var(--err); font-size: 11px; }
+.why { color: var(--err); }
 </style>

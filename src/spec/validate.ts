@@ -7,6 +7,7 @@
 // Messages are written for non-coders (PLAN.md D5): say what's wrong in UI terms and
 // where, not "invalid reference at $.screens[0]...".
 
+import { bannerPlaced, bannerShowsTitle, bannerTitle } from './banner';
 import { componentSpec, type PropSpec } from './catalog';
 import { contrast, PLATFORM_BG, UI_CONTRAST } from './color';
 import { countCards, settingsFields, weartakPages, WEARTAK_MAX_CARDS, WEARTAK_MAX_SETTINGS_FIELDS } from './weartak';
@@ -97,12 +98,12 @@ export function validateProject(p: Project): Issue[] {
     if (b.showOn !== 'all' && p.screens.find((s) => s.id === p.entry.openScreen)?.surface === 'dialog') {
       warn('/banner', "The banner only shows on pane and settings screens, but the launch button opens a dialog. Show it on every screen, or open a pane first.");
     }
-    // The pane's title bar sits right above the banner, so the same words twice read as a stutter
-    const bannerTitle = (b.title?.trim() || p.meta.name || '').toLowerCase();
-    const twice = p.screens.find((s) => s.surface !== 'dialog' && (b.showOn === 'all' || s.id === p.entry.openScreen)
-      && s.title.trim().toLowerCase() === bannerTitle);
-    if (bannerTitle && twice) {
-      warn('/banner/title', `The banner title "${b.title?.trim() || p.meta.name}" repeats the title of the "${twice.title}" screen right above it. Give the banner your organization's name, or rename the screen.`);
+    // The title bar already shows this name, so the banner leaves it out (banner.ts). With no logo
+    // and no second line that leaves nothing, and the person would wonder where the banner went.
+    const empty = !b.subtitle?.trim() && !b.left && !b.right
+      && p.screens.find((s) => bannerPlaced(p, s) && p.meta.targets.some((t) => !bannerShowsTitle(p, s, t)));
+    if (empty) {
+      warn('/banner/title', `The banner has nothing to show on the "${empty.title}" screen: the title bar right above it already says "${bannerTitle(p)}". Add a logo or a second line, or give the banner a different title, like your organization's name.`);
     }
   }
 

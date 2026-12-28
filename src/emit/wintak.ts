@@ -7,6 +7,7 @@
 // derived display values (option labels/colors, show-when booleans) are computed properties,
 // refreshed by raising PropertyChanged("") on any change.
 
+import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
@@ -506,7 +507,7 @@ function bannerXaml(p: Project): string {
     ...(b.left ? [`${I}${I}${I}<Image DockPanel.Dock="Left" Source="${src(b.left)}" Height="44" Stretch="Uniform" Margin="0,0,8,0" />`] : []),
     ...(b.right ? [`${I}${I}${I}<Image DockPanel.Dock="Right" Source="${src(b.right)}" Height="44" Stretch="Uniform" Margin="8,0,0,0" />`] : []),
     `${I}${I}${I}<StackPanel VerticalAlignment="Center" HorizontalAlignment="${align}">`,
-    `${I}${I}${I}${I}<TextBlock Text="${a(b.title)}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource PluginBannerText}" HorizontalAlignment="${align}" TextWrapping="Wrap" />`,
+    `${I}${I}${I}${I}<TextBlock x:Name="TitleText" Text="${a(b.title)}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource PluginBannerText}" HorizontalAlignment="${align}" TextWrapping="Wrap" />`,
     ...(b.subtitle ? [`${I}${I}${I}${I}<TextBlock Text="${a(b.subtitle)}" FontSize="11" Opacity="0.85" Foreground="{StaticResource PluginBannerText}" HorizontalAlignment="${align}" TextWrapping="Wrap" />`] : []),
     `${I}${I}${I}</StackPanel>`,
     `${I}${I}</DockPanel>`,
@@ -518,7 +519,7 @@ function bannerXaml(p: Project): string {
 function viewXaml(p: Project, s: Screen, cls: string): string {
   const ns = nsOf(p);
   const ctx: XCtx = { p, scopes: [] };
-  const banner = bannerOn(p, s);
+  const banner = bannerOn(p, s, 'wintak');
   const J = banner ? I : '';
   return [
     `<UserControl x:Class="${ns}.Views.${cls}"`,
@@ -527,7 +528,7 @@ function viewXaml(p: Project, s: Screen, cls: string): string {
     `${I}${I}${I}xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">`,
     `${I}<!-- ${commentSafe(`Screen "${s.title}" (#${s.id}). ${HEADER_NOTE} DataContext = PluginViewModel.`)} -->`,
     ...resources(p),
-    ...(banner ? [`${I}<DockPanel LastChildFill="True">`, `${I}${I}<v:PluginBanner DockPanel.Dock="Top" />`] : []),
+    ...(banner ? [`${I}<DockPanel LastChildFill="True">`, `${I}${I}<v:PluginBanner DockPanel.Dock="Top"${bannerShowsTitle(p, s, 'wintak') ? '' : ' ShowTitle="False"'} />`] : []),
     `${J}${I}<ScrollViewer VerticalScrollBarVisibility="Auto">`,
     `${J}${I}${I}<StackPanel Margin="8">`,
     ...xNode(ctx, s.root, J + I + I + I, 'v', true, 0),
@@ -545,8 +546,11 @@ export function emitWintak(p: Project): FileMap {
   if (themed(p)) files['Views/PluginTheme.xaml'] = themeXaml(p);
   if (p.banner) {
     files['Views/PluginBanner.xaml'] = bannerXaml(p);
-    files['Views/PluginBanner.xaml.cs'] = [`// ${HEADER_NOTE}`, 'using System.Windows.Controls;', '', `namespace ${ns}.Views`, '{',
-      `${I}public partial class PluginBanner : UserControl`, `${I}{`, `${I}${I}public PluginBanner() { InitializeComponent(); }`, `${I}}`, '}', ''].join('\n');
+    files['Views/PluginBanner.xaml.cs'] = [`// ${HEADER_NOTE}`, 'using System.Windows;', 'using System.Windows.Controls;', '', `namespace ${ns}.Views`, '{',
+      `${I}public partial class PluginBanner : UserControl`, `${I}{`, `${I}${I}public PluginBanner() { InitializeComponent(); }`, '',
+      `${I}${I}/// <summary>False where the dock pane's caption already shows the same name.</summary>`,
+      `${I}${I}public bool ShowTitle`, `${I}${I}{`, `${I}${I}${I}get { return TitleText.Visibility == Visibility.Visible; }`,
+      `${I}${I}${I}set { TitleText.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }`, `${I}${I}}`, `${I}}`, '}', ''].join('\n');
   }
   for (const s of p.screens) {
     const cls = `${pascal(s.id)}View`;

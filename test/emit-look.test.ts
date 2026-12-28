@@ -162,7 +162,7 @@ describe('look: WebTAK', () => {
     expect(look).toContain(`export const ICON = ${JSON.stringify(ICON)};`);
     expect(look).toContain(`export const BANNER_RIGHT = ${JSON.stringify(LOGO)};`);
     expect(look).not.toContain('BANNER_LEFT'); // the left logo is the launch icon
-    expect(look).toContain('export function banner()');
+    expect(look).toContain('export function banner(showTitle = true)');
     expect(files['plugin/src/panel-board.js']).toContain('root.append(banner());');
   });
 });
@@ -205,7 +205,7 @@ describe('look: TAKX', () => {
     expect(look).toContain('public static final Color PRIMARY_TEXT = new Color(0x000000);');
     expect(look).toContain('logo("statusboard.png")'); // the left logo is the launch icon resource
     expect(look).toContain('logo("statusboard-banner-right.png")');
-    expect(files[`${dir}/BoardPanel.java`]).toContain('add(Look.banner(), BorderLayout.NORTH);');
+    expect(files[`${dir}/BoardPanel.java`]).toContain('add(Look.banner(true), BorderLayout.NORTH);');
     expect(Object.values(files).join('\n')).toContain('setBackground(Look.PRIMARY);');
   });
   it('the launch icon is the @PluginSpecification iconPath resource', () => {

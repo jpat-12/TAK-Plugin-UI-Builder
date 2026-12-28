@@ -69,7 +69,7 @@ export function emitAtak(p: Project): FileMap {
       screens.push(`- **${s.title}** (settings) → \`res/xml/${name}.xml\`: register it as the plugin's ATAK settings screen; its keys match \`PluginState.load()\`.`);
       continue;
     }
-    const plan = planScreen(p, s, res, !!banner && bannerOn(p, s));
+    const plan = planScreen(p, s, res, !!banner && bannerOn(p, s, 'atak'));
     const cls = `${pascalScreen(s)}Views`;
     files[`app/src/main/res/layout/${plan.layout}.xml`] = plan.xml;
     for (const r of plan.rows) files[`app/src/main/res/layout/${r.name}.xml`] = r.xml;
@@ -128,7 +128,7 @@ function lookSteps(p: Project, prefix: string, images: ImagePaths): string[] {
     out.push(`${out.length + 5}. **Colors** are in \`values/${prefix}_colors.xml\` (\`${prefix}_accent\`, \`${prefix}_primary\`${look.primary ? `, \`${prefix}_primary_text\`` : ''}${look.header ? `, \`${prefix}_header\`/\`${prefix}_header_text\` for the pane's title bar if the template draws one` : ''}). Layouts reference them; don't copy hex values.`);
   }
   if (p.banner) {
-    const settings = p.screens.some((s) => s.surface === 'settings' && bannerOn(p, s));
+    const settings = p.screens.some((s) => s.surface === 'settings' && bannerOn(p, s, 'atak'));
     out.push(`${out.length + 5}. **Banner:** \`layout/${prefix}_banner.xml\` is \`<include>\`d at the top of each screen that shows it.${settings ? ' ATAK settings screens are PreferenceScreens and can\'t include a layout: they don\'t get the banner.' : ''}`);
   }
   return out;
