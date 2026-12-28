@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2
+
+- **A new look for the builder.** The work area is a topographic map with real contour lines, and the panels are its
+  margin. It has its own colors, fonts and icons, in light and dark. Your designs, the previews and the generated code
+  don't change.
+- **Pictures instead of icons.** The start-point gallery and your project list show each plugin's real first screen.
+- Every component in the Add list has a small drawing of what it is.
+- The project list, the top bar and the editor now fit a phone screen. Dragging still needs a mouse.
+- **Fixed:** in pictures of pop-up screens for WinTAK, CloudTAK, WebTAK and TAKX, the OK button took the builder's
+  own blue. It now has the platform's color, or yours if you set one.
+
 ## 1.0.1
 
 - **One name at the top.** With the home banner on, the plugin's name showed twice: in the title bar and again on the

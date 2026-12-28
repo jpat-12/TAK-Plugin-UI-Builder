@@ -20,6 +20,7 @@ import ExportDialog from '../export/ExportDialog.vue';
 import DraftDialog from '../ai/DraftDialog.vue';
 import BuildDialog from '../ai/BuildDialog.vue';
 import { leftTab as tab, type LeftTab as Tab } from './ui';
+import './chrome.css';
 import { loadDictionary } from '../spell/dictionary';
 
 const store = useProject();
@@ -66,7 +67,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <aside class="left" data-tour="left">
         <nav class="tabs">
           <button v-for="t in TABS" :key="t.id" :class="{ on: tab === t.id }" :data-tour="'tab-' + t.id" @click="tab = t.id">
-            {{ t.label }}<small v-if="t.id === 'data'"> {{ store.project.state.length }}</small><small v-if="t.id === 'actions'"> {{ store.project.actions.length }}</small>
+            {{ t.label }}<small v-if="t.id === 'data'">{{ store.project.state.length }}</small><small v-if="t.id === 'actions'">{{ store.project.actions.length }}</small>
           </button>
         </nav>
         <div class="scroll">
@@ -93,39 +94,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   </div>
 </template>
 
-<style>
-:root {
-  --bg: #f4f6f9; --panel: #ffffff; --stage: #dde2ea; --fg: #0f172a; --muted: #64748b; --line: #dbe1ea;
-  --accent: #2563eb; --ok: #15803d; --err: #c62828; --warn: #b45309; --container: #7c3aed;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0d1424; --panel: #131c30; --stage: #070b14; --fg: #e2e8f0; --muted: #94a3b8; --line: #24304a;
-    --accent: #60a5fa; --ok: #4ade80; --err: #f87171; --warn: #fbbf24; --container: #a78bfa;
-  }
-}
-* { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, 'Segoe UI', sans-serif; }
-</style>
-
 <style scoped>
 .app { display: flex; flex-direction: column; height: 100%; }
-.note { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); padding: 6px 12px; font-size: 12px; }
-.main { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; min-height: 0; }
-.main.wide { grid-template-columns: 360px minmax(0, 1fr) 300px; }
-.main.code { grid-template-columns: 520px minmax(0, 1fr) 300px; }
-.left, .right { background: var(--panel); min-height: 0; display: flex; flex-direction: column; }
+.note { display: flex; align-items: center; gap: 10px; background: var(--wash); padding: 6px 14px; }
+.main { flex: 1; display: grid; grid-template-columns: 276px minmax(0, 1fr) 316px; min-height: 0; }
+.main.wide { grid-template-columns: 368px minmax(0, 1fr) 316px; }
+.main.code { grid-template-columns: 520px minmax(0, 1fr) 316px; }
+.left, .right { min-height: 0; display: flex; flex-direction: column; }
 .left { border-right: 1px solid var(--line); }
 .right { border-left: 1px solid var(--line); }
 .scroll { overflow: auto; flex: 1; min-height: 0; }
-.tabs { display: flex; border-bottom: 1px solid var(--line); }
-.tabs button { flex: 1; font: inherit; font-size: 12px; padding: 8px 4px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; }
-.tabs button.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
-.tabs small { color: var(--muted); font-weight: 400; margin-left: 4px; font-size: 10px; background: var(--bg); border-radius: 8px; padding: 0 5px; }
+.tabs { display: flex; padding: 6px 8px 0; }
+.tabs button { flex: 1 1 auto; gap: 4px; padding: 7px 6px; border: 0; border-radius: 4px; background: none; color: var(--muted); }
+.tabs button:hover { background: var(--wash); color: var(--fg); }
+.tabs button.on { background: var(--wash); color: var(--accent); font-weight: 650; }
+.tabs small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .center { min-height: 0; }
 @media (max-width: 900px) {
-  .main, .main.wide { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; overflow: auto; }
-  .left, .right { max-height: 40vh; }
+  /* one column: the screen first, then what you can add to it, then its settings */
+  .main, .main.wide, .main.code { display: flex; flex-direction: column; overflow: auto; }
+  .center { order: -1; flex: 0 0 62vh; }
+  .left, .right { flex: none; }
+  .left, .right { border: 0; border-top: 1px solid var(--line); }
+  .scroll { overflow: visible; }
 }
 </style>

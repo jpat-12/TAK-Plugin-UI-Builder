@@ -1,0 +1,90 @@
+// Line drawings on a 20×20 grid, used by Icon.vue. Two sets share one table: the builder's own
+// controls, and one drawing per component type (keyed by its catalog name), so the palette
+// shows what a thing looks like before you drag it.
+// These strings are fixed markup from this file, never user text (Icon.vue renders them as HTML).
+
+const solid = 'fill="currentColor" stroke="none"';
+
+export const ICONS: Record<string, string> = {
+  // ---- controls ----
+  undo: '<path d="M7 4 3.5 7.5 7 11M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8"/>',
+  redo: '<path d="m13 4 3.5 3.5L13 11M16.5 7.500H8a4.5 4.5 0 0 0 0 9h4"/>',
+  close: '<path d="m5 5 10 10M15 5 5 15"/>',
+  back: '<path d="m12 4.5-5.5 5.5 5.5 5.5"/>',
+  'chev-right': '<path d="m8 5 5 5-5 5"/>',
+  'chev-down': '<path d="m5 8 5 5 5-5"/>',
+  'chev-up': '<path d="m5 12 5-5 5 5"/>',
+  plus: '<path d="M10 4v12M4 10h12"/>',
+  check: '<path d="m4 10.5 4 4 8-9"/>',
+  up: '<path d="M10 16V4M5 9l5-5 5 5"/>',
+  down: '<path d="M10 4v12M5 11l5 5 5-5"/>',
+  indent: '<path d="M4 4v12M7.5 10H17m-4-4 4 4-4 4"/>',
+  outdent: '<path d="M16 4v12M12.5 10H3m4-4-4 4 4 4"/>',
+  download: '<path d="M10 3v10M6 9l4 4 4-4M3.5 16.500h13"/>',
+  upload: '<path d="M10 13V3M6 7l4-4 4 4M3.5 16.500h13"/>',
+  folder: '<path d="M2.5 16V4.5H8l2 2.5h7.5V16z"/>',
+  copy: '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M13 7V3H3v10h4"/>',
+  repeat: '<path d="M4 9V7.500h10.500M12 5l2.5 2.500L12 10M16 11v1.500H5.500M8 10l-2.5 2.500L8 15"/>',
+  eye: '<path d="M2.5 10S5.5 5 10 5s7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2"/>',
+  error: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4.500M10 13.500v.1"/>',
+  spelling: '<path d="M3 11 6 4l3 7M4 9h4M12 4v7M12 8.500a2.3 2.3 0 1 0 0 .1M3 16l2-1.500L7 16l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5"/>',
+  launch: `<path ${solid} d="M6 4v12l10-6z"/>`,
+  pane: `<rect x="2.5" y="4" width="15" height="12" rx="1"/><path ${solid} d="M11 4h6v12h-6z"/>`,
+  dialog: `<rect x="2.5" y="4" width="15" height="12" rx="1"/><path ${solid} d="M6.5 7.500h7v5h-7z"/>`,
+  settings: '<path d="M3 6h3M10 6h7M3 14h7M14 14h3"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/>',
+  reset: '<path d="M5 4v4h4M5.3 8A6 6 0 1 1 4 11.5"/>',
+  // ---- the devices each TAK app runs on ----
+  atak: '<rect x="2" y="5" width="16" height="10" rx="2"/><path d="M15 9v2"/>',
+  wintak: '<path d="M4 4h12v9H4zM2 16h16"/>',
+  webtak: '<rect x="2.5" y="3.5" width="15" height="13" rx="1"/><path d="M2.5 7.500h15M5 5.500h.1M7 5.500h.1"/>',
+  cloudtak: '<rect x="2.5" y="3.5" width="15" height="13" rx="1"/><path d="M2.5 7.500h15M5 5.500h.1M7 5.500h.1M12 7.500v9"/>',
+  takx: '<rect x="2.5" y="3" width="15" height="10.5" rx="1"/><path d="M10 13.500V17M6.5 17h7"/>',
+  weartak: '<circle cx="10" cy="10" r="4.5"/><path d="m7.5 6 .5-3.500h4l.5 3.500M7.5 14l.5 3.500h4l.5-3.5"/>',
+  // ---- layout components ----
+  stack: '<path d="M3 3h14v3.500H3zM3 8.250h14v3.500H3zM3 13.500h14V17H3z"/>',
+  row: '<path d="M3 3h3.500v14H3zM8.25 3h3.500v14h-3.500zM13.5 3H17v14h-3.500z"/>',
+  grid: '<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/>',
+  tabs: '<path d="M3 7.500h14V17H3zM3 7.500v-4h5.500v4M11 4.500h5"/>',
+  section: '<path d="M3 3h14v14H3zM6 6.500h5"/>',
+  collapsible: '<path d="M3 4h14v12H3zM3 9h14M11.5 5.800l1.5 1.5 1.5-1.5"/>',
+  scroll: `<path d="M3 3h10v14H3zM16.5 3v14"/><path ${solid} d="M15.5 5h2v5h-2z"/>`,
+  // ---- text ----
+  heading: '<path stroke-width="2.2" d="M5 4v12M15 4v12M5 10h10"/>',
+  label: '<path d="M3 6h14M3 10h14M3 14h8"/>',
+  // ---- inputs ----
+  button: '<rect x="2.5" y="6" width="15" height="8" rx="2"/><path stroke-width="2" d="M7 10h6"/>',
+  'icon-button': '<rect x="4" y="4" width="12" height="12" rx="2"/><path d="M10 7v6M7 10h6"/>',
+  'text-input': '<path d="M2.5 6h15v8h-15zM5.5 8.300v3.4"/>',
+  'number-input': '<path d="M2.5 6h15v8h-15zM5.5 8.800l1.2-.8v4M11.8 9l1.5-1.300L14.8 9M11.8 11l1.5 1.3 1.5-1.3"/>',
+  'text-area': '<path d="M2.5 4h15v12h-15zM5.5 7.500h9M5.5 10.500h6"/>',
+  dropdown: '<path d="M2.5 6h15v8h-15zM11.5 9.200l1.7 1.7 1.7-1.7"/>',
+  checkbox: '<path d="M4 4h12v12H4zM7 10l2.2 2.300L13.3 8"/>',
+  toggle: `<rect x="2.5" y="6" width="15" height="8" rx="4"/><circle ${solid} cx="13.5" cy="10" r="2.3"/>`,
+  'radio-group': `<circle cx="5.5" cy="6" r="2.5"/><circle ${solid} cx="5.5" cy="6" r="1"/><circle cx="5.5" cy="14" r="2.5"/><path d="M11 6h6M11 14h6"/>`,
+  slider: `<path d="M2.5 10h15"/><circle ${solid} cx="8" cy="10" r="3"/>`,
+  datetime: '<path d="M3 4.500h14V17H3zM3 8.500h14M7 2.500V6M13 2.500V6"/>',
+  'color-picker': '<path d="M10 3c3 3.6 5 6 5 8.500a5 5 0 0 1-10 0C5 9 7 6.6 10 3z"/>',
+  // ---- display ----
+  image: '<path d="M3 4h14v12H3zM3 14l4-4 3 3 2.5-2.500L17 14.5"/><circle cx="13" cy="7.5" r="1"/>',
+  divider: '<path d="M2.5 10h15"/><path opacity=".45" d="M5 5.500h10M5 14.500h10"/>',
+  progress: `<rect x="2.5" y="7.5" width="15" height="5" rx="1"/><path ${solid} d="M2.5 7.500h8.500v5H2.500z"/>`,
+  'status-badge': `<rect x="2.5" y="6" width="15" height="8" rx="4"/><circle ${solid} cx="6.5" cy="10" r="1.7"/><path d="M10 10h4.5"/>`,
+  'empty-state': '<path stroke-dasharray="2.5 2" d="M3 4h14v12H3z"/><path d="M7.5 10h5"/>',
+  alert: '<path d="M10 3.5 17.5 16.500h-15zM10 8.500v4M10 14.300v.1"/>',
+  stat: '<path d="M7.5 4 3.5 10H9M7.5 7.500V13M11.5 5.800a2.1 2.1 0 1 1 3.7 1.500L11.5 13H16M4 16.500h12"/>',
+  timer: '<circle cx="10" cy="11.5" r="6"/><path d="M10 8.500v3l2 1.500M8 2.5h4"/>',
+  loading: '<path d="M10 3.500A6.5 6.5 0 1 1 3.5 10"/>',
+  // ---- lists ----
+  list: `<path d="M7.5 5H17M7.5 10H17M7.5 15H17"/><path ${solid} d="M3 4h2v2H3zM3 9h2v2H3zM3 14h2v2H3z"/>`,
+  table: '<path d="M3 4h14v12H3zM3 8h14M3 12h14M8.5 4v12"/>',
+  // ---- TAK ----
+  'map-point-picker': '<circle cx="10" cy="10" r="5"/><path d="M10 2v5M10 13v5M2 10h5M13 10h5"/>',
+  'coordinate-field': `<path d="M3 7h14M3 13h14M7 3v14M13 3v14"/><circle ${solid} cx="13" cy="7" r="2.2"/>`,
+  'contact-picker': '<circle cx="10" cy="7" r="3"/><path d="M4 17c0-3.5 2.5-5 6-5s6 1.5 6 5"/>',
+  callsign: `<path ${solid} d="M2.5 7h6v6h-6z"/><path d="M11 8.500h6.500M11 11.500h4.5"/>`,
+  'map-item-ref': '<path d="M10 17.500S4.5 12.3 4.5 8.200a5.5 5.5 0 0 1 11 0c0 4.1-5.5 9.3-5.5 9.300z"/><circle cx="10" cy="8" r="1.8"/>',
+  'open-on-map': '<path d="m3 5 4.7-2 4.6 2L17 3v12l-4.7 2-4.6-2L3 17zM7.7 3v12M12.3 5v12"/>',
+  'cot-type-picker': '<path d="M2.5 6.500H9v5H2.500zM14 4.5 17.5 9 14 13.5 10.5 9zM3 16.500h14"/>',
+  'data-package-attach': '<path d="M13.5 6.5 8 12a1.8 1.8 0 0 0 2.6 2.600L16.2 9a3.6 3.6 0 0 0-5-5L5.4 9.700a5.3 5.3 0 0 0 7.5 7.500l3-3"/>',
+  'chat-send': '<path d="M3 4h14v9.500H9L5.5 17v-3.500H3z"/>',
+};

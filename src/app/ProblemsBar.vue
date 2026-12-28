@@ -6,6 +6,7 @@ import { useProject } from '../store/project';
 import { dictionary } from '../spell/dictionary';
 import SpellList from '../spell/SpellList.vue';
 import { leftTab } from './ui';
+import Icon from './Icon.vue';
 
 const store = useProject();
 const open = ref(false);
@@ -25,17 +26,17 @@ function go(ref?: string, path = '') {
 <template>
   <footer class="pb" :class="{ open }" data-tour="problems">
     <button class="sum" @click="open = !open">
-      <span v-if="!store.issues.length && !typos" class="ok">✓ No problems</span>
-      <span v-if="errors" class="err">● {{ errors }} error{{ errors === 1 ? '' : 's' }}</span>
-      <span v-if="warnings" class="warn">▲ {{ warnings }} warning{{ warnings === 1 ? '' : 's' }}</span>
-      <span v-if="typos" class="typo">✎ {{ typos }} spelling</span>
-      <span v-if="!dictionary" class="muted">(loading spell check…)</span>
-      <span class="chev">{{ open ? '▾' : '▴' }}</span>
+      <span v-if="!store.issues.length && !typos" class="ok"><Icon name="check" />No problems</span>
+      <span v-if="errors" class="err"><Icon name="error" />{{ errors }} error{{ errors === 1 ? '' : 's' }}</span>
+      <span v-if="warnings" class="warn"><Icon name="alert" />{{ warnings }} warning{{ warnings === 1 ? '' : 's' }}</span>
+      <span v-if="typos" class="typo"><Icon name="spelling" />{{ typos }} spelling</span>
+      <span v-if="!dictionary" class="muted">Loading spell check…</span>
+      <Icon class="chev" :name="open ? 'chev-down' : 'chev-up'" />
     </button>
     <div v-if="open && (store.issues.length || typos)" class="body">
       <ul>
         <li v-for="(i, k) in store.issues" :key="k" :class="i.severity" @click="go(i.ref, i.path)">
-          <b>{{ i.severity === 'error' ? '●' : '▲' }}</b> {{ i.message }}
+          <Icon :name="i.severity === 'error' ? 'error' : 'alert'" /><button>{{ i.message }}</button>
         </li>
       </ul>
       <template v-if="typos">
@@ -47,14 +48,15 @@ function go(ref?: string, path = '') {
 </template>
 
 <style scoped>
-.pb { border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; }
-.sum { display: flex; gap: 14px; align-items: center; width: 100%; padding: 5px 12px; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; text-align: left; }
+.pb { border-top: 1px solid var(--line); }
+.sum { display: flex; gap: 18px; justify-content: flex-start; width: 100%; padding: 7px 14px; border: 0; border-radius: 0; background: none; }
+.sum span { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
 .chev { margin-left: auto; color: var(--muted); }
-.ok { color: var(--ok); } .err, .error b { color: var(--err); } .warn, .warning b { color: var(--warn); } .typo { color: var(--accent); }
-.muted { color: var(--muted); }
-.body { max-height: 32vh; overflow: auto; padding: 0 12px 8px; }
+.ok { color: var(--ok); } .err, .error > svg { color: var(--err); } .warn, .warning > svg { color: var(--warn); } .typo { color: var(--fg); }
+.sum .muted { color: var(--muted); font-weight: 400; }
+.body { max-height: 32vh; overflow: auto; padding: 2px 14px 12px; }
 ul { list-style: none; margin: 0; padding: 0; }
-li { padding: 4px 0; cursor: pointer; } li:hover { background: var(--bg); }
-h5 { margin: 10px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-h5 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+li { display: flex; align-items: center; gap: 8px; cursor: pointer; border-radius: 3px; } li:hover { background: var(--wash); }
+li button { border: 0; background: none; padding: 5px 0; text-align: left; justify-content: flex-start; flex: 1; }
+h5 { margin: 12px 0 4px; }
 </style>

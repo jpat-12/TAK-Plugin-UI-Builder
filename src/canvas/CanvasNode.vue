@@ -15,6 +15,7 @@ import { resolveField, withOverrides, type PreviewCtx } from '../skins/preview';
 import SkinElement from '../skins/SkinElement.vue';
 import { previewTarget } from './view';
 import DropSlot from './DropSlot.vue';
+import Icon from '../app/Icon.vue';
 import { dragging, endDrag, startDrag } from './dnd';
 import { locate } from '../spec/tree';
 
@@ -124,7 +125,7 @@ function onDrop(e: DragEvent) {
   >
     <span v-if="selected" class="tag">{{ spec?.label ?? node.type }} <code>#{{ node.id }}</code></span>
     <span v-if="!ghost && (node.visibleWhen || hiddenHere)" class="flags">
-      <span v-if="node.visibleWhen" title="Only shown when this condition is true">👁 if {{ node.visibleWhen.key }}</span>
+      <span v-if="node.visibleWhen" title="Only shown when this condition is true"><Icon name="eye" :size="12" />if {{ node.visibleWhen.key }}</span>
       <span v-if="hiddenHere">hidden on {{ TARGET_NAMES[tgt] }}</span>
     </span>
 
@@ -147,7 +148,7 @@ function onDrop(e: DragEvent) {
         <div v-if="c.type === 'collapsible'" class="c-collapse-head" @click.stop="collapsedPreview = !collapsedPreview; onClick()">
           <span>{{ eff.props.title }}</span><span>{{ collapsedPreview ? '▸' : '▾' }}</span>
         </div>
-        <div v-if="c.type === 'list' && !mockup" class="list-badge">⟳ Repeats for each item in <b>{{ c.bind || '(no list connected)' }}</b> — design one row</div>
+        <div v-if="c.type === 'list' && !mockup" class="list-badge"><Icon name="repeat" :size="14" /><span>Repeats for each item in <b>{{ c.bind || '(no list connected)' }}</b>. Design one row.</span></div>
 
         <div v-show="!collapsedPreview" class="layout" :class="{ row: horizontal, pad: c.type !== 'stack' || !isRoot }" :style="layoutStyle">
           <template v-if="!ghost">
@@ -190,11 +191,11 @@ function onDrop(e: DragEvent) {
 .layout { display: flex; flex-direction: column; min-width: 0; }
 .layout.pad { padding: 8px; }
 .layout.row > :deep(.cn) { min-width: 0; }
-.tag { position: absolute; top: -18px; left: -2px; background: #33b5e5; color: #00151f; font: 600 10px/16px system-ui, sans-serif; padding: 0 6px; border-radius: 3px 3px 0 0; white-space: nowrap; z-index: 3; pointer-events: none; }
+.tag { position: absolute; top: -20px; left: -2px; background: #33b5e5; color: #00151f; font: 650 12px/18px var(--text); padding: 0 6px; border-radius: 3px 3px 0 0; white-space: nowrap; z-index: 3; pointer-events: none; }
 .tag code { font-weight: 400; color: #003244; }
 .flags { position: absolute; top: -9px; right: 2px; display: flex; gap: 4px; z-index: 3; pointer-events: none; }
-.flags span { background: #5a4300; color: #ffd75e; font: 10px/14px system-ui, sans-serif; padding: 0 5px; border-radius: 7px; }
-.list-badge { font: 11px/1.4 system-ui, sans-serif; color: #9fd8ee; background: rgba(51, 181, 229, .1); padding: 4px 8px; border-bottom: 1px dashed rgba(51, 181, 229, .4); }
+.flags span { display: inline-flex; align-items: center; gap: 3px; background: #5a4300; color: #ffd75e; font: 11px/15px var(--text); padding: 0 5px; border-radius: 3px; }
+.list-badge { display: flex; align-items: center; gap: 5px; font: 12px/1.4 var(--text); color: #9fd8ee; background: rgba(51, 181, 229, .1); padding: 4px 8px; border-bottom: 1px dashed rgba(51, 181, 229, .4); }
 .ghost-row { opacity: .45; }
 .ghost-row.real { opacity: 1; }
 .c-tab.add { flex: 0 0 40px; color: #33b5e5; }

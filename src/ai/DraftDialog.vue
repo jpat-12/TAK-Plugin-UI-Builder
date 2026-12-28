@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { componentSpec } from '../spec/catalog';
 import type { Node } from '../spec/types';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 import { draftOpen } from '../app/ui';
 import { isRemembered, loadKey, MODEL, saveKey } from './keys';
 import KeyField from './KeyField.vue';
@@ -77,19 +78,19 @@ const outline = computed(() => {
 </script>
 
 <template>
-  <div v-if="draftOpen" class="scrim" @click.self="close">
-    <div class="dlg" role="dialog" aria-label="Describe a screen">
+  <div v-if="draftOpen" class="ui-scrim" @click.self="close">
+    <div class="ui-dlg dlg" role="dialog" aria-label="Describe a screen">
       <header>
-        <h2>✨ Describe a screen</h2>
-        <button class="x" aria-label="Close" @click="close">✕</button>
+        <h2>Describe a screen</h2>
+        <button class="ui-x" aria-label="Close" @click="close"><Icon name="close" /></button>
       </header>
 
-      <template v-if="!result">
+      <div v-if="!result" class="body">
         <p class="muted">Say what the screen is for and what's on it, in plain words. Claude drafts it. You preview it, then insert and adjust.</p>
         <textarea v-model="description" rows="5" spellcheck="true" placeholder="e.g. A form to request supplies: item, quantity, where to deliver on the map, and a Send button…" :disabled="busy" />
         <div class="examples">
           <span class="muted">Try:</span>
-          <button v-for="(ex, i) in EXAMPLES" :key="i" class="chip" :disabled="busy" @click="description = ex">{{ ex.split(':')[0] }}</button>
+          <button v-for="(ex, i) in EXAMPLES" :key="i" class="chip" :disabled="busy" @click="description = ex">{{ ex.split(/:| with /)[0] }}</button>
         </div>
 
         <div class="row">
@@ -102,13 +103,13 @@ const outline = computed(() => {
         <p v-if="error" class="err">{{ error }}</p>
         <div class="actions">
           <button v-if="busy" @click="cancel">Cancel</button>
-          <button class="primary" :disabled="!canGo" @click="generate">{{ busy ? 'Drafting… (this can take a little while)' : '✨ Draft it' }}</button>
+          <button class="primary" :disabled="!canGo" @click="generate">{{ busy ? 'Drafting… (this can take a little while)' : 'Draft it' }}</button>
         </div>
-      </template>
+      </div>
 
-      <template v-else>
+      <div v-else class="body">
         <h3>{{ result.title }}</h3>
-        <p class="muted">{{ result.count }} component{{ result.count === 1 ? '' : 's' }}<template v-if="result.newFields.length"> · new data fields: {{ result.newFields.map((f) => f.key).join(', ') }}</template><template v-if="result.newActions.length"> · new actions: {{ result.newActions.map((a) => a.label).join(', ') }}</template></p>
+        <p class="muted">{{ result.count }} component{{ result.count === 1 ? '' : 's' }}<template v-if="result.newFields.length">. New data fields: {{ result.newFields.map((f) => f.key).join(', ') }}</template><template v-if="result.newActions.length">. New actions: {{ result.newActions.map((a) => a.label).join(', ') }}</template></p>
         <ul v-if="result.notes.length" class="notes"><li v-for="(n, i) in result.notes" :key="i">{{ n }}</li></ul>
         <ul class="outline">
           <li v-for="(r, i) in outline" :key="i" :style="{ paddingLeft: r.depth * 16 + 'px' }">
@@ -116,34 +117,30 @@ const outline = computed(() => {
           </li>
         </ul>
         <div class="actions">
-          <button @click="result = null">← Change description</button>
+          <button @click="result = null">Change description</button>
           <button @click="generate">Try again</button>
           <button class="primary" @click="insert">Insert {{ mode === 'new-screen' ? 'as a new screen' : 'here' }}</button>
         </div>
         <p class="muted small">You can undo the insert with Ctrl+Z.</p>
-      </template>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-.dlg { background: var(--panel); color: var(--fg); border-radius: 10px; width: min(640px, 100%); max-height: 90vh; overflow: auto; padding: 16px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
-header { display: flex; justify-content: space-between; align-items: center; }
-h2 { margin: 0; font-size: 18px; } h3 { margin: 4px 0; font-size: 15px; }
-.x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
-.muted { color: var(--muted); font-size: 13px; } .small { font-size: 11px; }
-textarea, .key input[type='password'] { width: 100%; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
-.examples { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
-.chip { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--accent); cursor: pointer; }
-.row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-bottom: 8px; }
-.err { color: var(--err); font-size: 13px; }
-.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-button { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-.notes { margin: 6px 0; padding-left: 18px; font-size: 13px; color: var(--warn); }
-.outline { list-style: none; padding: 8px; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); max-height: 40vh; overflow: auto; font-size: 13px; }
-.outline li { padding: 2px 0; }
-.outline code { font-size: 11px; color: var(--accent); }
+.dlg { max-width: 640px; }
+.muted { color: var(--muted); margin: 0 0 12px; } .small { margin: 10px 0 0; text-align: right; }
+textarea { padding: 10px; font-size: 15px; }
+.examples { display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: baseline; margin: 8px 0 16px; }
+.examples .muted { margin: 0; }
+.chip { border: 0; padding: 2px 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.row { display: flex; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.row label { display: inline-flex; align-items: center; gap: 8px; }
+.err { color: var(--err); }
+.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.actions button { padding: 8px 16px; }
+.notes { margin: 8px 0; padding-left: 18px; color: var(--warn); }
+.outline { list-style: none; padding: 12px 14px; margin: 10px 0; border-radius: 4px; background: var(--bg); max-height: 40vh; overflow: auto; }
+.outline li { padding: 3px 0; }
+.outline code { color: var(--accent); }
 </style>

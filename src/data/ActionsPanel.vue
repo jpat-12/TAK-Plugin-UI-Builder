@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { walk } from '../spec/tree';
 import { ACTION_KINDS, type Action, type ActionKind } from '../spec/types';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 import CommitField from '../inspector/CommitField.vue';
 
 const store = useProject();
@@ -39,7 +40,7 @@ function add() {
     <div v-for="a in store.project.actions" :key="a.id" class="act" :class="{ bad: (store.issuesByRef.get(a.id) ?? []).some((i) => i.severity === 'error') }">
       <div class="top">
         <input class="name" :value="a.label" placeholder="Action name" @input="store.updateAction(a.id, { label: ($event.target as HTMLInputElement).value })" />
-        <button class="x" title="Delete action" @click="store.removeAction(a.id)">✕</button>
+        <button class="x" title="Delete action" @click="store.removeAction(a.id)"><Icon name="close" :size="14" /></button>
       </div>
       <div class="row"><span class="l">Id</span><CommitField :value="a.id" mono :commit="(v) => store.renameAction(a.id, v)" /></div>
       <div class="row"><span class="l">Kind</span>
@@ -86,29 +87,29 @@ function add() {
       <div class="trig">
         <template v-if="triggers.get(a.id)?.length">
           Triggered by:
-          <button v-for="t in triggers.get(a.id)" :key="t.id + t.ev" class="chip" @click="store.select(t.id)">#{{ t.id }} · {{ t.ev }}</button>
+          <button v-for="t in triggers.get(a.id)" :key="t.id + t.ev" class="chip" @click="store.select(t.id)">{{ t.id }} ({{ t.ev }})</button>
         </template>
         <span v-else class="warn">Not triggered by anything yet</span>
       </div>
     </div>
-    <button class="add" @click="add">+ Add action</button>
+    <button class="add" @click="add"><Icon name="plus" />Add action</button>
   </div>
 </template>
 
 <style scoped>
-.panel { padding: 8px; font-size: 12px; }
-.intro { color: var(--muted); margin: 2px 2px 10px; }
-.act { border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; background: var(--bg); }
-.act.bad { border-left-color: var(--err); }
-.top { display: flex; gap: 4px; }
-.name { font-weight: 600; }
-.row { display: grid; grid-template-columns: 60px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.panel { padding: 12px 14px 24px; }
+.intro { color: var(--muted); margin: 2px 0 14px; }
+.act { padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.act.bad { padding-left: 10px; box-shadow: inset 4px 0 0 var(--err); }
+.top { display: flex; gap: 6px; }
+.top .name { font: 650 15px/1.3 var(--display); }
+.row { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; }
 .l { color: var(--muted); }
-select, input, textarea { font: inherit; width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--fg); }
-textarea { margin-top: 4px; resize: vertical; }
-.x { border: 0; background: none; color: var(--muted); cursor: pointer; }
-.trig { margin-top: 4px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.chip { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; background: var(--panel); color: var(--accent); cursor: pointer; }
+textarea { margin-top: 6px; }
+.x { padding: 5px; border: 0; background: none; color: var(--muted); }
+.x:hover { color: var(--err); }
+.trig { margin-top: 8px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.chip { border: 0; padding: 2px 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .warn { color: var(--warn); }
-.add { font: inherit; width: 100%; padding: 7px; border: 1px dashed var(--line); border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+.add { width: 100%; padding: 8px; }
 </style>

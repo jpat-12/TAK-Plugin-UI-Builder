@@ -12,6 +12,7 @@ import { TARGET_NAMES } from '../spec/validate';
 import type { Target } from '../spec/types';
 import { customSize, frameChoice, frameFor, frameKeyFor, previewTarget, sizeChoice, sizeKeyFor } from './view';
 import CanvasNode from './CanvasNode.vue';
+import Icon from '../app/Icon.vue';
 import '../skins/base.css';
 import '../skins/themes/atak.css';
 import '../skins/themes/cloudtak.css';
@@ -94,21 +95,21 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
   <div class="canvas-col">
     <div class="screens" data-tour="screens">
       <button v-for="sc in store.project.screens" :key="sc.id" class="stab" :class="{ on: sc.id === s.id }" @click="store.selectScreen(sc.id)">
-        <span class="surf">{{ sc.surface === 'dialog' ? '◱' : sc.surface === 'settings' ? '⚙' : '▤' }}</span>{{ sc.title || sc.id }}
-        <span v-if="store.project.entry.openScreen === sc.id" class="entry" title="Opened by the plugin's launch button">▶</span>
+        <Icon class="surf" :name="sc.surface" />{{ sc.title || sc.id }}
+        <span v-if="store.project.entry.openScreen === sc.id" class="entry" title="Opened by the plugin's launch button"><Icon name="launch" :size="12" /></span>
       </button>
       <span class="add">
-        + <button @click="store.addScreen('pane')">Screen</button><button @click="store.addScreen('dialog')">Dialog</button><button @click="store.addScreen('settings')">Settings</button>
+        <Icon name="plus" :size="14" /><button class="quiet" title="Add a screen" @click="store.addScreen('pane')">Screen</button><button class="quiet" title="Add a dialog" @click="store.addScreen('dialog')">Dialog</button><button class="quiet" title="Add a settings page" @click="store.addScreen('settings')">Settings</button>
       </span>
       <span class="view">
-        <span class="seg" role="group" aria-label="Preview platform" data-tour="preview">
+        <span class="ui-seg" role="group" aria-label="Preview platform" data-tour="preview">
           <button v-for="t in previewable" :key="t" :class="{ on: t === target }" @click="previewTarget = t">{{ TARGET_NAMES[t] }}</button>
         </span>
         <select v-if="Object.keys(frames).length > 1" class="frame" :value="frameKey" aria-label="Device frame" @change="setFrame(($event.target as HTMLSelectElement).value)">
           <option v-for="(f, k) in frames" :key="k" :value="k">{{ f.label }}</option>
         </select>
         <select v-if="frame.chrome !== 'watch'" class="frame" :value="sizeKey" aria-label="Screen size" @change="setSize(($event.target as HTMLSelectElement).value)">
-          <option v-for="(z, k) in sizes" :key="k" :value="k">{{ z.label }} · {{ z.w }}×{{ z.h }}</option>
+          <option v-for="(z, k) in sizes" :key="k" :value="k">{{ z.label }}, {{ z.w }}×{{ z.h }}</option>
           <option :value="CUSTOM">Custom size…</option>
         </select>
         <span v-if="sizeKey === CUSTOM" class="custom">
@@ -189,30 +190,27 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
         </div>
         </div>
       </div>
-      <p class="note">{{ frame.w }}×{{ frame.h }} px screen, {{ frame.pane }} px panel<template v-if="scale < 1"> (shown at {{ Math.round(scale * 100) }}%)</template>. {{ TARGET_NAMES[target] }} look is approximate. It's for layout sanity, not pixel accuracy. Click empty space to deselect.</p>
+      <p class="note"><b>{{ TARGET_NAMES[target] }}</b> preview<template v-if="scale < 1"> at {{ Math.round(scale * 100) }}%</template>, close to the real app but not exact. Click the map to deselect.</p>
     </div>
   </div>
 </template>
 
 <style scoped>
 .canvas-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.screens { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.stab { border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
-.stab.on { border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
-.surf { margin-right: 5px; color: var(--muted); }
-.entry { margin-left: 5px; color: var(--ok); font-size: 10px; }
-.add { margin-left: 6px; color: var(--muted); font-size: 12px; }
-.add button { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 2px 4px; }
-.view { margin-left: auto; display: flex; gap: 6px; align-items: center; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { font: inherit; font-size: 12px; padding: 4px 9px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button.on { background: var(--accent); color: #fff; }
-.frame { font: inherit; font-size: 12px; padding: 3px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
-.custom { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }
-.custom input { width: 62px; font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.screens { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.stab { border-color: transparent; background: none; padding: 5px 10px; }
+.stab .surf { color: var(--muted); }
+.stab.on { background: var(--wash); color: var(--accent); font-weight: 650; }
+.stab.on .surf, .entry { color: var(--accent); }
+.add { display: inline-flex; align-items: center; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line); color: var(--muted); }
+.add button { padding: 5px 7px; }
+.view { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.frame { width: 148px; }
+.custom { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.custom input { width: 70px; }
 .noskin { margin: 40px auto; max-width: 460px; text-align: center; color: var(--muted); }
-.stage { flex: 1; overflow: auto; padding: 28px; background: var(--stage); }
+/* the map: real contour lines, held still while the device scrolls over them */
+.stage { flex: 1; overflow: auto; padding: 32px 28px; background: var(--stage) var(--contours) center; }
 .fit { margin: 0 auto; }
 .case { position: relative; transform-origin: 0 0; }
 .device { position: absolute; overflow: hidden; background: #111; }
@@ -290,5 +288,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 .scroll { flex: 1; overflow: auto; padding: 22px 10px 10px; display: flex; flex-direction: column; }
 .dialog-wrap { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
 .dialog { max-height: 86%; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
-.note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+.note { width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 5px 12px; background: var(--panel); color: var(--muted); border-radius: 3px; text-align: center; }
+.note b { color: var(--fg); }
+@media (max-width: 900px) { .stage { padding: 18px 12px; } .view { margin-left: 0; } }
 </style>

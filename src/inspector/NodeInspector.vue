@@ -11,6 +11,7 @@ import { useProject } from '../store/project';
 import CommitField from './CommitField.vue';
 import PropField from './PropField.vue';
 import SpellList from '../spell/SpellList.vue';
+import Icon from '../app/Icon.vue';
 
 const props = defineProps<{ at: Located }>();
 const store = useProject();
@@ -77,7 +78,7 @@ function setVis(patch: Partial<VisibleWhen> | null) {
 <template>
   <div v-if="spec" class="ni">
     <header>
-      <h3>{{ spec.label }}</h3>
+      <h3><Icon :name="n.type" :size="22" />{{ spec.label }}</h3>
       <p class="desc">{{ spec.description }}</p>
       <p class="support">
         <span v-for="t in store.project.meta.targets" :key="t" :class="spec.support[t]" :title="`${TARGET_NAMES[t]}: ${spec.support[t]}`">{{ TARGET_NAMES[t] }} {{ spec.support[t] === 'native' ? '✓' : spec.support[t] === 'approx' ? '≈' : spec.support[t] === 'none' ? '✗' : '?' }}</span>
@@ -100,12 +101,12 @@ function setVis(patch: Partial<VisibleWhen> | null) {
 
     <h4 v-if="Object.keys(spec.props).length" data-tour="settings">Settings</h4>
     <PropField v-for="(ps, name) in spec.props" :key="name" :spec="ps" :value="n.props[name]" @update="(v) => store.setProp(n.id, name as string, v)" />
-    <button v-if="n.kind === 'container' && n.type === 'tabs'" class="link" @click="store.addTab(n.id)">+ Add tab</button>
+    <button v-if="n.kind === 'container' && n.type === 'tabs'" class="link" @click="store.addTab(n.id)">Add tab</button>
 
     <template v-if="spec.bindTypes">
       <h4>Connected data <small>takes: {{ spec.bindTypes.map((t) => ACCEPT_WORDS[t]).join(', ') }}</small></h4>
       <select :value="n.bind ?? ''" data-tour="bind" @change="onBind(($event.target as HTMLSelectElement).value)">
-        <option value="">— not connected —</option>
+        <option value="">Not connected</option>
         <option v-for="c in bindChoices" :key="c.value" :value="c.value">{{ c.label }}</option>
         <option v-if="n.bind && !bindChoices.some((c) => c.value === n.bind)" :value="n.bind">{{ n.bind }} (missing!)</option>
         <option value="__new">+ New data field…</option>
@@ -118,7 +119,7 @@ function setVis(patch: Partial<VisibleWhen> | null) {
         <div class="row">
           <span class="l">{{ ev }}</span>
           <select :value="n.on?.[ev] ?? ''" :data-tour="'event-' + ev" @change="onEvent(ev, ($event.target as HTMLSelectElement).value)">
-            <option value="">— nothing —</option>
+            <option value="">Do nothing</option>
             <option v-for="a in store.project.actions" :key="a.id" :value="a.id">{{ a.label || a.id }}</option>
             <option value="__new">+ New action…</option>
           </select>
@@ -141,7 +142,7 @@ function setVis(patch: Partial<VisibleWhen> | null) {
     <template v-if="!isRoot">
       <h4>Show only when…</h4>
       <div v-if="!n.visibleWhen" class="row">
-        <button class="link" :disabled="!visFields.length" @click="setVis({})">{{ visFields.length ? '+ Add condition' : 'Add a data field first' }}</button>
+        <button class="link" :disabled="!visFields.length" @click="setVis({})">{{ visFields.length ? 'Add condition' : 'Add a data field first' }}</button>
       </div>
       <div v-else class="vis">
         <select :value="n.visibleWhen.key" @change="setVis({ key: ($event.target as HTMLSelectElement).value })">
@@ -171,10 +172,10 @@ function setVis(patch: Partial<VisibleWhen> | null) {
 
       <h4>Move</h4>
       <div class="move">
-        <button :disabled="at.index === 0" title="Move up (Alt+↑)" @click="store.nudge(n.id, -1)">↑ Up</button>
-        <button :disabled="at.index >= at.parent!.children.length - 1" title="Move down (Alt+↓)" @click="store.nudge(n.id, 1)">↓ Down</button>
-        <button :disabled="!store.canIndent(n.id)" title="Put inside the layout block above (Alt+→)" @click="store.indent(n.id)">→ Into block above</button>
-        <button :disabled="!store.canOutdent(n.id)" title="Move out of this layout block (Alt+←)" @click="store.outdent(n.id)">← Out of block</button>
+        <button :disabled="at.index === 0" title="Move up (Alt+↑)" @click="store.nudge(n.id, -1)"><Icon name="up" />Up</button>
+        <button :disabled="at.index >= at.parent!.children.length - 1" title="Move down (Alt+↓)" @click="store.nudge(n.id, 1)"><Icon name="down" />Down</button>
+        <button :disabled="!store.canIndent(n.id)" title="Put inside the layout block above (Alt+→)" @click="store.indent(n.id)"><Icon name="indent" />Into block</button>
+        <button :disabled="!store.canOutdent(n.id)" title="Move out of this layout block (Alt+←)" @click="store.outdent(n.id)"><Icon name="outdent" />Out of block</button>
       </div>
 
       <div class="buttons">
@@ -187,35 +188,31 @@ function setVis(patch: Partial<VisibleWhen> | null) {
 </template>
 
 <style scoped>
-.ni { padding: 10px 12px; font-size: 13px; }
-h3 { margin: 0; font-size: 15px; } h4 { margin: 14px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-h4 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.desc { margin: 2px 0 6px; color: var(--muted); font-size: 12px; }
-.support { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; }
-.support span { font-size: 11px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--line); }
+.ni { padding: 16px 16px 28px; }
+h3 { display: flex; align-items: center; gap: 9px; font-size: 19px; } h3 svg { color: var(--accent); }
+h4 { margin: 20px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.desc { margin: 6px 0 8px; color: var(--muted); }
+.support { display: flex; gap: 2px 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .support .native { color: var(--ok); } .support .approx { color: var(--warn); } .support .none { color: var(--err); } .support .unverified { color: var(--muted); }
-.issues { list-style: none; padding: 0; margin: 8px 0; }
-.issues li { font-size: 12px; padding: 4px 6px; border-radius: 4px; margin-bottom: 3px; }
-.issues .error { background: color-mix(in srgb, var(--err) 14%, transparent); }
-.issues .warning { background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.typos { font-size: 12px; margin: 6px 0; padding: 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.issues { list-style: none; padding: 0; margin: 10px 0; }
+.issues li { padding: 6px 10px; border-left: 4px solid; margin-bottom: 4px; background: var(--bg); }
+.issues .error { border-color: var(--err); }
+.issues .warning { border-color: var(--warn); }
+.typos { margin: 10px 0; padding: 6px 10px; background: var(--bg); }
 .typos small { color: var(--muted); }
-.row { display: grid; grid-template-columns: 110px 1fr; gap: 6px; align-items: center; margin: 5px 0; }
-.l { color: var(--muted); font-size: 12px; }
-select, input:not([type='checkbox']), textarea { font: inherit; font-size: 12px; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); }
-.event { margin-bottom: 6px; }
-.action-box { border-left: 3px solid var(--ok); padding: 2px 0 4px 8px; margin: 4px 0 8px; }
-.intent { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-.intent small { font-size: 11px; }
-.vis { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.targets { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
-.buttons { display: flex; gap: 6px; margin-top: 16px; }
-.move { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.move button { font: inherit; font-size: 12px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.move button:disabled { opacity: .4; cursor: default; }
-.buttons button, .link { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.link { border: 0; background: none; color: var(--accent); padding: 4px 0; }
-.danger { color: var(--err) !important; }
-kbd { font-size: 10px; color: var(--muted); margin-left: 4px; }
-.muted { color: var(--muted); font-size: 12px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 7px 0; }
+.row.top { align-items: start; }
+.l { color: var(--muted); }
+.event { margin-bottom: 8px; }
+.action-box { padding: 6px 12px 12px; margin: 6px 0 10px; background: var(--bg); border-radius: 4px; }
+.intent { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-weight: 650; }
+.intent small { font-weight: 400; color: var(--muted); }
+.vis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.targets { display: flex; flex-direction: column; gap: 6px; }
+.targets label { display: flex; align-items: center; gap: 8px; }
+.move { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.move button { white-space: nowrap; padding: 6px 8px; justify-content: flex-start; }
+.buttons { display: flex; gap: 8px; margin-top: 18px; }
+kbd { font: inherit; font-size: 12px; color: var(--muted); }
+.muted { color: var(--muted); }
 </style>

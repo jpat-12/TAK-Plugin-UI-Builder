@@ -1,0 +1,95 @@
+/* The builder's own look (everything outside the plugin previews). The idea is a topographic
+   map sheet: the panels are the plain margin, the work area is the map, printed in the
+   colors USGS quads use (woodland green, contour brown, revision purple).
+
+   Every element rule sits in :where() so it has no weight: a component's scoped style always
+   wins. `:not(.skin *)` keeps all of it out of the previews, which must look like the TAK app
+   they imitate and are also what gets exported as pictures. */
+@import '@fontsource-variable/national-park/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+
+:root {
+  color-scheme: light;
+  --panel: #fcfdfa; --bg: #f0f3ea; --stage: #d3dfc5; --fg: #1c2a20; --muted: #5a675b;
+  --line: #d6ddcd; --edge: #869382;
+  --accent: #1f5c43; --accent-fg: #ffffff; --wash: #e2ecd8;
+  --ok: #2a6b3c; --err: #b3261e; --warn: #865000; --container: #6b4a8e;
+  /* the tour's grease pencil: the only yellow in the app, so it always means "look here" */
+  --mark: #f2b705; --mark-fg: #2a2000;
+  --shade: rgba(22, 34, 26, .55);
+  --contours: url('./art/contours.svg');
+  --display: 'National Park Variable', 'Trebuchet MS', sans-serif;
+  --text: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --panel: #18211b; --bg: #101712; --stage: #243229; --fg: #e7ede2; --muted: #a2afa1;
+    --line: #314037; --edge: #6b7b6f;
+    --accent: #94d3a4; --accent-fg: #0e2316; --wash: #24382b;
+    --ok: #8fd39b; --err: #ff968c; --warn: #f0b75c; --container: #c6a8e8;
+    --shade: rgba(4, 8, 5, .66);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--panel); color: var(--fg); font: 13.5px/1.45 var(--text); }
+
+:where(h1, h2, h3, h4, h5):where(:not(.skin *)) { margin: 0; font-family: var(--display); font-weight: 650; line-height: 1.2; }
+:where(h1:not(.skin *)) { font-size: 34px; line-height: 1.04; }
+:where(h2:not(.skin *)) { font-size: 22px; }
+:where(h3:not(.skin *)) { font-size: 16px; }
+:where(h4, h5):where(:not(.skin *)) { font-size: 14px; }
+:where(h3 small, h4 small, h5 small):where(:not(.skin *)) { font: 400 12px/1.3 var(--text); color: var(--muted); margin-left: 4px; }
+
+:where(button:not(.skin *)) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; line-height: 1.25; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 4px;
+  background: var(--panel); color: var(--fg); cursor: pointer;
+}
+:where(button:not(.skin *)):where(:hover:not(:disabled)) { background: var(--wash); }
+:where(button:not(.skin *)):where(:disabled) { opacity: .42; cursor: default; }
+button.primary:where(:not(.skin *)) { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 650; }
+button.primary:where(:not(.skin *)):hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--fg)); }
+button.quiet:where(:not(.skin *)) { border-color: transparent; background: none; }
+button.quiet:where(:not(.skin *)):hover:not(:disabled) { background: var(--wash); }
+button.danger:where(:not(.skin *)) { color: var(--err); }
+button.link:where(:not(.skin *)) { border: 0; background: none; padding: 3px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+button.link:where(:not(.skin *)):hover:not(:disabled) { text-decoration-thickness: 2px; }
+
+:where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'])):where(:not(.skin *)) {
+  font: inherit; font-weight: 400; width: 100%; min-width: 0; padding: 5px 7px; border: 1px solid var(--edge); border-radius: 3px;
+  background: var(--panel); color: var(--fg);
+}
+:where(textarea:not(.skin *)) { resize: vertical; display: block; }
+:where(input::placeholder, textarea::placeholder) { color: var(--muted); opacity: 1; }
+:where(input[type='checkbox'], input[type='radio']) { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; flex: none; }
+:where(input[type='color']) { width: 34px; height: 28px; padding: 2px; border: 1px solid var(--edge); border-radius: 3px; background: var(--panel); cursor: pointer; }
+:where(summary) { cursor: pointer; }
+:where(code, pre):where(:not(.skin *)) { font-family: var(--mono); font-size: .92em; }
+:where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* one-of-several switch (preview platform, code platform, text alignment) */
+.ui-seg { display: inline-flex; gap: 2px; }
+.ui-seg button { border-color: transparent; background: none; padding: 5px 10px; color: var(--muted); }
+.ui-seg button:hover { background: var(--wash); color: var(--fg); }
+.ui-seg button.on { background: var(--accent); color: var(--accent-fg); font-weight: 650; }
+
+/* dialogs */
+.ui-scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--shade); }
+.ui-dlg { display: flex; flex-direction: column; width: 100%; max-height: 92vh; background: var(--panel); color: var(--fg); border-radius: 6px; box-shadow: 0 24px 70px rgba(10, 20, 13, .45); }
+.ui-dlg > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 24px 12px; }
+.ui-dlg > .body { padding: 0 24px 20px; overflow: auto; min-height: 0; }
+.ui-x { padding: 6px; border-color: transparent; background: none; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 600px) {
+  .ui-scrim { padding: 0; }
+  .ui-dlg { max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .ui-dlg > header { padding: 14px 16px 10px; }
+  .ui-dlg > .body { padding: 0 16px 16px; }
+}

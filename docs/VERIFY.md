@@ -26,7 +26,7 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 18. **Copy prompt:** paste into a text editor. It holds the instructions, HANDOFF.md and the JSON spec.
 19. **Code tab:** open Event CAD → **Code**. Switch ATAK / CloudTAK and open a file. Rename a button in the designer; its text changes in the generated strings/panel.
 20. **Scaffold in the zip:** export with "Include generated code" ticked. The zip has `scaffold/atak/…` and `scaffold/cloudtak/…`, each with a SCAFFOLD.md.
-21. **Describe a screen:** **✨ Describe…** → pick an example → enter your API key → **Draft it**. The preview lists components, new fields and actions, plus notes. **Insert as a new screen**: Problems shows no errors, and Ctrl+Z removes it in one step.
+21. **Describe a screen:** **Describe…** → pick an example → enter your API key → **Draft it**. The preview lists components, new fields and actions, plus notes. **Insert as a new screen**: Problems shows no errors, and Ctrl+Z removes it in one step.
 22. **Bad key:** enter `sk-ant-nope` and draft. You get "That API key was rejected" (and no crash). **Forget key** clears it.
 23. **Launch icon:** deselect everything → **Launch icon & colors** → **Upload picture…** (or drop a PNG/JPG/SVG on the tile). The icon shows at toolbar sizes and in the preview's toolbar (on the map for ATAK/CloudTAK, in the ribbon for WinTAK/TAKX/WebTAK). Export: the zip has `assets/icon.png` and HANDOFF.md has a "Look and feel" section.
 24. **Custom colors:** click a preset (or "From icon"). Headings, the selected tab, underlines and primary buttons recolor on every platform preview and in the mockups. Type `#333333` as Highlight: the panel and Problems both warn it's hard to see. ↺ resets one color; **Use platform colors** resets all; Ctrl+Z undoes each step.
@@ -34,7 +34,7 @@ Run before calling a phase done (and after any canvas/store change). `npm run de
 26. **WearTAK:** open Team Check-In and pick **WearTAK**. The screen shows in a round watch face, buttons are full-width pills
     stacked one per line, and a gray back pill sits at the bottom. **Code → WearTAK** lists SCAFFOLD.md, PluginState.kt, Actions.kt
     and HostedUi.kt. Add 20 headings to the screen: Problems warns that the watch page shows at most 16 cards.
-27. **Build plugin:** open Resource Request → **🔨 Build plugin…** → pick a platform, enter your API key → **Build for …**. The button counts
+27. **Build plugin:** open Resource Request → **Build plugin…** → pick a platform, enter your API key → **Build for …**. The button counts
     characters while Claude writes. The result lists each action's state, anything to read first and Claude's questions; answer one and
     **Build again**. **Download source** gives a zip with BUILD-REPORT.md, HANDOFF.md, PROMPT.md and the scaffold with the written file in it.
     Then put it into the platform's starter project and compile it: that is the only real test of the code.

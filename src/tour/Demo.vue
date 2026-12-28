@@ -160,7 +160,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
     </div>
     <svg v-if="v.show" class="cursor" :class="{ press: v.press }" :style="{ left: v.x + 'px', top: v.y + 'px' }"
       width="26" height="30" viewBox="0 0 26 30">
-      <path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#fff" stroke="#1f1300" stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#fff" stroke="#2a2000" stroke-width="1.6" stroke-linejoin="round" />
     </svg>
   </div>
 </template>
@@ -169,17 +169,17 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
 .demo { position: fixed; inset: 0; z-index: 62; pointer-events: none; }
 .cursor { position: fixed; margin: -2px 0 0 -3px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); transition: transform .08s; transform-origin: 3px 2px; }
 .cursor.press { transform: scale(.82); }
-.chip { position: fixed; padding: 4px 10px; font: 600 12px/1.2 system-ui, sans-serif; color: #1f1300; background: #fcd34d;
-  border: 1px solid #f59e0b; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.3); opacity: .95; white-space: nowrap; }
-.ripple { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 3px solid #f59e0b; animation: ripple .55s ease-out forwards; }
+.chip { position: fixed; padding: 4px 10px; font: 600 12px/1.2 var(--text); color: var(--mark-fg); background: var(--mark);
+  border: 1px solid var(--mark); border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.3); opacity: .95; white-space: nowrap; }
+.ripple { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 3px solid var(--mark); animation: ripple .55s ease-out forwards; }
 @keyframes ripple { to { transform: scale(3.6); opacity: 0; } }
-.bubble { position: fixed; transform: translateY(-100%); padding: 5px 10px; font: 13px/1.3 system-ui, sans-serif; color: #1f1300; background: #fde68a;
-  border: 1px solid #f59e0b; border-radius: 8px 8px 8px 2px; box-shadow: 0 6px 16px rgba(0,0,0,.25); white-space: nowrap; max-width: 420px; overflow: hidden; }
-.caret { display: inline-block; width: 2px; height: 1em; background: #1f1300; margin-left: 1px; vertical-align: -2px; animation: blink .8s steps(2) infinite; }
+.bubble { position: fixed; transform: translateY(-100%); padding: 5px 10px; font: 13px/1.3 var(--text); color: var(--mark-fg); background: var(--mark);
+  border: 1px solid var(--mark); border-radius: 8px 8px 8px 2px; box-shadow: 0 6px 16px rgba(0,0,0,.25); white-space: nowrap; max-width: 420px; overflow: hidden; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--mark-fg); margin-left: 1px; vertical-align: -2px; animation: blink .8s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .keys { position: fixed; transform: translate(-100%, -100%); display: flex; align-items: center; gap: 4px; }
-kbd { font: 600 13px/1 system-ui, sans-serif; padding: 7px 10px; min-width: 30px; text-align: center; border-radius: 6px; color: #1f1300;
-  background: #fff7e0; border: 1px solid #d6a440; box-shadow: 0 3px 0 #b7862a; transition: all .1s; }
-kbd.on { background: #fcd34d; transform: translateY(2px); box-shadow: 0 1px 0 #b7862a; }
-.plus { color: #f59e0b; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+kbd { font: 600 13px/1 var(--text); padding: 7px 10px; min-width: 30px; text-align: center; border-radius: 6px; color: var(--mark-fg);
+  background: #fff; border: 1px solid var(--mark-fg); box-shadow: 0 3px 0 var(--mark-fg); transition: all .1s; }
+kbd.on { background: var(--mark); transform: translateY(2px); box-shadow: 0 1px 0 var(--mark-fg); }
+.plus { color: var(--mark); font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 </style>

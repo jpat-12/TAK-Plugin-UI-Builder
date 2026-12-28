@@ -21,6 +21,9 @@ Facts the code can't show. The workspace-level `../CLAUDE.md` playbook applies t
 - **Any emitter change:** run its compile test. A planted error must fail it, or the test isn't checking.
 - Lives in OneDrive (D8). `node_modules/` is gitignored but still synced. If installs fail
   with EPERM/EBUSY, pause OneDrive sync and retry.
+- **The builder's look** lives in `src/app/chrome.css` (colors, type, buttons, fields, dialogs). Use its variables, and
+  `Icon.vue` instead of emoji or symbol characters. A new component type needs a drawing in `src/app/icons.ts`. Nothing
+  there may reach inside `.skin`: the previews are photographed for the handoff.
 - Pin exact dependency versions (no ^ or ~).
 - **Version:** `package.json` and `package-lock.json` (`npm version --no-git-tag-version <x.y.z>` sets both), plus the top
   entry of `CHANGELOG.md`. The `0.0.1` in templates and fixtures is the version of the plugin being designed, not ours.

@@ -45,9 +45,7 @@ function onList(raw: string) {
 </template>
 
 <style scoped>
-.pf { display: grid; grid-template-columns: 110px 1fr; gap: 6px; align-items: center; margin: 5px 0; font-size: 12px; }
-.pf.boolean { grid-template-columns: 110px auto; justify-content: start; }
+.pf { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 7px 0; }
+.pf.boolean { grid-template-columns: 1fr auto; padding: 3px 0; }
 .l { color: var(--muted); } .l b { color: var(--err); margin-left: 2px; }
-input:not([type='checkbox']), select, textarea { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); }
-textarea { resize: vertical; }
 </style>
