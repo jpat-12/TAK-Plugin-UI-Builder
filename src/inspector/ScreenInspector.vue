@@ -36,7 +36,7 @@ const commitVersion = (v: string) => /^\d+\.\d+\.\d+$/.test(v) && (store.updateM
 
     <h3>Plugin</h3>
     <div class="row" data-tour="plugin-name"><span class="l">Name</span><input :value="meta.name" spellcheck="true" @input="store.updateMeta({ name: ($event.target as HTMLInputElement).value })" /></div>
-    <div class="row"><span class="l">Package id</span><CommitField :value="meta.packageId" mono hint="Lowercase, dot-separated, like org.ilwg.myplugin" :commit="commitPackage" /></div>
+    <div class="row"><span class="l">Package id</span><CommitField :value="meta.packageId" mono hint="Lowercase, dot-separated, like org.example.myplugin" :commit="commitPackage" /></div>
     <div class="row"><span class="l">Version</span><CommitField :value="meta.version" mono hint="Like 1.0.0" :commit="commitVersion" /></div>
     <div class="row top"><span class="l">Description</span><textarea rows="3" :value="meta.description" placeholder="What does this plugin do, and for whom?" @input="store.updateMeta({ description: ($event.target as HTMLTextAreaElement).value })" /></div>
     <div class="row top" data-tour="platforms"><span class="l">Platforms</span>

@@ -138,14 +138,14 @@ function goToProblems() {
 
           <h3>Notes for the agent <small>optional, saved with the project</small></h3>
           <textarea rows="4" spellcheck="true" :value="p.handoff?.notes ?? ''"
-            placeholder="e.g. Target ATAK 5.6. CoT goes to the ILWG TAK Server. Ask Jon before adding any network calls."
+            placeholder="e.g. Target ATAK 5.6. Send CoT to our test TAK Server. Ask before adding any network calls."
             @input="store.setHandoffNotes(($event.target as HTMLTextAreaElement).value)" />
 
           <h3>Start from <small>repo, folder or URL per platform, optional</small></h3>
           <label v-for="t in p.meta.targets" :key="t" class="starter">
             <span>{{ TARGET_NAMES[t] }}</span>
             <input :value="p.handoff?.starters?.[t] ?? ''" spellcheck="false"
-              :placeholder="t === 'atak' ? 'e.g. TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' : t === 'cloudtak' ? 'e.g. CloudTAK-Plugin-Development/template' : 'official SDK template'"
+              :placeholder="t === 'atak' ? 'e.g. example-org/atak-template' : t === 'cloudtak' ? 'e.g. example-org/cloudtak-template' : 'official SDK template'"
               @input="store.setStarter(t, ($event.target as HTMLInputElement).value)" />
           </label>
 

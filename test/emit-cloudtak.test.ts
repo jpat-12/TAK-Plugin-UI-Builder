@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emitCloudtak } from '../src/emit/cloudtak';
 import { loadProject } from '../src/spec/load';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'cloudtak');
@@ -16,7 +16,7 @@ const ROOT = join('.emit-tmp', 'cloudtak');
 describe('CloudTAK scaffold', () => {
   it('every template type-checks with vue-tsc --strict (plain and with icon, colors and banner)', () => {
     rmSync(ROOT, { recursive: true, force: true });
-    for (const [id, raw] of TEMPLATES.flatMap((t) => [[t.id, t.raw], [`${t.id}-branded`, brandRaw(t.raw)], [`${t.id}-repeat`, repeatRaw(t.raw)]] as const)) {
+    for (const [id, raw] of SAMPLES.flatMap((t) => [[t.id, t.raw], [`${t.id}-branded`, brandRaw(t.raw)], [`${t.id}-repeat`, repeatRaw(t.raw)]] as const)) {
       const r = loadProject(raw);
       if (!r.ok) throw new Error('bad template');
       for (const [path, body] of Object.entries(emitCloudtak(r.project))) {
@@ -43,7 +43,7 @@ describe('CloudTAK scaffold', () => {
   }, 120_000);
 
   it('panels use v-model for bound inputs, v-if for show-when rules, v-for for lists', () => {
-    const r = loadProject(TEMPLATES.find((t) => t.id === 'team-checkin')!.raw);
+    const r = loadProject(SAMPLES.find((t) => t.id === 'team-checkin')!.raw);
     if (!r.ok) throw new Error('bad template');
     const vue = emitCloudtak(r.project)['plugin/components/CheckinPanel.vue']!;
     expect(vue).toContain('v-model="state.isLead"');

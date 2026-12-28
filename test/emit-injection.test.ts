@@ -13,7 +13,7 @@ import { emitScaffold } from '../src/emit';
 import { assertEmittable } from '../src/emit/common';
 import { loadProject } from '../src/spec/load';
 import { TARGETS, type Project } from '../src/spec/types';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { brandRaw } from './branded';
 
 const MARK = 'PWNED';
@@ -230,7 +230,7 @@ function problemsIn(path: string, body: string): string[] {
 
 describe('generated code never executes project-file text', () => {
   // the branded variant adds an icon, colors and a banner, whose title and subtitle are free text too
-  for (const t of TEMPLATES.flatMap((x) => [x, { ...x, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }])) {
+  for (const t of SAMPLES.flatMap((x) => [x, { ...x, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }])) {
     it(`${t.name}: payload in every text field stays inside literals and comments`, () => {
       const problems: string[] = [];
       for (const plant of [undefined, ...LEADING.map((l) => () => l)]) {
@@ -268,7 +268,7 @@ describe('generated code never executes project-file text', () => {
 
 describe('emitters refuse identifiers that could become code', () => {
   const base = () => {
-    const r = loadProject(TEMPLATES[0]!.raw);
+    const r = loadProject(SAMPLES[0]!.raw);
     if (!r.ok) throw new Error('bad template');
     return JSON.parse(JSON.stringify(r.project)) as Project;
   };

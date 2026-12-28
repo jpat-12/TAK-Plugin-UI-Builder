@@ -2,9 +2,11 @@
 
 ## 2.0.0
 
-The new look from 1.0.2 is now version 2.0.0. The builder itself works the same as 1.0.2.
+The new look from 1.0.2 is now version 2.0.0.
 
 - Projects saved with any 1.x version open as before. The project file format hasn't changed.
+- Removed the Civil Air Patrol and Indiana University starting points. Projects already made from them still open and
+  export as before.
 - The README now shows pictures of the builder.
 
 ## 1.0.2

@@ -11,10 +11,10 @@ import { DraftError, MODEL, requestBuild } from '../src/ai/client';
 import { EMITTERS } from '../src/emit';
 import { loadProject } from '../src/spec/load';
 import { TARGETS, type Project, type Target } from '../src/spec/types';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 
 const project = (id = 'resource-request'): Project => {
-  const r = loadProject(TEMPLATES.find((t) => t.id === id)!.raw);
+  const r = loadProject(SAMPLES.find((t) => t.id === id)!.raw);
   if (!r.ok) throw new Error('bad template');
   return { ...r.project, meta: { ...r.project.meta, targets: [...TARGETS] } };
 };
@@ -77,7 +77,7 @@ try { execFileSync('javac', ['-version'], { stdio: 'pipe' }); javac = true; } ca
 
 describe('the file Claude writes', () => {
   it('has a place in every platform and every template', () => {
-    for (const { id } of TEMPLATES) for (const t of TARGETS) {
+    for (const { id } of SAMPLES) for (const t of TARGETS) {
       const files = EMITTERS[t]!(project(id));
       const slot = slotFor(t, files);
       expect(slot.path, `${id} ${t}`).toMatch(/[aA]ctions\.(js|ts|java|kt)$|PluginViewModel\.cs$/);
@@ -86,7 +86,7 @@ describe('the file Claude writes', () => {
   });
   it('replaces the stubs without breaking the names the scaffold uses', () => {
     // the untouched stubs already satisfy the checks where the file is replaced in place
-    for (const { id } of TEMPLATES) for (const t of ['webtak', 'cloudtak', 'wintak', 'takx'] as Target[]) {
+    for (const { id } of SAMPLES) for (const t of ['webtak', 'cloudtak', 'wintak', 'takx'] as Target[]) {
       const p = project(id);
       const files = EMITTERS[t]!(p);
       expect(checkBuild(p, t, reply(p, files[slotFor(t, files).path]!)).errors, `${id} ${t}`).toEqual([]);

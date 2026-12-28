@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { emitWintak } from '../src/emit/wintak';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'wintak');
@@ -23,9 +23,9 @@ const load = (raw: unknown): Project => {
   return r.project;
 };
 /** every template, plain and with icon, colors and banner (PluginTheme.xaml, PluginBanner.xaml) */
-const plain = TEMPLATES.map((t) => load(t.raw));
-const branded = TEMPLATES.map((t) => load(brandRaw(t.raw)));
-const repeat = TEMPLATES.map((t) => load(repeatRaw(t.raw)));
+const plain = SAMPLES.map((t) => load(t.raw));
+const branded = SAMPLES.map((t) => load(brandRaw(t.raw)));
+const repeat = SAMPLES.map((t) => load(repeatRaw(t.raw)));
 const projects = [...plain, ...branded, ...repeat];
 
 describe('WinTAK scaffold', () => {

@@ -1,19 +1,17 @@
 {
   "spec": "takui/v1",
   "meta": {
-    "name": "CAP Field Plugin Starter",
-    "packageId": "org.example.capfield",
+    "name": "Field Plugin Starter",
+    "packageId": "org.example.fieldstarter",
     "version": "0.0.1",
-    "description": "Civil Air Patrol field starter: a Home tab with your profile, quick photo and connection status, and a Messages tab of one-tap GeoChat reports.",
-    "author": "Civil Air Patrol",
+    "description": "Field starter: a Home tab with your profile, quick photo and connection status, and a Messages tab of one-tap GeoChat reports.",
+    "author": "Example Field Team",
     "targets": [
       "atak",
       "cloudtak"
     ],
     "spellingAllow": [
-      "cap",
-      "capid",
-      "wmirs",
+      "memberid",
       "geochat",
       "uid"
     ]
@@ -28,8 +26,8 @@
       "description": "Defaults to the device callsign when blank."
     },
     {
-      "key": "capId",
-      "label": "CAPID",
+      "key": "memberId",
+      "label": "Member id",
       "type": "string",
       "default": "",
       "persisted": true
@@ -65,8 +63,8 @@
       "default": "checking"
     },
     {
-      "key": "wmirsLink",
-      "label": "WMIRS",
+      "key": "logLink",
+      "label": "Mission log",
       "type": "enum",
       "options": [
         {
@@ -120,13 +118,13 @@
     {
       "id": "save-profile",
       "label": "Save profile",
-      "intent": "Save callsign, capId and memberName on the device, then show \"Profile saved\".",
+      "intent": "Save callsign, memberId and memberName on the device, then show \"Profile saved\".",
       "kind": "custom"
     },
     {
       "id": "refresh-status",
       "label": "Refresh status",
-      "intent": "Check whether a TAK Server connection is up and set takLink to Connected or Not connected; set wmirsLink the same way from the WMIRS link if the plugin has one.",
+      "intent": "Check whether a TAK Server connection is up and set takLink to Connected or Not connected; set logLink the same way from the Mission log link if the plugin has one.",
       "kind": "custom"
     },
     {
@@ -143,8 +141,8 @@
     }
   ],
   "entry": {
-    "label": "CAP Field",
-    "icon": "Civil Air Patrol emblem",
+    "label": "Field",
+    "icon": "compass",
     "openScreen": "main"
   },
   "theme": {
@@ -153,13 +151,13 @@
     "header": "#1A3A6B"
   },
   "banner": {
-    "title": "Civil Air Patrol",
+    "title": "Example Field Team",
     "background": "#1A3A6B"
   },
   "screens": [
     {
       "id": "main",
-      "title": "CAP Field",
+      "title": "Field",
       "surface": "pane",
       "root": {
         "id": "main-root",
@@ -221,7 +219,7 @@
                     ]
                   },
                   {
-                    "id": "wmirs-row",
+                    "id": "log-row",
                     "kind": "container",
                     "type": "row",
                     "props": {
@@ -229,19 +227,19 @@
                     },
                     "children": [
                       {
-                        "id": "wmirs-label",
+                        "id": "log-label",
                         "kind": "element",
                         "type": "label",
                         "props": {
-                          "text": "WMIRS"
+                          "text": "Mission log"
                         }
                       },
                       {
-                        "id": "wmirs-badge",
+                        "id": "log-badge",
                         "kind": "element",
                         "type": "status-badge",
                         "props": {},
-                        "bind": "wmirsLink"
+                        "bind": "logLink"
                       }
                     ]
                   },
@@ -278,13 +276,13 @@
                     "bind": "callsign"
                   },
                   {
-                    "id": "capid-input",
+                    "id": "memberid-input",
                     "kind": "element",
                     "type": "text-input",
                     "props": {
-                      "label": "CAPID"
+                      "label": "Member id"
                     },
-                    "bind": "capId"
+                    "bind": "memberId"
                   },
                   {
                     "id": "name-input",
@@ -387,10 +385,10 @@
     }
   ],
   "handoff": {
-    "notes": "Civil Air Patrol field plugin. Starting message templates: Ops Normal (\"OPS NORMAL: {callsign}, {lat_dms} {lng_dms}, Bat {battery}%, {time_utc}\"), Clue Report (\"CLUE: {callsign} - {lat_dms} {lng_dms} - Description: [DESCRIBE]\") and Arrived / Departing (\"{callsign} [ARRIVED / DEPARTING] at {lat_dms} {lng_dms}, {time_utc}\"). Profile values stay on the device. Never commit real member data (names, CAPIDs), mission data, WMIRS session cookies or credentials; tests and samples use made-up values.",
+    "notes": "Field plugin. Starting message templates: Ops Normal (\"OPS NORMAL: {callsign}, {lat_dms} {lng_dms}, Bat {battery}%, {time_utc}\"), Clue Report (\"CLUE: {callsign} - {lat_dms} {lng_dms} - Description: [DESCRIBE]\") and Arrived / Departing (\"{callsign} [ARRIVED / DEPARTING] at {lat_dms} {lng_dms}, {time_utc}\"). Profile values stay on the device. Never commit real member data (names, member ids), mission data, Mission log session cookies or credentials; tests and samples use made-up values.",
     "starters": {
-      "atak": "ATAK-Plugin-FieldTAK_CAP_v2 (ATAK 5.6 plugin: HOME and MESSAGES tabs, GeoChat templates, CAP incident icons)",
-      "cloudtak": "CloudTAK-Plugin-StatusBoard_CAP (CloudTAK web plugin)"
+      "atak": "example-org/atak-template",
+      "cloudtak": "example-org/cloudtak-template"
     }
   }
 }
