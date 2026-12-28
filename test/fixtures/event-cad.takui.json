@@ -4,7 +4,7 @@
     "name": "Event CAD",
     "packageId": "org.example.eventcad",
     "version": "0.0.1",
-    "description": "Illustrative demo modeled on IU Event CAD's shape (stadium medical dispatch). No real mission data.",
+    "description": "Illustrative demo of stadium medical dispatch. No real mission data.",
     "author": "Demo",
     "targets": ["atak", "cloudtak"]
   },

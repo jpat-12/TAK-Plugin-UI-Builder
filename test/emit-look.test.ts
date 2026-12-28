@@ -16,12 +16,12 @@ import { handoffFiles } from '../src/export/package';
 import { loadProject } from '../src/spec/load';
 import { TARGETS, type Project } from '../src/spec/types';
 import { countCards } from '../src/spec/weartak';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { BANNER, branded, ICON, LOGO } from './branded';
 
-const tpl = (id: string) => TEMPLATES.find((t) => t.id === id)!.raw;
+const tpl = (id: string) => SAMPLES.find((t) => t.id === id)!.raw;
 const plain = (id: string): Project => {
-  // Some starters (IU, CAP) ship branded; strip it so this is the unbranded case.
+  // The field starter ships branded; strip it so this is the unbranded case.
   const raw = JSON.parse(JSON.stringify(tpl(id))) as { entry: Record<string, unknown>; theme?: unknown; banner?: unknown };
   delete raw.entry.iconImage;
   delete raw.theme;
@@ -36,7 +36,7 @@ const xmlOk = (src: string) => new JSDOM(src, { contentType: 'text/xml' }).windo
 
 describe('look: no branding, no change', () => {
   it('a project without icon, colors or banner gets no look files on any target', () => {
-    for (const t of TEMPLATES) {
+    for (const t of SAMPLES) {
       const p = allTargets(plain(t.id));
       const paths = Object.values(emitScaffold(p)).flatMap((fm) => Object.keys(fm ?? {}));
       expect(paths.filter((x) => /look|Look|PluginTheme|PluginBanner|_banner/.test(x)), t.id).toEqual([]);
@@ -86,7 +86,7 @@ describe('look: ATAK', () => {
     expect(files['SCAFFOLD.md']).toContain(`R.drawable.${prefix}_icon`);
   });
   it('every @drawable/@color/@string/@layout reference resolves, branded or not', () => {
-    for (const t of TEMPLATES) {
+    for (const t of SAMPLES) {
       for (const q of [plain(t.id), branded(t.raw)]) {
         const fm = emitAtak(q);
         const images = Object.values(atakImages(q));

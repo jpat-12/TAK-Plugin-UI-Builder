@@ -22,7 +22,7 @@ import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
 import { countCards, weartakPages, WEARTAK_MAX_CARDS } from '../src/spec/weartak';
 import { validateProject } from '../src/spec/validate';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { brandRaw, repeatRaw } from './branded';
 
 const ROOT = join('.emit-tmp', 'weartak');
@@ -71,12 +71,12 @@ const canCompile = missing.length === 0;
 const canRun = canCompile && android!.real;
 
 /** every template, then each again with icon, colors and banner (byId indexes the plain ones) */
-const projects: Project[] = [...TEMPLATES.map((t) => t.raw), ...TEMPLATES.map((t) => brandRaw(t.raw)), ...TEMPLATES.map((t) => repeatRaw(t.raw))].map((raw) => {
+const projects: Project[] = [...SAMPLES.map((t) => t.raw), ...SAMPLES.map((t) => brandRaw(t.raw)), ...SAMPLES.map((t) => repeatRaw(t.raw))].map((raw) => {
   const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
 });
-const byId = (id: string) => projects[TEMPLATES.findIndex((t) => t.id === id)]!;
+const byId = (id: string) => projects[SAMPLES.findIndex((t) => t.id === id)]!;
 const dirOf = (p: Project) => `app/src/main/java/${p.meta.packageId.replace(/\./g, '/')}/hosted`;
 
 describe('WearTAK scaffold: structure', () => {

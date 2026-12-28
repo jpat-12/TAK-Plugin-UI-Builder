@@ -13,7 +13,7 @@ import { imageData } from '../src/emit/common';
 import { brandRaw, repeatRaw } from './branded';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 
 function findSdk() {
   const roots = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Android', 'Sdk')].filter(Boolean) as string[];
@@ -43,7 +43,7 @@ function listFiles(dir: string, ext: string): string[] {
 }
 
 describe('ATAK scaffold: structure', () => {
-  const p = load(TEMPLATES.find((t) => t.id === 'event-cad')!.raw);
+  const p = load(SAMPLES.find((t) => t.id === 'event-cad')!.raw);
   const files = emitAtak(p);
   it('emits layouts, rows, prefs, values, drawables and Java', () => {
     const paths = Object.keys(files);
@@ -62,8 +62,8 @@ describe('ATAK scaffold: structure', () => {
     expect(a).toMatch(/void setStatus\(\);/);
   });
   it('declares the body view a collapsible section opens and closes', () => {
-    const cap = emitAtak(load(TEMPLATES.find((t) => t.id.startsWith('cap'))!.raw));
-    const java = Object.entries(cap).find(([f]) => f.endsWith('MainViews.java'))![1];
+    const field = emitAtak(load(SAMPLES.find((t) => t.id === 'field-starter')!.raw));
+    const java = Object.entries(field).find(([f]) => f.endsWith('MainViews.java'))![1];
     expect(java).toContain('profileSectionBody.setVisibility(');
     expect(java).toContain('public final LinearLayout profileSectionBody;');
     expect(java).toContain('profileSectionBody = root.findViewById(R.id.profile_section_body);');
@@ -76,7 +76,7 @@ describe('ATAK scaffold: structure', () => {
 });
 
 describe.skipIf(!sdk || !javac)(`ATAK scaffold: compiles with aapt2 + javac${sdk && javac ? '' : ' (SKIPPED: no Android SDK / javac found)'}`, () => {
-  for (const [name, raw] of TEMPLATES.flatMap((t) => [[t.name, t.raw], [`${t.name} (icon, colors, banner)`, brandRaw(t.raw)], [`${t.name} (banner repeats the title)`, repeatRaw(t.raw)]] as const)) {
+  for (const [name, raw] of SAMPLES.flatMap((t) => [[t.name, t.raw], [`${t.name} (icon, colors, banner)`, brandRaw(t.raw)], [`${t.name} (banner repeats the title)`, repeatRaw(t.raw)]] as const)) {
     it(`${name}`, () => {
       const p = load(raw);
       const dir = mkdtempSync(join(tmpdir(), 'takui-atak-'));

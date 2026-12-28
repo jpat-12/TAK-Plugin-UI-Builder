@@ -40,7 +40,7 @@ src/
                               themes/{atak,cloudtak,wintak,webtak}.css, frames.ts, preview.ts (sample values)
   spell/                      text.ts (every user-facing string + write-back), words.ts (tokenize, TAK vocab,
                               find/replace), dictionary.ts (lazy typo-js en_US), SpellList.vue
-  templates/                  8 starter projects (*.takui.json; incl. IU and CAP) + index.ts (gallery metadata)
+  templates/                  6 starter projects (*.takui.json) + index.ts (gallery metadata)
   tour/                       steps.ts (14 self-checking steps + their demos), Tour.vue (card + spotlight),
                               Demo.vue (ghost-cursor "Show me" animations: drag / click / type / keys), state.ts
   emit/                       code generators (pure Project → files): common.ts (naming, escaping),
@@ -64,7 +64,7 @@ src/
 scripts/gen-schema.ts         writes schema/takui-v1.schema.json
 test/
   fixtures/hello-status.takui.json   minimal one-screen demo
-  fixtures/event-cad.takui.json      richer demo shaped like IU Event CAD (tabs, lists, dialog, settings)
+  fixtures/event-cad.takui.json      richer demo (tabs, lists, dialog, settings)
   spec.test.ts                each validator rule, named after the rule
   store.test.ts               store mutations: move index math, drop-into-self guard, undo, rename rewrites
   templates-spell.test.ts     every template is clean (real dictionary); spell logic; nested renames; reordering
@@ -122,7 +122,7 @@ Each node may have `bind` (a data field, or `$item.<field>` inside a list), `on`
 | Designer: palette, canvas, inspector, data + actions editors, undo, autosave, save/open | Phase 1 | ✅ Working |
 | Previews: ATAK, CloudTAK, WinTAK, WebTAK, TAKX, WearTAK (round watch) | Phase 3 (pulled forward) | ✅ Working, approximate looks |
 | Spell check of all user-facing text, project dictionary | added 2026-11-10 | ✅ Working |
-| Starter templates (8, incl. IU and CAP plugin starters) + examples (2), guided tour | Phase 2 (pulled forward) | ✅ Working (tour driven end-to-end in Edge) |
+| Starter templates (6) + examples (2), guided tour | Phase 2 (pulled forward) | ✅ Working (tour driven end-to-end in Edge) |
 | Handoff: HANDOFF.md, zip, per-tab mockups, copy-prompt, agent notes + starter repos | Phase 2 | ✅ Working (export driven end-to-end in Edge) |
 | Code generators: ATAK, CloudTAK, WinTAK, WebTAK (+ Code tab, scaffold/ in the zip) | Phase 3 | ✅ Working, compiler-verified |
 | Describe a screen → Claude draft (preview, insert as screen or at selection, one undo) | Phase 4 | ✅ Working (request/repair tested; live call verified to reach the API, not yet run with a real key) |
