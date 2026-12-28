@@ -6,7 +6,7 @@ import { handoffFiles, mockupPath, slugOf } from '../src/export/package';
 import { loadProject } from '../src/spec/load';
 import { walk } from '../src/spec/tree';
 import type { Project } from '../src/spec/types';
-import { TEMPLATES } from '../src/templates';
+import { SAMPLES } from './samples';
 import { TARGET_NAMES } from '../src/spec/validate';
 
 const load = (raw: unknown): Project => {
@@ -23,7 +23,7 @@ describe('HANDOFF.md', () => {
       .toMatchFileSnapshot('__snapshots__/event-cad.HANDOFF.md');
   });
 
-  for (const t of TEMPLATES) {
+  for (const t of SAMPLES) {
     it(`${t.name}: mentions every component, data field and action`, () => {
       const p = load(t.raw);
       const md = buildHandoff(p, { generatedAt: DATE });
@@ -39,11 +39,11 @@ describe('HANDOFF.md', () => {
 
   it('includes designer notes, starters and per-platform caveats', () => {
     const p = structuredClone(eventCad);
-    p.handoff = { notes: 'Target ATAK 5.6.\nAsk Jon about the server.', starters: { atak: 'TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template' } };
+    p.handoff = { notes: 'Target ATAK 5.6.\nAsk Jon about the server.', starters: { atak: 'example-org/atak-template' } };
     const md = buildHandoff(p, { generatedAt: DATE });
     expect(md).toContain('> Target ATAK 5.6.');
     expect(md).toContain('> Ask Jon about the server.');
-    expect(md).toContain('**Start from:** `TAK-PluginSuite-IndianaUniversity/ATAK5.6-Template`');
+    expect(md).toContain('**Start from:** `example-org/atak-template`');
     // table is "approx" on ATAK in the catalog
     expect(md).toMatch(/Components that need extra care on ATAK:[\s\S]*\*\*Table\*\* \(`#unit-table`\)/);
   });
@@ -58,7 +58,7 @@ describe('HANDOFF.md', () => {
   });
 
   it('flags secret-looking fields in the checklist', () => {
-    const md = buildHandoff(load(TEMPLATES.find((t) => t.id === 'server-connect')!.raw), { generatedAt: DATE });
+    const md = buildHandoff(load(SAMPLES.find((t) => t.id === 'server-connect')!.raw), { generatedAt: DATE });
     expect(md).toMatch(/Secrets \(`apiKey`\) are never logged/);
   });
 });
