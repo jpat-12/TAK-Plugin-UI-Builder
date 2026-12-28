@@ -8,6 +8,7 @@
 - **Pictures instead of icons.** The start-point gallery and your project list show each plugin's real first screen.
 - Every component in the Add list has a small drawing of what it is.
 - The project list, the top bar and the editor now fit a phone screen. Dragging still needs a mouse.
+- The ATAK preview no longer draws the record button at the bottom left of its map.
 - **Fixed:** in pictures of pop-up screens for WinTAK, CloudTAK, WebTAK and TAKX, the OK button took the builder's
   own blue. It now has the platform's color, or yours if you set one.
 
