@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0
+
+The new look from 1.0.2 is now version 2.0.0. The builder itself works the same as 1.0.2.
+
+- Projects saved with any 1.x version open as before. The project file format hasn't changed.
+- The README now shows pictures of the builder.
+
 ## 1.0.2
 
 - **A new look for the builder.** The work area is a topographic map with real contour lines, and the panels are its
