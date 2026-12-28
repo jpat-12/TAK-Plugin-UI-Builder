@@ -6,6 +6,7 @@ import { isHex } from '../spec/color';
 import type { Banner, BannerLogo } from '../spec/types';
 import { useProject } from '../store/project';
 import { logoFromFile } from './icon';
+import Icon from '../app/Icon.vue';
 
 const store = useProject();
 const b = computed<Banner | undefined>(() => store.project.banner);
@@ -105,7 +106,7 @@ const bgFallback = computed(() => store.project.theme?.header ?? '#2e2e2e');
       <p v-if="repeats" class="muted">The title bar already says "{{ bannerTitle(store.project) }}", so the banner doesn't repeat it. In ATAK, which gives a panel no title bar, the banner shows it. For more text here, type a different title, like your organization's name.</p>
       <div class="row"><span class="l">Second line</span><input :value="b.subtitle ?? ''" placeholder="optional: agency, unit, motto" spellcheck="true" @input="store.updateBanner({ subtitle: ($event.target as HTMLInputElement).value || undefined })" /></div>
       <div class="row"><span class="l">Text</span>
-        <span class="seg">
+        <span class="ui-seg">
           <button :class="{ on: (b.align ?? 'left') === 'left' }" @click="store.updateBanner({ align: undefined })">Left</button>
           <button :class="{ on: b.align === 'center' }" @click="store.updateBanner({ align: 'center' })">Centered</button>
         </span>
@@ -115,7 +116,7 @@ const bgFallback = computed(() => store.project.theme?.header ?? '#2e2e2e');
           <input type="color" :value="b.background ?? bgFallback" aria-label="Banner background" @input="store.updateBanner({ background: ($event.target as HTMLInputElement).value })" />
           <input class="hex" :class="{ unset: !b.background }" :value="bgDraft ?? b.background ?? 'title bar color'" spellcheck="false"
             @focus="bgDraft = b.background ?? ''" @input="bgDraft = ($event.target as HTMLInputElement).value" @change="commitBg(($event.target as HTMLInputElement).value)" @blur="bgDraft = null" />
-          <button v-if="b.background" title="Match the title bar" @click="store.updateBanner({ background: undefined })">↺</button>
+          <button v-if="b.background" title="Match the title bar" @click="store.updateBanner({ background: undefined })"><Icon name="reset" /></button>
         </span>
       </div>
       <div class="row"><span class="l">Show on</span>
@@ -131,32 +132,27 @@ const bgFallback = computed(() => store.project.theme?.header ?? '#2e2e2e');
 </template>
 
 <style scoped>
-h3 { margin: 16px 0 6px; font-size: 13px; }
-.chk { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 4px 0 8px; }
-.row { display: grid; grid-template-columns: 90px 1fr; gap: 6px; align-items: center; margin: 5px 0; }
-.l { color: var(--muted); font-size: 12px; }
-select, input:not([type='checkbox']):not([type='color']) { font: inherit; font-size: 12px; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); box-sizing: border-box; min-width: 0; }
-button { font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; white-space: nowrap; }
-.layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
-.lay { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 5px; font-size: 11px; }
-.lay.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.mini { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 5px; background: #2e2e2e; border-radius: 3px; border-bottom: 2px solid var(--accent); }
-.mini .lg { width: 14px; height: 14px; border-radius: 3px; background: #9aa4b2; flex-shrink: 0; }
+h3 { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.chk { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 12px; } .chk input { margin-top: 2px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 7px 0; }
+.row.top { align-items: start; }
+.l { color: var(--muted); }
+.layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.lay { flex-direction: column; align-items: stretch; gap: 5px; padding: 6px; border-color: transparent; background: none; }
+.lay.on { background: var(--wash); border-color: var(--accent); }
+.mini { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 5px; background: #2e2e2e; border-radius: 2px; }
+.mini .lg { width: 14px; height: 14px; border-radius: 2px; background: #9aa4b2; flex-shrink: 0; }
 .mini .ln { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .mini.c .ln { align-items: center; }
-.mini s { display: block; height: 4px; width: 70%; background: #e5e7eb; border-radius: 2px; text-decoration: none; }
+.mini s { display: block; height: 4px; width: 70%; background: #e5e7eb; text-decoration: none; }
 .mini s.sm { width: 45%; background: #8b93a1; }
-.logo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.logo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
 .logo select { flex: 1 1 100%; }
-.thumb { height: 26px; max-width: 60px; object-fit: contain; background: #1c1c1c; border-radius: 4px; padding: 2px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; justify-self: start; }
-.seg button { border: 0; border-radius: 0; }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button.on { background: var(--accent); color: #fff; }
-.bg { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: center; }
-.bg input[type='color'] { width: 34px; height: 26px; padding: 0 2px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); cursor: pointer; }
-.hex { font-family: ui-monospace, Consolas, monospace !important; }
-.hex.unset { color: var(--muted); font-style: italic; }
-.err, .warn { font-size: 11px; margin: 4px 0; } .err { color: var(--err); } .warn { color: var(--warn, #b26a00); }
-.muted { color: var(--muted); font-size: 11px; margin: 6px 0; }
+.thumb { height: 28px; max-width: 60px; object-fit: contain; background: #1c1c1c; border-radius: 3px; padding: 2px; }
+.bg { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.bg button { padding: 5px; border-color: transparent; background: none; }
+.hex { font-family: var(--mono); font-size: 12.5px; }
+.hex.unset { color: var(--muted); }
+.err, .warn { margin: 6px 0; } .err { color: var(--err); } .warn { color: var(--warn); }
+.muted { color: var(--muted); font-size: 12.5px; margin: 8px 0; }
 </style>

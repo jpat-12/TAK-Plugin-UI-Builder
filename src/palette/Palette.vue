@@ -6,6 +6,7 @@ import { CONTAINERS, ELEMENTS, type Category, type ComponentSpec } from '../spec
 import { useProject } from '../store/project';
 import { endDrag, startDrag } from '../canvas/dnd';
 import ImportPanel from './ImportPanel.vue';
+import Icon from '../app/Icon.vue';
 
 const store = useProject();
 const q = ref('');
@@ -58,23 +59,22 @@ function add(i: Item) {
         @dragend="endDrag"
         @click="add(i)"
       >
-        {{ i.spec.label }}<span v-if="targetsWarn(i).length" class="approx" aria-label="approximate on a selected platform">≈</span>
+        <Icon :name="i.type" :size="20" /><span>{{ i.spec.label }}<span v-if="targetsWarn(i).length" class="approx" aria-label="approximate on a selected platform">≈</span></span>
       </button>
     </section>
-    <p class="hint">Drag onto the screen, or click to add inside the selected layout block.</p>
+    <p class="hint">Drag onto the screen, or click to add inside the selected layout block. Items marked <span class="approx">≈</span> are approximate on one of your platforms.</p>
     <ImportPanel />
   </div>
 </template>
 
 <style scoped>
-.palette { padding: 8px; }
-.search { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); margin-bottom: 4px; }
-h4 { margin: 10px 2px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-section { display: flex; flex-wrap: wrap; gap: 4px; }
-h4 { width: 100%; }
-.item { font: 12px/1.2 system-ui, sans-serif; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: grab; text-align: left; }
-.item:hover { border-color: var(--accent); }
-.item.container { border-left: 3px solid var(--container); }
-.approx { margin-left: 4px; color: var(--warn); }
-.hint { font-size: 11px; color: var(--muted); margin: 12px 2px 0; }
+.palette { padding: 10px 10px 20px; }
+section { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 4px; margin-top: 14px; }
+h4 { grid-column: 1 / -1; padding: 0 6px 3px; }
+.item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 34px; padding: 4px 6px; border: 0; background: none; cursor: grab; text-align: left; line-height: 1.15; }
+.item svg { color: var(--accent); }
+.item.container svg { color: var(--container); }
+.item:active { cursor: grabbing; }
+.approx { margin-left: 3px; color: var(--warn); }
+.hint { color: var(--muted); font-size: 12.5px; margin: 16px 6px 0; }
 </style>

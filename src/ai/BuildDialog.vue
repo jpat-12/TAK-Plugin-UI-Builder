@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue';
 import JSZip from 'jszip';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 import { buildOpen } from '../app/ui';
 import { slugOf } from '../export/package';
 import { TARGET_NAMES } from '../spec/validate';
@@ -79,18 +80,18 @@ function close() {
   error.value = '';
 }
 const labelOf = (id: string) => store.project.actions.find((a) => a.id === id)?.label ?? id;
-const STATUS = { done: '✓ written', partial: '~ partly', 'not-done': '✕ not written' } as const;
+const STATUS = { done: 'Written', partial: 'Partly written', 'not-done': 'Not written' } as const;
 </script>
 
 <template>
-  <div v-if="buildOpen" class="scrim" @click.self="!busy && close()">
-    <div class="dlg" role="dialog" aria-label="Build plugin">
+  <div v-if="buildOpen" class="ui-scrim" @click.self="!busy && close()">
+    <div class="ui-dlg dlg" role="dialog" aria-label="Build plugin">
       <header>
-        <h2>🔨 Build plugin</h2>
-        <button class="x" aria-label="Close" @click="close">✕</button>
+        <h2>Build plugin</h2>
+        <button class="ui-x" aria-label="Close" @click="close"><Icon name="close" /></button>
       </header>
 
-      <template v-if="!result">
+      <div v-if="!result" class="body">
         <p class="muted">Claude writes the code behind your buttons from each action's description, for one platform. You get source code to read, not a finished plugin: someone with the TAK SDK still has to connect it, compile it and test it.</p>
         <p v-if="blocker" class="err">{{ blocker }}</p>
         <template v-else>
@@ -107,9 +108,9 @@ const STATUS = { done: '✓ written', partial: '~ partly', 'not-done': '✕ not 
           <button v-if="busy" @click="abort?.abort()">Cancel</button>
           <button class="primary" :disabled="!!blocker || !key.trim() || busy" @click="build">{{ busy ? (written ? `Writing… ${Math.round(written / 100) / 10}k characters` : 'Thinking… (this can take a few minutes)') : `Build for ${TARGET_NAMES[target]}` }}</button>
         </div>
-      </template>
+      </div>
 
-      <template v-else>
+      <div v-else class="body">
         <p v-if="result.check.errors.length" class="err" role="alert">This result can't be used:</p>
         <p v-else class="note"><b>Source code, not tested.</b> It has not been compiled or run in TAK. BUILD-REPORT.md in the download lists what is left.</p>
         <ul v-if="result.check.errors.length" class="err"><li v-for="(e, i) in result.check.errors" :key="i">{{ e }}</li></ul>
@@ -129,34 +130,31 @@ const STATUS = { done: '✓ written', partial: '~ partly', 'not-done': '✕ not 
         <p v-if="error" class="err" role="alert">{{ error }}</p>
         <div class="actions">
           <button v-if="busy" @click="abort?.abort()">Cancel</button>
-          <button v-else @click="result = null">← Back</button>
+          <button v-else @click="result = null">Back</button>
           <button :disabled="busy" @click="build">{{ busy ? 'Building…' : 'Build again' }}</button>
-          <button class="primary" :disabled="busy || !!result.check.errors.length" @click="download">⬇ Download source (.zip)</button>
+          <button class="primary" :disabled="busy || !!result.check.errors.length" @click="download">Download source (.zip)</button>
         </div>
-      </template>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-.dlg { background: var(--panel); color: var(--fg); border-radius: 10px; width: min(680px, 100%); max-height: 90vh; overflow: auto; padding: 16px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); font-size: 13px; }
-header { display: flex; justify-content: space-between; align-items: center; }
-h2 { margin: 0; font-size: 18px; } h3 { margin: 12px 0 4px; font-size: 13px; }
-.x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+.dlg { max-width: 680px; }
+h3 { margin: 20px 0 6px; }
 .muted, small { color: var(--muted); } small { font-weight: 400; }
-.row { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 10px; }
-.ans { display: block; }
-textarea { display: block; width: 100%; font: inherit; padding: 8px; margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.body > .muted { margin: 0 0 16px; }
+.row { display: flex; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.row label { display: inline-flex; align-items: center; gap: 8px; }
+.ans { display: block; font-weight: 650; }
+textarea { padding: 10px; margin-top: 6px; }
 ul { margin: 4px 0; padding-left: 18px; }
-.states { list-style: none; padding: 0; } .states li { padding: 2px 0; }
-.states span { display: inline-block; min-width: 92px; font-weight: 600; }
+.states { list-style: none; padding: 0; } .states li { padding: 3px 0; }
+.states span { display: inline-block; min-width: 110px; font-weight: 650; }
 .done { color: var(--ok); } .partial, .warn { color: var(--warn); } .not-done, .err { color: var(--err); }
-.note { border: 1px solid var(--warn); border-radius: 6px; padding: 8px 10px; }
-summary { cursor: pointer; margin-top: 10px; }
-pre { max-height: 40vh; overflow: auto; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: 11px/1.5 ui-monospace, Consolas, monospace; }
-.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-button { font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.note { background: var(--bg); border-left: 4px solid var(--warn); padding: 10px 14px; margin: 0; }
+summary { margin-top: 14px; font-weight: 650; }
+pre { max-height: 40vh; overflow: auto; padding: 12px; background: var(--bg); border-radius: 4px; font: 12px/1.5 var(--mono); }
+.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.actions button { padding: 8px 16px; }
 </style>

@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import { STATE_TYPES, type EnumOption, type StateField, type StateType } from '../spec/types';
 import { toIdent } from '../spec/factory';
 import { useProject } from '../store/project';
+import Icon from '../app/Icon.vue';
 import CommitField from '../inspector/CommitField.vue';
 
 defineOptions({ name: 'FieldEditor' });
@@ -60,12 +61,12 @@ function setDefault(raw: string) {
 <template>
   <div class="fe" :class="{ nested }">
     <div class="head" @click="open = !open">
-      <span class="caret">{{ open ? '▾' : '▸' }}</span>
+      <Icon class="caret" :name="open ? 'chev-down' : 'chev-right'" :size="14" />
       <b class="key">{{ f.key }}</b>
       <span class="type">{{ TYPE_WORDS[f.type] }}</span>
       <span class="grow" />
-      <span v-if="usedBy !== undefined" class="used" :title="`Connected to ${usedBy} component(s)`">{{ usedBy }}×</span>
-      <button class="x" title="Delete field" @click.stop="emit('remove')">✕</button>
+      <span v-if="usedBy !== undefined" class="used" :title="`Connected to ${usedBy} component(s)`">{{ usedBy ? `used ${usedBy}×` : 'unused' }}</span>
+      <button class="x" title="Delete field" @click.stop="emit('remove')"><Icon name="close" :size="14" /></button>
     </div>
 
     <div v-if="open" class="body">
@@ -78,20 +79,20 @@ function setDefault(raw: string) {
       </div>
 
       <template v-if="f.type === 'enum'">
-        <div class="sub">Options <small>color · label · stored value</small></div>
+        <div class="sub">Options <small>color, label, stored value</small></div>
         <div v-for="(o, i) in f.options ?? []" :key="i" class="opt">
           <input type="color" :value="o.color ?? '#6b7280'" title="Color (status badges, list rows)" @input="setOption(i, { color: ($event.target as HTMLInputElement).value.toUpperCase() })" />
           <input :value="o.label" placeholder="Label" spellcheck="true" @input="setOption(i, { label: ($event.target as HTMLInputElement).value })" />
           <CommitField :value="o.value" mono hint="Letters, digits, _ ; unique" :commit="(v) => commitOptionValue(i, v)" />
-          <button class="x" title="Remove option" @click="removeOption(i)">✕</button>
+          <button class="x" title="Remove option" @click="removeOption(i)"><Icon name="close" :size="14" /></button>
         </div>
-        <button class="link" @click="addOption">+ option</button>
+        <button class="link" @click="addOption">Add option</button>
       </template>
 
       <template v-if="f.type === 'list'">
         <div class="sub">Each item has</div>
         <FieldEditor v-for="it in f.itemFields ?? []" :key="it.key" :field="it" :path="[...path, it.key]" @remove="store.removeFieldAt([...path, it.key])" />
-        <button class="link" @click="store.addItemFieldAt(path)">+ item field</button>
+        <button class="link" @click="store.addItemFieldAt(path)">Add item field</button>
       </template>
 
       <template v-if="!nested && f.type !== 'list'">
@@ -102,7 +103,7 @@ function setDefault(raw: string) {
           </select>
           <input v-else-if="f.type === 'boolean'" type="checkbox" :checked="f.default === true" @change="patch({ default: ($event.target as HTMLInputElement).checked })" />
           <input v-else-if="f.type === 'string' || f.type === 'number'" :type="f.type === 'number' ? 'number' : 'text'" :value="f.default ?? ''" @input="setDefault(($event.target as HTMLInputElement).value)" />
-          <span v-else class="muted">— set at runtime —</span>
+          <span v-else class="muted">Set while it runs</span>
         </div>
         <label class="check"><input type="checkbox" :checked="f.persisted === true" @change="patch({ persisted: ($event.target as HTMLInputElement).checked || undefined })" /> Remember after restart</label>
         <div class="row top"><span class="l">Notes</span><textarea rows="2" spellcheck="true" :value="f.description ?? ''" placeholder="Anything the coding agent should know" @input="patch({ description: ($event.target as HTMLTextAreaElement).value || undefined })" /></div>
@@ -112,24 +113,24 @@ function setDefault(raw: string) {
 </template>
 
 <style scoped>
-.fe { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--bg); font-size: 12px; }
-.fe.nested { margin: 4px 0; background: var(--panel); }
-.head { display: flex; align-items: center; gap: 6px; padding: 5px 8px; cursor: pointer; }
-.caret { color: var(--muted); width: 10px; }
-.key { font-family: ui-monospace, Consolas, monospace; }
+.fe { border-top: 1px solid var(--line); padding: 6px 0; }
+.fe.nested { margin: 4px 0; padding: 2px 8px; border: 0; background: var(--bg); border-radius: 4px; }
+.head { display: flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; }
+.caret { color: var(--muted); }
+.key { font-family: var(--mono); font-size: 13px; }
 .type { color: var(--muted); }
 .grow { flex: 1; }
-.used { color: var(--accent); font-size: 11px; }
-.x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; }
-.body { padding: 2px 8px 8px; }
-.row { display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.used { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.x { padding: 5px; border: 0; background: none; color: var(--muted); }
+.x:hover { color: var(--err); }
+.body { padding: 2px 0 10px 21px; }
+.nested .body { padding-left: 0; }
+.row { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; }
 .row.top { align-items: start; }
-.l, .sub, .muted { color: var(--muted); }
-.sub { margin: 8px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-.sub small { text-transform: none; letter-spacing: 0; }
-select, input:not([type='checkbox']):not([type='color']), textarea { font: inherit; width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); }
-.opt { display: grid; grid-template-columns: 28px 1fr 96px 18px; gap: 4px; align-items: start; margin: 3px 0; }
-input[type='color'] { width: 28px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
-.check { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
-.link { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 3px 0; }
+.l, .muted { color: var(--muted); }
+.sub { margin: 12px 0 4px; font-weight: 650; }
+.sub small { font-weight: 400; color: var(--muted); }
+.opt { display: grid; grid-template-columns: 28px minmax(0, 1fr) 92px 24px; gap: 5px; align-items: center; margin: 5px 0; }
+.opt input[type='color'] { width: 28px; }
+.check { display: flex; gap: 8px; align-items: center; margin: 9px 0; }
 </style>

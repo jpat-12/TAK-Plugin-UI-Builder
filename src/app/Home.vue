@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Landing page: the projects saved in this browser, plus ways to start a new one.
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { TARGET_NAMES } from '../spec/validate';
 import { useProject } from '../store/project';
 import { startTour } from '../tour/state';
@@ -9,6 +9,9 @@ import { ago, type LibraryEntry } from './library';
 import { downloadProject, readProjectFile } from './openFile';
 import { library, openFromLibrary, startProject } from './projects';
 import { wizardOpen, wizardStart } from './ui';
+import Icon from './Icon.vue';
+import Thumb from '../skins/Thumb.vue';
+import type { Project } from '../spec/types';
 
 const store = useProject();
 const entries = library.entries;
@@ -16,6 +19,14 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const editing = ref<string | null>(null);
 const draftName = ref('');
 const note = ref('');
+
+/** each project's first screen, for its picture. A saved copy that no longer opens just gets no picture. */
+const pictures = computed(() => {
+  const out: Record<string, Project | undefined> = {};
+  for (const e of entries.value) out[e.id] = library.read(e.id);
+  return out;
+});
+const targetsOf = (e: LibraryEntry) => e.targets.map((t) => TARGET_NAMES[t]).join(', ');
 
 function newProject(mode: 'pick' | 'import') {
   wizardStart.value = mode;
@@ -62,82 +73,87 @@ async function onOpenFile(ev: Event) {
 
 <template>
   <div class="home">
-    <header class="top">
-      <span class="brand">TAK Plugin UI Builder</span>
-      <span v-if="CHANNEL === 'dev'" class="devtag">DEV PREVIEW</span>
-    </header>
-    <main>
-      <section class="hero">
-        <h1>Your projects</h1>
-        <div class="actions">
-          <button class="primary" data-tour="home-new" @click="newProject('pick')">＋ New project</button>
-          <button data-tour="home-import" @click="newProject('import')">⇪ Import an existing plugin</button>
-          <button @click="fileInput?.click()">Open a file…</button>
-          <input ref="fileInput" type="file" accept=".json,.zip,application/json,application/zip" hidden @change="onOpenFile" />
-          <button class="ghost" @click="startTour('build')">Take the 2-minute tour</button>
-        </div>
-      </section>
+    <!-- laid out like a printed map: the margin explains the sheet, the projects sit on the map -->
+    <aside class="margin">
+      <div>
+        <h1>TAK Plugin UI Builder</h1>
+        <span v-if="CHANNEL === 'dev'" class="devtag">Dev preview</span>
+        <p class="lead">Draw the screens of a TAK plugin by dragging parts into place. Then hand the design to a developer or a coding agent to build.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" data-tour="home-new" @click="newProject('pick')"><Icon name="plus" />New project</button>
+        <button data-tour="home-import" @click="newProject('import')"><Icon name="upload" />Import an existing plugin</button>
+        <button @click="fileInput?.click()"><Icon name="folder" />Open a file…</button>
+        <input ref="fileInput" type="file" accept=".json,.zip,application/json,application/zip" hidden @change="onOpenFile" />
+        <button class="link" @click="startTour('build')">Take the 2-minute tour</button>
+      </div>
+      <p class="privacy"><b>Your projects stay in this browser.</b> Nothing is uploaded. Clearing your browser data removes them, so download anything you want to keep or share.</p>
+    </aside>
 
-      <p v-if="note" class="note">{{ note }} <button @click="note = ''">OK</button></p>
+    <main>
+      <p v-if="note" class="note" role="alert">{{ note }} <button @click="note = ''">OK</button></p>
 
       <div v-if="!entries.length" class="empty">
-        <p><b>No projects yet.</b> Start a new one, or bring in a plugin that's already built.</p>
+        <h2>No projects yet</h2>
+        <p>Start with a blank screen or a ready-made one, such as a team status board.</p>
+        <button class="primary" @click="newProject('pick')">Choose a starting point</button>
       </div>
-      <ul v-else class="list">
-        <li v-for="e in entries" :key="e.id" class="row" :class="{ cur: e.id === library.currentId.value }" @click="open(e)">
-          <div class="main">
-            <input v-if="editing === e.id" v-model="draftName" class="rename" aria-label="Project name"
-              @click.stop @keydown.enter="commitRename(e)" @keydown.esc="editing = null" @blur="commitRename(e)" />
-            <b v-else class="name">{{ e.name || 'Untitled' }}</b>
-            <span v-if="e.id === library.currentId.value" class="badge">Last opened</span>
-            <div class="meta">
-              <span v-for="t in e.targets" :key="t" class="chip">{{ TARGET_NAMES[t] }}</span>
-              <span>{{ e.screens }} screen{{ e.screens === 1 ? '' : 's' }}</span>
-              <span>· edited {{ ago(e.updatedAt) }}</span>
+      <template v-else>
+        <h2 class="plate">Your projects</h2>
+        <ul class="list">
+          <li v-for="e in entries" :key="e.id" class="row" :class="{ cur: e.id === library.currentId.value }" @click="open(e)">
+            <Thumb v-if="pictures[e.id]" :project="pictures[e.id]!" />
+            <span v-else class="nopic">No preview</span>
+            <div class="about">
+              <input v-if="editing === e.id" v-model="draftName" class="rename" aria-label="Project name"
+                @click.stop @keydown.enter="commitRename(e)" @keydown.esc="editing = null" @blur="commitRename(e)" />
+              <button v-else class="name" @click.stop="open(e)">{{ e.name || 'Untitled' }}</button>
+              <p>{{ targetsOf(e) }}</p>
+              <p>{{ e.screens }} screen{{ e.screens === 1 ? '' : 's' }}, {{ e.id === library.currentId.value ? 'last opened' : 'edited' }} {{ ago(e.updatedAt) }}</p>
             </div>
-          </div>
-          <div class="btns" @click.stop>
-            <button class="open" @click="open(e)">Open</button>
-            <button title="Rename" @click="startRename(e)">Rename</button>
-            <button title="Download as a .takui.json file" @click="download(e)">Download</button>
-            <button class="danger" title="Delete from this browser" @click="remove(e)">Delete</button>
-          </div>
-        </li>
-      </ul>
-
-      <p class="privacy">🔒 Projects are kept only in this browser, on this device. Nothing is uploaded. Clearing your browser data removes them, so <b>Download</b> anything you want to keep or share.</p>
+            <div class="btns" @click.stop>
+              <button class="quiet" @click="startRename(e)">Rename</button>
+              <button class="quiet" title="Download as a .takui.json file" @click="download(e)">Download</button>
+              <button class="quiet danger" title="Delete from this browser" @click="remove(e)">Delete</button>
+            </div>
+          </li>
+        </ul>
+      </template>
     </main>
   </div>
 </template>
 
 <style scoped>
-.home { height: 100%; display: flex; flex-direction: column; overflow: auto; }
-.top { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.brand { font-weight: 700; font-size: 14px; }
-.devtag { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #fff; background: #c2410c; border-radius: 4px; padding: 2px 6px; }
-main { width: min(860px, 100%); margin: 0 auto; padding: 28px 16px; }
-h1 { margin: 0 0 12px; font-size: 22px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-button { font: inherit; font-size: 13px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-.ghost { border-color: transparent; background: none; color: var(--muted); }
-.note { white-space: pre-wrap; background: color-mix(in srgb, var(--warn) 18%, var(--panel)); padding: 8px 12px; border-radius: 6px; font-size: 12px; }
-.note button { padding: 2px 8px; font-size: 12px; margin-left: 6px; }
-.empty { margin-top: 24px; padding: 28px; text-align: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); }
-.list { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
-.row:hover { border-color: var(--accent); }
-.row.cur { box-shadow: inset 3px 0 0 var(--accent); }
-.main { flex: 1; min-width: 0; }
-.name { font-size: 15px; }
-.rename { font: inherit; font-size: 15px; font-weight: 600; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 5px; background: var(--bg); color: var(--fg); width: min(320px, 100%); }
-.badge { margin-left: 8px; font-size: 10px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 6px; vertical-align: 2px; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 12px; color: var(--muted); }
-.chip { font-size: 11px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; color: var(--fg); }
-.btns { display: flex; gap: 4px; }
-.btns button { font-size: 12px; padding: 5px 10px; }
-.btns .open { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.danger { color: var(--err); }
-.privacy { margin-top: 22px; color: var(--muted); font-size: 12px; }
-@media (max-width: 640px) { .row { flex-direction: column; align-items: stretch; } .btns { flex-wrap: wrap; } }
+.home { height: 100%; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+.margin { display: flex; flex-direction: column; gap: 28px; padding: 40px 32px 28px; overflow: auto; }
+.lead { margin: 14px 0 0; font-size: 16px; line-height: 1.45; }
+.devtag { display: inline-block; margin-top: 10px; font-weight: 650; color: var(--mark-fg); background: var(--mark); border-radius: 3px; padding: 1px 7px; }
+.actions { display: flex; flex-direction: column; gap: 8px; }
+.actions button:not(.link) { justify-content: flex-start; gap: 10px; padding: 10px 14px; font-size: 15px; }
+.actions .link { align-self: flex-start; margin-top: 6px; font-size: 15px; }
+.privacy { margin: auto 0 0; color: var(--muted); }
+.privacy b { display: block; color: var(--fg); }
+
+main { overflow: auto; padding: 40px; background: var(--stage) var(--contours) center; border-left: 1px solid var(--line); }
+.plate { width: fit-content; margin: 0 0 18px; padding: 6px 14px 7px; background: var(--panel); border-radius: 3px; }
+.note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; padding: 10px 14px; background: var(--panel); border-left: 4px solid var(--err); white-space: pre-wrap; }
+.empty { max-width: 400px; padding: 26px 28px 28px; background: var(--panel); border-radius: 4px; }
+.empty p { margin: 8px 0 18px; font-size: 15px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 24px; }
+/* the frame around each picture is the margin of its own little sheet */
+.row { display: flex; flex-direction: column; max-width: 400px; padding: 8px; background: var(--panel); border-radius: 4px; cursor: pointer; outline: 2px solid transparent; }
+.row:hover { outline-color: var(--accent); }
+.nopic { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--bg); color: var(--muted); border-radius: 3px; }
+.about { flex: 1; padding: 10px 6px 4px; }
+.about p { margin: 1px 0 0; color: var(--muted); }
+.name { padding: 0; border: 0; background: none !important; font: 650 18px/1.25 var(--display); text-align: left; }
+.rename { font: 650 16px/1.25 var(--display); }
+.btns { display: flex; margin-left: -4px; }
+.btns button { padding: 5px 9px; }
+@media (max-width: 760px) {
+  .home { display: block; overflow: auto; }
+  .margin { padding: 26px 18px 22px; gap: 20px; }
+  .margin h1 { font-size: 30px; }
+  main { padding: 22px 18px; border: 0; }
+}
 </style>

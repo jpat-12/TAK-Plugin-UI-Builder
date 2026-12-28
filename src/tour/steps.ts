@@ -54,24 +54,24 @@ const inAddTab = (sel: string) => () => (leftTab.value === 'add' ? sel : '[data-
 export const STEPS: Step[] = [
   {
     title: 'Welcome',
-    text: "Let's build a tiny Shift Check-In plugin together. It takes about 2 minutes. Each step highlights where to click and moves on by itself once you've done it.",
+    text: "You'll build a tiny Shift Check-In plugin. It takes about 2 minutes. Each step highlights where to click and moves on by itself once you've done it.",
   },
   {
-    title: '1 · Name your plugin',
+    title: '1. Name your plugin',
     text: 'In the Plugin panel on the right, change Name to "Shift Check-In".',
     target: '[data-tour="plugin-name"]',
     demo: typed('[data-tour="plugin-name"] input', 'Shift Check-In'),
     check: (s) => !!s.project.meta.name.trim() && s.project.meta.name !== 'My Plugin',
   },
   {
-    title: '2 · Add a heading',
+    title: '2. Add a heading',
     text: 'Drag Heading from the palette on the left and drop it on the dark pane. (Or just click Heading.)',
     target: inAddTab('[data-tour="pal-heading"]'),
     demo: dragIn('[data-tour="pal-heading"]'),
     check: (s) => !!find(s, 'heading'),
   },
   {
-    title: '3 · Change its text',
+    title: '3. Change its text',
     text: (s) => (selectedIs(s, 'heading')
       ? 'In Settings on the right, change Text to something like "How\'s your shift?"'
       : 'Click the heading on the pane to select it, then change its Text on the right.'),
@@ -80,14 +80,14 @@ export const STEPS: Step[] = [
     check: (s) => { const h = find(s, 'heading'); return !!h && h.props.text !== 'Heading' && !!h.props.text; },
   },
   {
-    title: '4 · Add a choice',
+    title: '4. Add a choice',
     text: 'Drag Radio buttons onto the pane, below the heading.',
     target: inAddTab('[data-tour="pal-radio-group"]'),
     demo: dragIn('[data-tour="pal-radio-group"]'),
     check: (s) => !!find(s, 'radio-group'),
   },
   {
-    title: '5 · Connect it to data',
+    title: '5. Connect it to data',
     text: (s) => (selectedIs(s, 'radio-group')
       ? 'Under "Connected data" on the right, choose "+ New data field…". The plugin now remembers the answer.'
       : 'Click the radio buttons on the pane to select them.'),
@@ -96,7 +96,7 @@ export const STEPS: Step[] = [
     check: (s) => !!find(s, 'radio-group')?.bind,
   },
   {
-    title: '6 · Name the choices',
+    title: '6. Name the choices',
     text: 'Open the Data tab (left). In the new field, change "Option 1" to "Fit for duty" and "Option 2" to "Need relief". Try the color squares too.',
     target: () => (leftTab.value === 'data' ? '.panel' : '[data-tour="tab-data"]'),
     demo: () => (leftTab.value === 'data' ? typed('.opt input:not([type=color])', 'Fit for duty') : click('[data-tour="tab-data"]')),
@@ -107,21 +107,21 @@ export const STEPS: Step[] = [
     },
   },
   {
-    title: '7 · Add a button',
+    title: '7. Add a button',
     text: 'Back on the Add tab, drag a Button onto the pane below the radio buttons.',
     target: inAddTab('[data-tour="pal-button"]'),
     demo: dragIn('[data-tour="pal-button"]'),
     check: (s) => !!find(s, 'button'),
   },
   {
-    title: '8 · Label the button',
+    title: '8. Label the button',
     text: (s) => (selectedIs(s, 'button') ? 'Change its Text to "Send check-in".' : 'Click the button on the pane to select it.'),
     target: (s) => (selectedIs(s, 'button') ? '[data-tour="settings"]' : '[data-tour="pane"]'),
     demo: (s) => (selectedIs(s, 'button') ? typed(MAIN_TEXT, 'Send check-in') : click(onPane('.cn.button'))),
     check: (s) => { const b = find(s, 'button'); return !!b && b.props.text !== 'Button' && !!b.props.text; },
   },
   {
-    title: '9 · Make it do something',
+    title: '9. Make it do something',
     text: (s) => (selectedIs(s, 'button')
       ? 'Under "When… click", choose "+ New action…".'
       : 'Click the button on the pane to select it.'),
@@ -130,7 +130,7 @@ export const STEPS: Step[] = [
     check: (s) => !!find(s, 'button')?.on?.click,
   },
   {
-    title: '10 · Describe it in plain words',
+    title: '10. Describe it in plain words',
     text: 'In "What should it do?", write what should happen, e.g. "Send my answer to the team lead as a CoT and show Sent". The coding agent builds from that sentence.',
     target: '[data-tour="intent"]',
     demo: typed('[data-tour="intent"] textarea', 'Send my answer to the team lead as a CoT'),
@@ -140,10 +140,10 @@ export const STEPS: Step[] = [
     },
   },
   {
-    title: '11 · Reorder without dragging',
+    title: '11. Reorder without dragging',
     text: (s) => (selectedIs(s, 'button')
-      ? 'Press Alt+↑ (or use "↑ Up" under Move on the right) to put the button above the radio buttons.'
-      : 'Select the button, then press Alt+↑ (or use "↑ Up" under Move on the right).'),
+      ? 'Press Alt+↑ (or use "Up" under Move on the right) to put the button above the radio buttons.'
+      : 'Select the button, then press Alt+↑ (or use "Up" under Move on the right).'),
     target: (s) => (selectedIs(s, 'button') ? '.move' : '[data-tour="pane"]'),
     demo: (s) => (selectedIs(s, 'button') ? { kind: 'keys', at: SELECTED, keys: ['Alt', '↑'] } : click(onPane('.cn.button'))),
     check: (s) => {
@@ -152,14 +152,14 @@ export const STEPS: Step[] = [
     },
   },
   {
-    title: '12 · Check for problems',
+    title: '12. Check for problems',
     text: 'The bar at the bottom lists anything the coding agent would trip on, plus spelling. Click it to open the list. It should say no errors.',
     target: '[data-tour="problems"]',
     demo: click('[data-tour="problems"] .sum'),
     check: (s) => !s.issues.some((i) => i.severity === 'error'),
   },
   {
-    title: '13 · See it on another platform',
+    title: '13. See it on another platform',
     text: (s) => (s.project.meta.targets.includes('cloudtak')
       ? 'Now click CloudTAK in the preview switch above the canvas.'
       : 'Click empty space on the canvas, then tick CloudTAK under Platforms in the Plugin panel.'),
@@ -170,7 +170,7 @@ export const STEPS: Step[] = [
     check: () => previewTarget.value === 'cloudtak',
   },
   {
-    title: '14 · Save it',
+    title: '14. Save it',
     text: 'Click Save file. That .takui.json file is your design. Keep it so you can come back and change things.',
     target: '[data-tour="save"]',
     demo: click('[data-tour="save"]'),
@@ -178,7 +178,7 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Done!',
-    text: 'That\'s the whole loop: lay out, connect data, describe actions, check, save. When you\'re ready, "Export for agent…" (top right) packages it all for Claude Code. Next time, try New… → a template to start further along.',
+    text: 'That\'s the whole loop: lay out, connect data, describe actions, check, save. When you\'re ready, "Export for agent…" (top right) packages it all for Claude Code. Next time, try New… and pick a ready-made screen to start further along.',
   },
 ];
 
@@ -219,7 +219,7 @@ export const ORIENT_STEPS: Step[] = [
   },
   {
     title: 'More screens',
-    text: 'Add another screen, a pop-up dialog or a settings page here. The ▶ marks the screen the plugin opens first.',
+    text: 'Add another screen, a pop-up dialog or a settings page here. The small triangle marks the screen the plugin opens first.',
     target: '[data-tour="screens"]',
   },
   {

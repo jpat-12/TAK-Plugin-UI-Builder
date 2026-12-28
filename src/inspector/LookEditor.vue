@@ -7,6 +7,7 @@ import type { Theme } from '../spec/types';
 import { TARGET_NAMES } from '../spec/validate';
 import { useProject } from '../store/project';
 import { iconFromFile, iconPixels } from './icon';
+import Icon from '../app/Icon.vue';
 import { PRESETS, themeFrom, type ColorPreset } from './presets';
 
 const store = useProject();
@@ -77,7 +78,7 @@ const accentCheck = computed(() => {
       <button class="tile" :class="{ drag: dragging }" title="Upload a picture (or drop one here)"
         @click="fileInput?.click()" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
         <img v-if="entry.iconImage" :src="entry.iconImage" alt="Launch icon" />
-        <span v-else>＋<small>Icon</small></span>
+        <span v-else><Icon name="plus" :size="20" />Icon</span>
       </button>
       <div class="iconside">
         <div class="sizes" v-if="entry.iconImage">
@@ -108,10 +109,10 @@ const accentCheck = computed(() => {
       <input class="hex" :class="{ unset: !theme[r.key] }" :value="draft[r.key] ?? theme[r.key] ?? 'default'" spellcheck="false"
         @focus="draft[r.key] = theme[r.key] ?? ''" @input="draft[r.key] = ($event.target as HTMLInputElement).value"
         @change="commitHex(r.key, ($event.target as HTMLInputElement).value)" @blur="delete draft[r.key]" />
-      <button v-if="theme[r.key]" class="reset" title="Use the platform's own color" @click="store.updateTheme({ [r.key]: undefined })">↺</button>
+      <button v-if="theme[r.key]" class="reset" title="Use the platform's own color" @click="store.updateTheme({ [r.key]: undefined })"><Icon name="reset" /></button>
     </div>
     <p v-if="accentCheck" :class="accentCheck.ok ? 'ok' : 'err'">
-      {{ accentCheck.ok ? '✓ Highlight is easy to see' : '⚠ Highlight is hard to see' }} on
+      {{ accentCheck.ok ? 'Highlight is easy to see' : 'Highlight is hard to see' }} on
       {{ TARGET_NAMES[accentCheck.worst.t] }}'s dark panel ({{ accentCheck.worst.r.toFixed(1) }}:1, aim for {{ UI_CONTRAST }}:1 or more).
     </p>
     <div class="buttons">
@@ -122,34 +123,31 @@ const accentCheck = computed(() => {
 </template>
 
 <style scoped>
-h3 { margin: 16px 0 6px; font-size: 13px; }
-h4 { margin: 12px 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
-.row { display: grid; grid-template-columns: 90px 1fr; gap: 6px; align-items: center; margin: 5px 0; }
-.l { color: var(--muted); font-size: 12px; }
-input:not([type='color']) { font: inherit; font-size: 12px; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); box-sizing: border-box; }
-button { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-.danger, .err { color: var(--err); } .ok { color: var(--ok); }
-.err, .ok { font-size: 11px; margin: 4px 0; }
-.muted { color: var(--muted); font-size: 11px; margin: 4px 0; }
-.iconrow { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; margin: 8px 0; }
+h3 { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+h4 { margin: 18px 0 8px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin: 7px 0; }
+.row.top { align-items: start; }
+.l { color: var(--muted); }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.err { color: var(--err); } .ok { color: var(--ok); }
+.err, .ok { margin: 6px 0; }
+.muted { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
+.iconrow { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; margin: 12px 0; }
 /* dark checkerboard: TAK toolbars are dark, and transparency should be visible */
-.tile { width: 72px; height: 72px; padding: 6px; border: 1px dashed var(--line); border-radius: 10px;
-  background: #1c1c1c repeating-conic-gradient(#262626 0 25%, #1c1c1c 0 50%) 0 0 / 12px 12px; display: flex; align-items: center; justify-content: center; color: #bbb; }
-.tile.drag { border-color: var(--accent); border-style: solid; }
+.tile, .tile:hover { width: 72px; height: 72px; padding: 6px; border: 1px solid var(--edge); border-radius: 4px;
+  background: #1c1c1c repeating-conic-gradient(#262626 0 25%, #1c1c1c 0 50%) 0 0 / 12px 12px; color: #d5d5d5; }
+.tile.drag { outline: 3px solid var(--accent); }
 .tile img { width: 100%; height: 100%; object-fit: contain; }
-.tile span { display: flex; flex-direction: column; font-size: 20px; line-height: 1; } .tile small { font-size: 10px; margin-top: 3px; }
+.tile span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .sizes { display: flex; gap: 8px; align-items: center; }
-.sizes img { background: #1c1c1c; border-radius: 4px; padding: 3px; }
-.presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.preset { display: flex; align-items: center; gap: 0; padding: 3px 7px 3px 3px; font-size: 11px; }
-.preset.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.preset i { width: 10px; height: 18px; display: inline-block; }
-.preset i:first-child { border-radius: 3px 0 0 3px; } .preset i:nth-child(3) { border-radius: 0 3px 3px 0; }
-.preset span { margin-left: 6px; }
-.crow { display: grid; grid-template-columns: 90px 34px 1fr 26px; gap: 6px; align-items: center; margin: 5px 0; }
-.crow input[type='color'] { width: 34px; height: 26px; padding: 0 2px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); cursor: pointer; }
-.hex { font-family: ui-monospace, Consolas, monospace !important; }
-.hex.unset { color: var(--muted); font-style: italic; }
-.reset { padding: 3px 0; }
+.sizes img { background: #1c1c1c; border-radius: 3px; padding: 3px; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; }
+.preset { justify-content: flex-start; gap: 0; padding: 4px 6px; border-color: transparent; background: none; text-align: left; }
+.preset.on { background: var(--wash); border-color: var(--accent); }
+.preset i { width: 12px; height: 20px; flex: none; }
+.preset span { margin-left: 8px; }
+.crow { display: grid; grid-template-columns: 92px 34px minmax(0, 1fr) 28px; gap: 8px; align-items: center; margin: 7px 0; }
+.hex { font-family: var(--mono); font-size: 12.5px; }
+.hex.unset { color: var(--muted); }
+.reset { padding: 5px; border-color: transparent; background: none; }
 </style>

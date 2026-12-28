@@ -40,11 +40,9 @@ function reset() {
 </template>
 
 <style scoped>
-.panel { padding: 8px; display: flex; flex-direction: column; height: 100%; }
-.bar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-button { font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-.muted { color: var(--muted); font-size: 11px; }
-.errs { margin: 0 0 6px; padding-left: 18px; color: var(--err); font-size: 12px; }
-textarea { flex: 1; min-height: 60vh; font: 11px/1.45 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); resize: none; tab-size: 2; }
+.panel { padding: 12px 14px; display: flex; flex-direction: column; height: 100%; }
+.bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.muted { color: var(--muted); }
+.errs { margin: 0 0 8px; padding-left: 18px; color: var(--err); }
+textarea { flex: 1; min-height: 60vh; font: 12px/1.5 var(--mono); padding: 12px; background: var(--bg); border-color: transparent; resize: none; tab-size: 2; }
 </style>

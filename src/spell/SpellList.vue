@@ -49,16 +49,14 @@ function goTo(m: Misspelling) {
 
 <style scoped>
 .spell { list-style: none; margin: 0; padding: 0; }
-li { padding: 4px 0; }
-.line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.word { font: inherit; font-weight: 600; border: 0; background: none; color: var(--err); cursor: pointer; padding: 0; text-decoration: underline wavy var(--err); text-underline-offset: 3px; }
-.ctx { color: var(--muted); font-size: 12px; }
+li { padding: 5px 0; }
+.line { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.word { font-weight: 650; border: 0; background: none; color: var(--err); padding: 0; text-decoration: underline wavy var(--err); text-underline-offset: 3px; }
+.ctx { color: var(--muted); }
 .ctx u { text-decoration: underline wavy var(--err); color: var(--fg); }
-.where { font: inherit; font-size: 11px; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; margin-left: auto; }
-.where:disabled { color: var(--muted); cursor: default; }
-.fixes { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin: 4px 0 2px 12px; font-size: 12px; color: var(--muted); }
-.sug, .allow { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
-.sug { color: var(--ok); }
-.allow { border-style: dashed; }
+.where { border: 0; background: none; color: var(--accent); padding: 0; margin-left: auto; }
+.fixes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 4px 12px; color: var(--muted); }
+.sug, .allow { padding: 3px 9px; }
+.sug { color: var(--ok); font-weight: 650; }
 .muted { color: var(--muted); }
 </style>

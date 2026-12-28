@@ -1,12 +1,12 @@
 # Walkthrough: build your first plugin screen
 
-This is the written version of the in-app **Tour** (top bar → Tour). In about two minutes you
+This is the written version of the in-app **Tour** (top bar, Tour). In about two minutes you
 build a small "Shift Check-In" plugin: a question, two answers, and a button that sends the
 answer. You don't write any code.
 
 Start it with `npm run dev` and open the page. The tour offers itself on your first visit. Each
 step plays a short **Show me** animation: a ghost cursor does the action on the real screen.
-You can act at any time, even mid-animation, and **▶ Show me** replays it.
+You can act at any time, even mid-animation, and **Show me** replays it.
 
 ---
 
@@ -42,11 +42,11 @@ onto the pane.
 `Send my answer to the team lead as a CoT and show "Sent"`. This sentence is what the coding
 agent builds from, so be specific about who gets what and what the user sees.
 
-**11. Reorder without dragging.** With the button selected, press **Alt+↑** (or **↑ Up** under
+**11. Reorder without dragging.** With the button selected, press **Alt+↑** (or **Up** under
 *Move* on the right) to put it above the radio buttons. **Alt+→** moves a component into the
 block above it, and **Alt+←** moves it back out.
 
-**12. Check for problems.** The bottom bar should say **✓ No problems**. If anything is wrong
+**12. Check for problems.** The bottom bar should say **No problems**. If anything is wrong
 (say a button with no action description, or a typo), it's listed there in plain words. Click
 an item to jump to it. Click a misspelled word to see suggestions.
 

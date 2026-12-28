@@ -7,14 +7,11 @@ import { computed, nextTick, ref } from 'vue';
 import { toBlob } from 'html-to-image';
 import { useProject } from '../store/project';
 import { SKINNED } from '../skins/frames';
-import { themeVars } from '../skins/theme';
-import { bannerFor } from '../skins/banner';
-import { bannerIsTitleBar } from '../spec/banner';
-import BannerView from '../skins/BannerView.vue';
+import ScreenMock from '../skins/ScreenMock.vue';
+import Icon from '../app/Icon.vue';
 import { frameFor } from '../canvas/view';
 import { TARGET_NAMES } from '../spec/validate';
 import type { Screen, Target } from '../spec/types';
-import CanvasNode from '../canvas/CanvasNode.vue';
 import { buildHandoff, buildPrompt } from './handoff';
 import { buildZip, slugOf, tabsOf, type RenderedMockup } from './package';
 import { exportOpen } from './state';
@@ -57,7 +54,8 @@ async function renderMockups(): Promise<RenderedMockup[]> {
       job.value = { target, screen, tab };
       await nextTick();
       await frame();
-      const blob = await toBlob(stage.value!, { pixelRatio: 2 });
+      // skipFonts: the previews use system fonts only; without it the builder's own fonts are packed into every picture
+      const blob = await toBlob(stage.value!.firstElementChild as HTMLElement, { pixelRatio: 2, skipFonts: true });
       if (blob) out.push({ target, screen: screen.id, tab, label, png: new Uint8Array(await blob.arrayBuffer()) });
     }
   }
@@ -116,34 +114,34 @@ function goToProblems() {
 </script>
 
 <template>
-  <div v-if="exportOpen" class="scrim" @click.self="!busy && (exportOpen = false)">
-    <div class="dlg" role="dialog" aria-label="Export handoff">
+  <div v-if="exportOpen" class="ui-scrim" @click.self="!busy && (exportOpen = false)">
+    <div class="ui-dlg dlg" role="dialog" aria-label="Export handoff">
       <header>
         <h2>Hand off to a coding agent</h2>
-        <button class="x" aria-label="Close" :disabled="!!busy" @click="exportOpen = false">✕</button>
+        <button class="ui-x" aria-label="Close" :disabled="!!busy" @click="exportOpen = false"><Icon name="close" /></button>
       </header>
 
       <div class="cols">
         <section class="left">
-          <h3>Ready?</h3>
+          <h3>Checks</h3>
           <ul class="checks">
             <li :class="blocked ? 'bad' : 'good'">
-              <template v-if="blocked">● {{ errors.length }} error{{ errors.length === 1 ? '' : 's' }}: fix before exporting.
+              <template v-if="blocked"><Icon name="error" />{{ errors.length }} error{{ errors.length === 1 ? '' : 's' }}: fix before exporting.
                 <button class="link" @click="goToProblems">Show me</button>
                 <ul class="errs"><li v-for="(e, i) in errors.slice(0, 4)" :key="i">{{ e.message }}</li></ul>
               </template>
-              <template v-else>✓ No errors</template>
+              <template v-else><Icon name="check" />No errors</template>
             </li>
-            <li :class="warnings.length ? 'meh' : 'good'">{{ warnings.length ? `▲ ${warnings.length} warning(s): the agent will see them as-is` : '✓ No warnings' }}</li>
-            <li :class="store.spelling.length ? 'meh' : 'good'">{{ store.spelling.length ? `✎ ${store.spelling.length} possible typo(s): they'll ship into the plugin's text` : '✓ No typos found' }}</li>
+            <li :class="warnings.length ? 'meh' : 'good'"><Icon :name="warnings.length ? 'alert' : 'check'" />{{ warnings.length ? `${warnings.length} warning${warnings.length === 1 ? '' : 's'}: the agent will see them as they are` : 'No warnings' }}</li>
+            <li :class="store.spelling.length ? 'meh' : 'good'"><Icon :name="store.spelling.length ? 'spelling' : 'check'" />{{ store.spelling.length ? `${store.spelling.length} possible typo${store.spelling.length === 1 ? '' : 's'}: they'll ship in the plugin's text` : 'No typos found' }}</li>
           </ul>
 
-          <h3>Notes for the agent <small>optional · saved with the project</small></h3>
+          <h3>Notes for the agent <small>optional, saved with the project</small></h3>
           <textarea rows="4" spellcheck="true" :value="p.handoff?.notes ?? ''"
             placeholder="e.g. Target ATAK 5.6. CoT goes to the ILWG TAK Server. Ask Jon before adding any network calls."
             @input="store.setHandoffNotes(($event.target as HTMLTextAreaElement).value)" />
 
-          <h3>Start from <small>repo, folder or URL per platform · optional</small></h3>
+          <h3>Start from <small>repo, folder or URL per platform, optional</small></h3>
           <label v-for="t in p.meta.targets" :key="t" class="starter">
             <span>{{ TARGET_NAMES[t] }}</span>
             <input :value="p.handoff?.starters?.[t] ?? ''" spellcheck="false"
@@ -151,16 +149,16 @@ function goToProblems() {
               @input="store.setStarter(t, ($event.target as HTMLInputElement).value)" />
           </label>
 
-          <h3>Mockups</h3>
+          <h3>Include</h3>
           <label class="chk"><input v-model="withMockups" type="checkbox" :disabled="!mockTargets.length" />
- Include screenshots ({{ p.screens.length }} screen{{ p.screens.length === 1 ? '' : 's' }}, every tab, × {{ mockTargets.map((t) => TARGET_NAMES[t]).join(', ') || 'no previewable platform' }})</label>
+ <span>Pictures of every screen ({{ p.screens.length }} screen{{ p.screens.length === 1 ? '' : 's' }}, every tab, on {{ mockTargets.map((t) => TARGET_NAMES[t]).join(', ') || 'no previewable platform' }})</span></label>
 
           <label class="chk"><input v-model="withScaffold" type="checkbox" :disabled="!codeTargets.length" />
-            Include generated code ({{ codeTargets.map((t) => TARGET_NAMES[t]).join(', ') || 'none for these platforms' }})</label>
+            <span>Starter code ({{ codeTargets.map((t) => TARGET_NAMES[t]).join(', ') || 'none for these platforms' }})</span></label>
 
           <div class="actions">
-            <button class="primary" :disabled="blocked || !!busy" @click="onZip">⬇ Download handoff (.zip)</button>
-            <button :disabled="blocked || !!busy" title="One self-contained prompt: HANDOFF.md + spec, no images" @click="onCopyPrompt">⧉ Copy prompt for Claude Code</button>
+            <button class="primary" :disabled="blocked || !!busy" @click="onZip">Download handoff (.zip)</button>
+            <button :disabled="blocked || !!busy" title="One self-contained prompt: HANDOFF.md + spec, no images" @click="onCopyPrompt">Copy prompt for Claude Code</button>
             <button class="link" :disabled="!!busy" @click="onMd">Just HANDOFF.md</button>
           </div>
           <p v-if="busy" class="busy">{{ busy }}</p>
@@ -169,7 +167,7 @@ function goToProblems() {
         </section>
 
         <section class="right">
-          <h3>Preview: HANDOFF.md</h3>
+          <h3>What the agent reads</h3>
           <pre class="md">{{ preview }}</pre>
         </section>
       </div>
@@ -177,52 +175,29 @@ function goToProblems() {
 
     <!-- off-screen mockup stage: one screen, one platform, no editor chrome -->
     <div v-if="job" class="stage-wrap" aria-hidden="true">
-      <div ref="stage" class="mock skin" :class="['skin-' + job.target, job.screen.surface]" :style="{ width: paneWidth(job.target) + 'px', ...themeVars(p.theme) }">
-        <!-- WearTAK shows a dialog as its one plugin page: no dialog chrome, no close box -->
-        <div v-if="!bannerIsTitleBar(p, job.screen, job.target)" :class="job.screen.surface === 'dialog' && job.target !== 'weartak' ? 'd-title' : 'p-title'">
-          <span>{{ job.screen.surface === 'settings' && job.target === 'atak' ? `Settings › ${job.screen.title}` : job.screen.title }}</span>
-          <span v-if="job.screen.surface !== 'dialog' && job.target !== 'weartak'" class="mx">✕</span>
-        </div>
-        <BannerView v-if="bannerFor(p, job.screen, job.target)" :look="bannerFor(p, job.screen, job.target)!" />
-        <div class="mbody"><CanvasNode :node="job.screen.root" :ctx="{ project: p }" is-root ghost mockup :target="job.target" :tab="job.tab" /></div>
-        <div v-if="job.screen.surface === 'dialog' && job.target !== 'weartak'" class="d-buttons">
-          <template v-if="job.target === 'atak'"><span>CANCEL</span><span>OK</span></template>
-          <template v-else><span class="k-btn">Cancel</span><span class="k-btn primary">OK</span></template>
-        </div>
-      </div>
+      <div ref="stage"><ScreenMock :project="p" :screen="job.screen" :target="job.target" :tab="job.tab" :width="paneWidth(job.target)" /></div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-.dlg { background: var(--panel); color: var(--fg); border-radius: 10px; width: min(1100px, 100%); max-height: 92vh; display: flex; flex-direction: column; padding: 14px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
-header { display: flex; justify-content: space-between; align-items: center; }
-h2 { margin: 0; font-size: 18px; }
-h3 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
-.cols { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; min-height: 0; flex: 1; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; overflow: auto; } }
-.left { overflow: auto; padding-right: 4px; }
-.right { display: flex; flex-direction: column; min-height: 0; }
-.checks { list-style: none; padding: 0; margin: 0; font-size: 13px; }
-.checks > li { padding: 3px 0; }
+.dlg { max-width: 1100px; }
+.cols { display: grid; grid-template-columns: 400px minmax(0, 1fr); min-height: 0; flex: 1; border-top: 1px solid var(--line); }
+.left { overflow: auto; padding: 18px 24px 22px; }
+.right { display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-radius: 0 0 6px 0; padding: 18px 0 0 24px; }
+h3 { margin: 24px 0 8px; } h3:first-child { margin-top: 0; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks > li { padding: 3px 0; } .checks svg { vertical-align: -3px; margin-right: 8px; }
 .good { color: var(--ok); } .bad { color: var(--err); } .meh { color: var(--warn); }
-.errs { margin: 4px 0 0 14px; padding: 0; font-size: 12px; color: var(--fg); }
-textarea, .starter input { font: inherit; font-size: 12px; width: 100%; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
-.starter { display: grid; grid-template-columns: 80px 1fr; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; }
-.chk { display: flex; gap: 6px; font-size: 12px; align-items: center; }
-.actions { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
-button { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
-button:disabled { opacity: .45; cursor: default; }
-.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-.link { border: 0; background: none; color: var(--accent); padding: 2px 0; font-size: 12px; text-align: left; }
-.busy { color: var(--accent); font-size: 12px; } .done { color: var(--ok); font-size: 12px; }
-.muted { color: var(--muted); font-size: 11px; }
-.md { flex: 1; min-height: 300px; overflow: auto; margin: 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+.errs { margin: 6px 0 0 24px; padding: 0; color: var(--fg); }
+.starter { display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin: 7px 0; }
+.chk { display: flex; gap: 9px; align-items: flex-start; margin: 7px 0; } .chk input { margin-top: 2px; }
+.actions { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+.actions button:not(.link) { padding: 10px 14px; font-size: 15px; }
+.actions .link { align-self: flex-start; }
+.busy { color: var(--accent); } .done { color: var(--ok); }
+.muted { color: var(--muted); font-size: 12.5px; }
+.md { flex: 1; min-height: 300px; overflow: auto; margin: 0; padding: 0 24px 24px 0; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
 .stage-wrap { position: fixed; left: -20000px; top: 0; }
-.mock { display: flex; flex-direction: column; }
-.mock .mbody { padding: 22px 10px 12px; display: flex; flex-direction: column; }
-.mock .mx { color: #888; font-weight: 400; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; overflow: auto; } .left { overflow: visible; padding: 16px; } .right { padding-left: 16px; } }
 </style>
