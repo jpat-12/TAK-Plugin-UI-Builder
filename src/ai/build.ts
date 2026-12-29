@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { EMITTERS } from '../emit';
 import { camel, csIdent, javaIdent, jsIdent, pascal } from '../emit/common';
 import { buildHandoff } from '../export/handoff';
+import { EDITION, hasEdition, MIL_PROMPT } from '../export/edition';
 import { handoffFiles } from '../export/package';
 import type { Project, Target } from '../spec/types';
 import { TARGET_NAMES } from '../spec/validate';
@@ -263,7 +264,7 @@ export function buildReport(p: Project, t: Target, reply: BuildReply, check: Bui
 
 export function finishPrompt(p: Project, t: Target): string {
   return [
-    `Finish the TAK plugin "${flat(p.meta.name)}" (${p.meta.packageId}) for ${TARGET_NAMES[t]}.`,
+    `Finish the TAK plugin "${flat(p.meta.name)}" (${p.meta.packageId}) for ${TARGET_NAMES[t]}.${EDITION === 'mil' && hasEdition(t) ? ` ${MIL_PROMPT}` : ''}`,
     '',
     `Read BUILD-REPORT.md, then HANDOFF.md. The screens, state and actions are already in scaffold/${t}/. What is missing is the project around them and the Host interface.`,
     '',

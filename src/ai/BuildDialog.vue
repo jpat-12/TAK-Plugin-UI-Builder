@@ -7,6 +7,7 @@ import JSZip from 'jszip';
 import { useProject } from '../store/project';
 import Icon from '../app/Icon.vue';
 import { buildOpen } from '../app/ui';
+import { EDITION, editionTag } from '../export/edition';
 import { slugOf } from '../export/package';
 import { TARGET_NAMES } from '../spec/validate';
 import type { Target } from '../spec/types';
@@ -62,7 +63,7 @@ async function build() {
 async function download() {
   if (!result.value) return;
   const { reply, check } = result.value;
-  const name = `${slugOf(store.project)}-${target.value}-source`;
+  const name = `${slugOf(store.project)}${editionTag(EDITION)}-${target.value}-source`;
   const zip = new JSZip();
   const dir = zip.folder(name)!;
   for (const [path, data] of Object.entries(buildFiles(store.project, target.value, reply, check, new Date().toISOString().slice(0, 10), MODEL))) dir.file(path, data);

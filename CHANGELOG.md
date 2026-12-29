@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.1
+
+- **A MIL version at `/mil/`.** The same builder, for people whose plugin goes on the MIL edition of TAK. Its packages
+  tell the developer or coding agent to build and sign for MIL instead of CIV, with the exact steps for ATAK, and the
+  zip has `mil` in its name. It keeps its own project list. Project files open in both.
+- The normal builder and its packages don't change.
+
+**Good to know:** the builder doesn't sign anything, in either version. Signing happens when the finished plugin is
+built. For TAKX, WinTAK and WearTAK the package says to use the MIL edition but has no checked steps for it.
+**Not tested yet:** a plugin from a MIL package, built with a MIL SDK and loaded in ATAK-MIL.
+
 ## 2.0.0
 
 The new look from 1.0.2 is now version 2.0.0.
