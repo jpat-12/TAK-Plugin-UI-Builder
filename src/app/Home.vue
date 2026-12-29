@@ -5,6 +5,7 @@ import { TARGET_NAMES } from '../spec/validate';
 import { useProject } from '../store/project';
 import { startTour } from '../tour/state';
 import { CHANNEL } from './channel';
+import { EDITION } from '../export/edition';
 import { ago, type LibraryEntry } from './library';
 import { downloadProject, readProjectFile } from './openFile';
 import { library, openFromLibrary, startProject } from './projects';
@@ -78,7 +79,8 @@ async function onOpenFile(ev: Event) {
       <div>
         <h1>TAK Plugin UI Builder</h1>
         <span v-if="CHANNEL === 'dev'" class="devtag">Dev preview</span>
-        <p class="lead">Draw the screens of a TAK plugin by dragging parts into place. Then hand the design to a developer or a coding agent to build.</p>
+        <span v-if="EDITION === 'mil'" class="devtag mil">MIL edition</span>
+        <p class="lead">Draw the screens of a TAK plugin by dragging parts into place. Then hand the design to a developer or a coding agent to build<template v-if="EDITION === 'mil'"> and sign for the MIL edition of TAK</template>.</p>
       </div>
       <div class="actions">
         <button class="primary" data-tour="home-new" @click="newProject('pick')"><Icon name="plus" />New project</button>
@@ -128,6 +130,8 @@ async function onOpenFile(ev: Event) {
 .margin { display: flex; flex-direction: column; gap: 28px; padding: 40px 32px 28px; overflow: auto; }
 .lead { margin: 14px 0 0; font-size: 16px; line-height: 1.45; }
 .devtag { display: inline-block; margin-top: 10px; font-weight: 650; color: var(--mark-fg); background: var(--mark); border-radius: 3px; padding: 1px 7px; }
+.mil { color: var(--accent-fg); background: var(--accent); }
+.devtag + .mil { margin-left: 6px; }
 .actions { display: flex; flex-direction: column; gap: 8px; }
 .actions button:not(.link) { justify-content: flex-start; gap: 10px; padding: 10px 14px; font-size: 15px; }
 .actions .link { align-self: flex-start; margin-top: 6px; font-size: 15px; }

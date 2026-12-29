@@ -13,7 +13,8 @@ import { frameFor } from '../canvas/view';
 import { TARGET_NAMES } from '../spec/validate';
 import type { Screen, Target } from '../spec/types';
 import { buildHandoff, buildPrompt } from './handoff';
-import { buildZip, slugOf, tabsOf, type RenderedMockup } from './package';
+import { buildZip, handoffName, tabsOf, type RenderedMockup } from './package';
+import { EDITION } from './edition';
 import { exportOpen } from './state';
 
 const store = useProject();
@@ -76,8 +77,8 @@ async function onZip() {
   try {
     const shots = withMockups.value ? await renderMockups() : [];
     busy.value = 'Building zip…';
-    download(await buildZip(p.value, today(), shots, withScaffold.value), `${slugOf(p.value)}-handoff.zip`);
-    done.value = `Downloaded ${slugOf(p.value)}-handoff.zip. Unzip it, open the folder in Claude Code, and paste PROMPT.md.`;
+    download(await buildZip(p.value, today(), shots, withScaffold.value), `${handoffName(p.value)}.zip`);
+    done.value = `Downloaded ${handoffName(p.value)}.zip. Unzip it, open the folder in Claude Code, and paste PROMPT.md.`;
   } catch (e) {
     console.warn('[takui] export failed', e);
     done.value = `Export failed: ${(e as Error).message}`;
@@ -123,6 +124,7 @@ function goToProblems() {
 
       <div class="cols">
         <section class="left">
+          <p v-if="EDITION === 'mil'" class="edition"><b>MIL edition.</b> The package tells whoever builds it to build and sign for MIL, not CIV. The builder doesn't sign anything itself.</p>
           <h3>Checks</h3>
           <ul class="checks">
             <li :class="blocked ? 'bad' : 'good'">
@@ -186,6 +188,8 @@ function goToProblems() {
 .left { overflow: auto; padding: 18px 24px 22px; }
 .right { display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-radius: 0 0 6px 0; padding: 18px 0 0 24px; }
 h3 { margin: 24px 0 8px; } h3:first-child { margin-top: 0; }
+.edition { margin: 0 0 18px; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--bg); }
+.edition + h3 { margin-top: 0; }
 .checks { list-style: none; padding: 0; margin: 0; }
 .checks > li { padding: 3px 0; } .checks svg { vertical-align: -3px; margin-right: 8px; }
 .good { color: var(--ok); } .bad { color: var(--err); } .meh { color: var(--warn); }

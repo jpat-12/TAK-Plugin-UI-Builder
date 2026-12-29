@@ -63,6 +63,9 @@ and send the changes back to the code.
   source code for a developer to finish and compile, not a plugin you can install.
 - **The previews are close, not exact.** Check the finished plugin in the real app.
 - **Spell check** knows US English only.
+- **Building for the MIL edition of TAK?** Use the [MIL version](https://jpat-12.github.io/TAK-Plugin-UI-Builder/mil/).
+  It is the same builder, but its packages say to build and sign for MIL instead of CIV. The builder itself signs
+  nothing. It keeps its own list of projects; **Save file** and **Open a file…** move one across.
 - **Try what's coming next** in the [dev preview](https://jpat-12.github.io/TAK-Plugin-UI-Builder/dev/). It saves its
   projects separately, so it can't change yours.
 

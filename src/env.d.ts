@@ -9,4 +9,6 @@ declare module '*.vue' {
 interface ImportMetaEnv {
   /** "dev" for the dev preview build (served at /dev/); unset for the live site */
   readonly VITE_CHANNEL?: string;
+  /** "mil" for the MIL build (served at /mil/); unset for CIV */
+  readonly VITE_EDITION?: string;
 }

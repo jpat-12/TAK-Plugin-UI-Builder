@@ -163,6 +163,9 @@ describe('autosave keys (live vs dev preview)', () => {
     const { storageKeyFor } = await import('../src/app/channel');
     expect(storageKeyFor('live')).toBe('takui:v1');
     expect(storageKeyFor('dev')).not.toBe(storageKeyFor('live'));
+    expect(storageKeyFor('dev')).toBe('takui-dev:v1');
+    const keys = [storageKeyFor('live'), storageKeyFor('dev'), storageKeyFor('live', 'mil'), storageKeyFor('dev', 'mil')];
+    expect(new Set(keys).size).toBe(4);
   });
   it('a project saved by the previous version (no colors, icon or banner) loads unchanged', () => {
     const before = JSON.parse(readFileSync('test/fixtures/event-cad.takui.json', 'utf8'));
