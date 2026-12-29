@@ -21,3 +21,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: VITE_CHANNEL=dev npm run build
+      - run: VITE_CHANNEL=dev VITE_EDITION=mil npm run build -- --outDir dist/mil

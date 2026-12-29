@@ -1,6 +1,7 @@
 # Builds the static site and deploys it to GitHub Pages (PLAN.md D6). One Pages site holds both:
 #   <site>/      the live builder, from main
-#   <site>/dev/  the dev preview, from the dev branch (own autosave key, "DEV PREVIEW" tag)
+#   <site>/mil/  the same live builder for the MIL edition of TAK (VITE_EDITION=mil)
+#   <site>/dev/  the dev preview, from the dev branch (own autosave key, "DEV PREVIEW" tag); /dev/mil/ is its MIL copy
 #   <site>/weartak/  the WearTAK review copy, from the weartak branch (own key, "WEARTAK PREVIEW")
 # Runs on pushes to main, and after "Dev branch check" passes on dev or "WearTAK branch check"
 # passes on weartak: workflow_run always runs
@@ -68,13 +69,14 @@ jobs:
           node-version: 20
       - name: Build live (main)
         working-directory: live
-        run: npm ci && npm run build
+        run: npm ci && npm run build && VITE_EDITION=mil npm run build -- --outDir dist/mil
       - name: Build dev preview into /dev/
         if: steps.dev.outcome == 'success'
         working-directory: dev
         run: |
           npm ci
           VITE_CHANNEL=dev npm run build
+          VITE_CHANNEL=dev VITE_EDITION=mil npm run build -- --outDir dist/mil
           cp -r dist ../live/dist/dev
       - name: Add the WearTAK review copy at /weartak/
         continue-on-error: true   # no artifact when the weartak build failed: deploy without it

@@ -53,7 +53,7 @@ src/
                               build.ts ("Build plugin": prompt, which file Claude writes per platform, checks,
                               BUILD-REPORT.md; pure), client.ts (the two Messages API calls, lazy-loaded),
                               keys.ts, KeyField.vue, DraftDialog.vue, BuildDialog.vue
-  export/                     handoff.ts (HANDOFF.md + prompts, pure), platforms.ts (per-platform agent guidance),
+  export/                     edition.ts (CIV or MIL, set by VITE_EDITION at build time; /mil/ is the MIL build), handoff.ts (HANDOFF.md + prompts, pure), platforms.ts (per-platform agent guidance),
                               package.ts (zip contents, per-tab mockup naming), ExportDialog.vue (checks,
                               notes, starters, preview, off-screen mockup capture via html-to-image)
   inspector/                  NodeInspector (props, data, events→actions, visibility, per-platform hide),

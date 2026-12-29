@@ -7,6 +7,7 @@ import { buildOpen, draftOpen, signals, wizardOpen } from './ui';
 import { startTour } from '../tour/state';
 import { exportOpen } from '../export/state';
 import { CHANNEL } from './channel';
+import { EDITION } from '../export/edition';
 import { downloadProject, readProjectFile } from './openFile';
 import { goHome, startProject } from './projects';
 import Icon from './Icon.vue';
@@ -35,6 +36,7 @@ function onSave() {
     <strong class="name">{{ store.project.meta.name || 'Untitled' }}</strong>
     <span class="ver">{{ store.project.meta.version }}</span>
     <span v-if="CHANNEL === 'dev'" class="devtag" title="Preview of upcoming features. Projects here are kept separate from the live site; use Save file to keep anything important.">Dev preview</span>
+    <span v-if="EDITION === 'mil'" class="devtag mil" title="Packages from this page are set up for the MIL edition of TAK. Projects here are kept separate from the CIV site.">MIL</span>
     <div class="tools">
       <span class="grp">
         <button class="quiet sq" :disabled="!store.canUndo" title="Undo (Ctrl+Z)" aria-label="Undo" @click="store.undo()"><Icon name="undo" /></button>
@@ -62,6 +64,7 @@ function onSave() {
 .name { font: 650 18px/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 60px; }
 .ver { color: var(--muted); font-variant-numeric: tabular-nums; }
 .devtag { font-weight: 650; color: var(--mark-fg); background: var(--mark); border-radius: 3px; padding: 1px 7px; white-space: nowrap; }
+.mil { color: var(--accent-fg); background: var(--accent); }
 .tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .tools button { white-space: nowrap; }
 .grp { display: flex; padding-right: 8px; border-right: 1px solid var(--line); }
