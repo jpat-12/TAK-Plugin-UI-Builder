@@ -9,7 +9,9 @@
 
 import { componentSpec } from '../../spec/catalog';
 import { hiddenOn, withOverrides } from '../../spec/overrides';
-import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../../spec/types';
+import { bannerIsTitleBar } from '../../spec/banner';
+import { isPhoneRow, isSegmented, isStacked, phoneGroups, styleOn } from '../../spec/style';
+import type { ContainerNode, ElementNode, Node, Project, Screen, StateField, Style } from '../../spec/types';
 import { androidStr, camel, commentSafe, lookOf, snake, tableColumns, xmlEsc } from '../common';
 
 /** wrap = the FrameLayout around anything with a show-when rule, so the whole thing (label included) hides */
@@ -64,6 +66,8 @@ interface Ctx {
   lists: ListRec[];
   rows: { name: string; xml: string }[];
   scope: StateField | undefined;
+  /** the designer's style (spec/style.ts); its shapes are the drawables in style.ts */
+  style: Style | undefined;
 }
 
 export function str(res: ResSink, id: string, prop: string, value: string): string {
@@ -96,12 +100,22 @@ function open(tag: string, attrs: Attrs, indent: string, selfClose: boolean): st
 
 /** banner: put the plugin's banner layout (see bannerXml) on top of this screen */
 export function planScreen(p: Project, screen: Screen, res: ResSink, banner = false): ScreenPlan {
-  const ctx: Ctx = { p, res, views: [], lists: [], rows: [], scope: undefined };
+  const style = styleOn(p, screen, 'atak');
+  const ctx: Ctx = { p, res, views: [], lists: [], rows: [], scope: undefined, style };
   const layout = `${res.prefix}_screen_${snake(screen.id)}`;
-  let body = emit(ctx, withOverrides(screen.root, 'atak'), banner ? '    ' : '', { dir: 'v', first: true, gap: 0, root: true, ns: !banner });
-  if (banner) {
-    body = [open('LinearLayout', [[NS, undefined], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical']], '', false),
-      `    <include layout="@layout/${res.prefix}_banner" />`, ...body, '</LinearLayout>'];
+  // the phone style brings its own background and large page title (an ATAK pane has no title bar)
+  const phone = style === 'phone';
+  const wrap = banner || phone;
+  let body = emit(ctx, withOverrides(screen.root, 'atak'), wrap ? '    ' : '', { dir: 'v', first: true, gap: 0, root: true, ns: !wrap });
+  if (wrap) {
+    const head = lookOf(p).header;
+    const title = phone && screen.surface !== 'dialog' && !bannerIsTitleBar(p, screen, 'atak')
+      ? [open('TextView', [['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:paddingStart', DP(16)], ['android:paddingEnd', DP(16)], ['android:paddingTop', DP(14)], ['android:paddingBottom', DP(head ? 10 : 2)],
+        ['android:text', str(res, screen.id, 'page_title', screen.title)], ['android:textSize', '25sp'], ['android:textStyle', 'bold'],
+        ['android:textColor', `@color/${res.prefix}_${head ? 'header_text' : 'text'}`], ['android:background', head ? `@color/${res.prefix}_header` : undefined]], '    ', true)]
+      : [];
+    body = [open('LinearLayout', [[NS, undefined], ['android:layout_width', 'match_parent'], ['android:layout_height', phone && screen.surface !== 'dialog' ? 'match_parent' : 'wrap_content'], ['android:orientation', 'vertical'], ['android:background', phone ? `@color/${res.prefix}_bg` : undefined]], '', false),
+      ...title, ...(banner ? [`    <include layout="@layout/${res.prefix}_banner" />`] : []), ...body, '</LinearLayout>'];
   }
   const xml = `<?xml version="1.0" encoding="utf-8"?>\n<!-- ${commentSafe(`Screen "${screen.title}" (#${screen.id}). Inflate with PluginLayoutInflater, then wrap in ${pascalScreen(screen)}Views.`)} -->\n${body.join('\n')}\n`;
   return { screen, layout, xml, views: ctx.views, lists: ctx.lists, rows: ctx.rows };
@@ -110,7 +124,8 @@ export function planScreen(p: Project, screen: Screen, res: ResSink, banner = fa
 export const pascalScreen = (s: Screen) => camel(s.id).replace(/^./, (c) => c.toUpperCase());
 
 /** ns: the root carries the android namespace (false when a banner wrapper above it does) */
-interface Pos { dir: 'v' | 'h'; first: boolean; gap: number; root?: boolean; fill?: boolean; ns?: boolean }
+/** row: inside one of the phone style's groups */
+interface Pos { dir: 'v' | 'h'; first: boolean; gap: number; root?: boolean; fill?: boolean; ns?: boolean; row?: boolean }
 
 /** Size + spacing attributes a child gets from its parent */
 function place(pos: Pos, n: Node, defaultW: 'match' | 'wrap'): Attrs {
@@ -146,15 +161,49 @@ function emit(ctx: Ctx, n: Node, indent: string, pos: Pos): string[] {
   return [
     `${indent}<!-- ${commentSafe(`#${node.id} is shown only when ${v.key} ${v.op}${v.value !== undefined ? ` ${v.value}` : ''} (applied in Java)`)} -->`,
     open('FrameLayout', [['android:id', track(ctx, node, 'FrameLayout', 'wrap', 'wrap')], ...place(pos, node, node.kind === 'container' ? 'match' : pos.dir === 'h' ? 'wrap' : 'match')], indent, false),
-    ...inner(indent + '    ', { dir: 'v', first: true, gap: 0 }),
+    ...inner(indent + '    ', { dir: 'v', first: true, gap: 0, row: pos.row }),
     `${indent}</FrameLayout>`,
   ];
 }
 
 function children(ctx: Ctx, c: ContainerNode, indent: string, dir: 'v' | 'h'): string[] {
   const gap = typeof c.props.gap === 'number' ? c.props.gap : 8;
+  if (ctx.style === 'phone' && dir === 'v' && !ctx.scope && c.type !== 'list') return groupedChildren(ctx, c, indent, Math.max(gap, 12));
   return c.children.flatMap((ch, i) => emit(ctx, ch, indent, { dir, first: i === 0, gap }));
 }
+
+/** Phone style: neighboring fields share one rounded group. The group draws the hairlines itself
+ *  (showDividers skips rows that are hidden), and it replaces the design's own dividers. */
+function groupedChildren(ctx: Ctx, c: ContainerNode, indent: string, gap: number): string[] {
+  const out: string[] = [];
+  let first = true;
+  for (const g of phoneGroups(c, 'atak')) {
+    const shown = g.filter((ch) => !hiddenOn(withOverrides(ch, 'atak'), 'atak'));
+    if (shown[0]?.type === 'divider') continue;
+    if (shown[0] && isPhoneRow(shown[0])) {
+      out.push(open('LinearLayout', [['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:layout_marginTop', first ? undefined : DP(gap)], ['android:orientation', 'vertical'],
+        ['android:background', `@drawable/${ctx.res.prefix}_section_bg`], ['android:divider', `@drawable/${ctx.res.prefix}_group_divider`], ['android:showDividers', 'middle']], indent, false));
+      out.push(...g.flatMap((ch) => emit(ctx, ch, indent + '    ', { dir: 'v', first: true, gap: 0, row: true })), `${indent}</LinearLayout>`);
+    } else out.push(...g.flatMap((ch) => emit(ctx, ch, indent, { dir: 'v', first, gap })));
+    if (shown.length) first = false;
+  }
+  return out;
+}
+
+/** Padding of a row in a group */
+const ROW_PAD: Attrs = [['android:paddingStart', DP(14)], ['android:paddingEnd', DP(14)], ['android:minHeight', DP(48)]];
+
+/** A styled button: the shape is a drawable, so it replaces the platform background and its tint */
+function buttonLook(ctx: Ctx, kind: string): Attrs {
+  const at = (n: string) => `@color/${ctx.res.prefix}_${n}`;
+  const text: Attrs = [['android:textAllCaps', 'false'], ['android:textStyle', 'bold'], ['android:textSize', '15sp'], ['android:minHeight', DP(48)]];
+  if (kind === 'subtle') return [...text, ['android:textColor', at('accent')], ['style', '?android:attr/borderlessButtonStyle']];
+  const fill = kind === 'primary' || kind === 'danger' ? kind : 'secondary';
+  return [...text, ['android:background', `@drawable/${ctx.res.prefix}_btn_${fill}`], ['android:stateListAnimator', '@null'], ['android:paddingStart', DP(20)], ['android:paddingEnd', DP(20)],
+    ['android:textColor', fill === 'primary' && lookOf(ctx.p).primary ? at('primary_text') : '#FFFFFF']];
+}
+/** A styled input box (outside a group) */
+const boxLook = (ctx: Ctx): Attrs => [['android:background', `@drawable/${ctx.res.prefix}_input_bg`], ['android:paddingStart', DP(14)], ['android:paddingEnd', DP(14)], ['android:paddingTop', DP(10)], ['android:paddingBottom', DP(10)], ['android:minHeight', DP(44)]];
 
 const containerId = (_ctx: Ctx, c: ContainerNode) => `@+id/${snake(c.id)}`;
 
@@ -170,7 +219,8 @@ export const ALERT_COLORS: Record<string, { bg: string; fg: string }> = {
 function container(ctx: Ctx, c: ContainerNode, ind: string, pos: Pos): string[] {
   const i2 = ind + '    ';
   const out: string[] = [];
-  const pad: Attrs = pos.root ? [['android:padding', DP(8)]] : [];
+  const pad: Attrs = pos.root ? [['android:padding', DP(ctx.style ? 14 : 8)]] : [];
+  const phone = ctx.style === 'phone';
   switch (c.type) {
     case 'stack':
     case 'row': {
@@ -199,15 +249,19 @@ function container(ctx: Ctx, c: ContainerNode, ind: string, pos: Pos): string[] 
       return out;
     }
     case 'section': {
-      out.push(open('LinearLayout', [['android:id', containerId(ctx, c)], ...place(pos, c, 'match'), ['android:orientation', 'vertical'], ['android:background', `@drawable/${ctx.res.prefix}_section_bg`], ['android:padding', DP(8)]], ind, false));
-      if (c.props.title) out.push(open('TextView', [['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:layout_marginBottom', DP(6)], ['android:text', str(ctx.res, c.id, 'title', String(c.props.title))], ['android:textAllCaps', 'true'], ['android:textStyle', 'bold'], ['android:textSize', '12sp'], ['android:textColor', `@color/${ctx.res.prefix}_accent`]], i2, true));
+      out.push(open('LinearLayout', [['android:id', containerId(ctx, c)], ...place(pos, c, 'match'), ['android:orientation', 'vertical'], ...(phone ? [] : [['android:background', `@drawable/${ctx.res.prefix}_section_bg`], ['android:padding', DP(ctx.style ? 14 : 8)]] as Attrs)], ind, false));
+      if (c.props.title) {
+        out.push(open('TextView', [['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:layout_marginBottom', DP(6)], ['android:text', str(ctx.res, c.id, 'title', String(c.props.title))],
+          ...(phone ? [['android:paddingStart', DP(14)], ['android:textSize', '14sp'], ['android:textColor', `@color/${ctx.res.prefix}_muted`]] as Attrs
+            : [['android:textAllCaps', ctx.style ? undefined : 'true'], ['android:textStyle', 'bold'], ['android:textSize', ctx.style ? '14sp' : '12sp'], ['android:textColor', `@color/${ctx.res.prefix}_accent`]] as Attrs)], i2, true));
+      }
       out.push(...children(ctx, c, i2, 'v'), `${ind}</LinearLayout>`);
       return out;
     }
     case 'collapsible': {
-      out.push(open('LinearLayout', [['android:id', containerId(ctx, c)], ...place(pos, c, 'match'), ['android:orientation', 'vertical'], ['android:background', `@drawable/${ctx.res.prefix}_section_bg`]], ind, false));
+      out.push(open('LinearLayout', [['android:id', containerId(ctx, c)], ...place(pos, c, 'match'), ['android:orientation', 'vertical'], ['android:background', phone ? undefined : `@drawable/${ctx.res.prefix}_section_bg`]], ind, false));
       out.push(open('TextView', [['android:id', track(ctx, c, 'TextView', 'header', 'header')], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:padding', DP(10)], ['android:text', str(ctx.res, c.id, 'title', String(c.props.title ?? ''))], ['android:textStyle', 'bold'], ['android:clickable', 'true'], ['android:focusable', 'true']], i2, true));
-      out.push(open('LinearLayout', [['android:id', track(ctx, c, 'LinearLayout', 'body', 'body')], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical'], ['android:padding', DP(8)], ['android:visibility', c.props.startOpen === false ? 'gone' : 'visible']], i2, false));
+      out.push(open('LinearLayout', [['android:id', track(ctx, c, 'LinearLayout', 'body', 'body')], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical'], ['android:padding', phone ? undefined : DP(8)], ['android:visibility', c.props.startOpen === false ? 'gone' : 'visible']], i2, false));
       out.push(...children(ctx, c, i2 + '    ', 'v'), `${i2}</LinearLayout>`, `${ind}</LinearLayout>`);
       return out;
     }
@@ -249,7 +303,7 @@ function listView(ctx: Ctx, node: Node, ind: string, pos: Pos, isTable: boolean,
   const emptyText = String(node.props.emptyText ?? 'Nothing here yet');
   const out: string[] = [];
   const i2 = ind + '    ';
-  out.push(open('LinearLayout', [...place(pos, node, 'match'), ['android:orientation', 'vertical']], ind, false));
+  out.push(open('LinearLayout', [...place(pos, node, 'match'), ['android:orientation', 'vertical'], ...(ctx.style === 'phone' ? [['android:background', `@drawable/${ctx.res.prefix}_section_bg`], ['android:padding', isTable ? DP(8) : undefined]] as Attrs : [])], ind, false));
   if (isTable) {
     out.push(open('LinearLayout', [['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'horizontal'], ['android:paddingBottom', DP(4)]], i2, false));
     for (const col of columns) out.push(open('TextView', [['android:layout_width', '0dp'], ['android:layout_height', 'wrap_content'], ['android:layout_weight', '1'], ['android:text', str(ctx.res, `${node.id}-${col}`, 'header', col)], ['android:textStyle', 'bold'], ['android:textColor', `@color/${ctx.res.prefix}_accent`]], i2 + '    ', true));
@@ -274,7 +328,7 @@ function listView(ctx: Ctx, node: Node, ind: string, pos: Pos, isTable: boolean,
     rowBody.push('</LinearLayout>');
   } else {
     const c = node as ContainerNode;
-    rowBody = [open('LinearLayout', [[NS, undefined], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical'], ['android:padding', DP(8)]], '', false)];
+    rowBody = [open('LinearLayout', [[NS, undefined], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:orientation', 'vertical'], ['android:padding', DP(ctx.style === 'phone' ? 12 : 8)]], '', false)];
     rowBody.push(...c.children.flatMap((ch, i) => emit(rowCtx, ch, '    ', { dir: 'v', first: i === 0, gap: 6 })));
     rowBody.push('</LinearLayout>');
   }
@@ -287,6 +341,16 @@ function listView(ctx: Ctx, node: Node, ind: string, pos: Pos, isTable: boolean,
 function labelled(ctx: Ctx, node: ElementNode, ind: string, pos: Pos, inner: (i: string) => string[]): string[] {
   const label = typeof node.props.label === 'string' && node.props.label ? node.props.label : undefined;
   if (!label || ['checkbox', 'toggle'].includes(node.type)) return inner(ind);
+  if (pos.row) {
+    // label on the left, value on the right; values that need the width go under it
+    const stacked = isStacked(node);
+    return [
+      open('LinearLayout', [...place(pos, node, 'match'), ['android:orientation', stacked ? 'vertical' : 'horizontal'], ['android:gravity', stacked ? undefined : 'center_vertical'], ...ROW_PAD, ...(stacked ? [['android:paddingTop', DP(12)], ['android:paddingBottom', DP(12)]] as Attrs : [])], ind, false),
+      open('TextView', [['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], [stacked ? 'android:layout_marginBottom' : 'android:layout_marginEnd', DP(stacked ? 4 : 14)], ['android:text', str(ctx.res, node.id, 'label', label)], ['android:textSize', '15sp'], ['android:textColor', `@color/${ctx.res.prefix}_text`]], ind + '    ', true),
+      ...inner(ind + '    '),
+      `${ind}</LinearLayout>`,
+    ];
+  }
   return [
     open('LinearLayout', [...place(pos, node, 'match'), ['android:orientation', 'vertical']], ind, false),
     open('TextView', [['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'label', label)], ['android:textSize', '12sp'], ['android:textColor', `@color/${ctx.res.prefix}_muted`]], ind + '    ', true),
@@ -304,7 +368,10 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
   const comment = node.visibleWhen ? [`${ind}<!-- ${commentSafe(`#${node.id}: shown only when ${node.visibleWhen.key} ${node.visibleWhen.op} ${node.visibleWhen.value ?? ''} (applied in Java)`)} -->`] : [];
   // inner elements of a labelled wrapper sit flush; the wrapper takes the parent's spacing
   const wrapped = typeof p.label === 'string' && p.label && !['checkbox', 'toggle'].includes(node.type);
-  const own = (w: 'match' | 'wrap'): Attrs => (wrapped ? [['android:layout_width', w === 'match' ? 'match_parent' : 'wrap_content'], ['android:layout_height', 'wrap_content']] : place(pos, node, w));
+  /** a value on the right of its label takes the width the label leaves */
+  const beside = pos.row && wrapped && !isStacked(node);
+  const at = (n: string) => `@color/${ctx.res.prefix}_${n}`;
+  const own = (w: 'match' | 'wrap'): Attrs => (beside ? [['android:layout_width', '0dp'], ['android:layout_height', 'wrap_content'], ['android:layout_weight', '1']] : wrapped ? [['android:layout_width', w === 'match' ? 'match_parent' : 'wrap_content'], ['android:layout_height', 'wrap_content']] : place(pos, node, w));
   const single = (tag: string, role: Role, attrs: Attrs, w: 'match' | 'wrap' = 'match'): string[] =>
     labelled(ctx, node, ind, pos, (i) => [open(tag, [['android:id', track(ctx, node, tag, role)], ...own(w), ...attrs], i, true)]);
 
@@ -329,6 +396,12 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
         : node.type === 'contact-picker' ? 'Choose contact…' : node.type === 'cot-type-picker' ? 'Choose type…'
           : node.type === 'datetime' ? 'Pick date/time…' : node.type === 'color-picker' ? 'Pick color…' : s('label', 'Map item');
       const style = s('style', 'primary');
+      if (ctx.style) {
+        lines = single('Button', 'action', [['android:text', str(ctx.res, node.id, 'text', text)],
+          ...(pos.row ? [['android:background', '?android:attr/selectableItemBackground'], ['android:gravity', 'end|center_vertical'], ['android:textAllCaps', 'false'], ['android:textColor', at('accent')], ['android:minHeight', DP(48)], ...(wrapped ? [] : ROW_PAD.slice(0, 2))] as Attrs
+            : buttonLook(ctx, node.type === 'button' ? style : 'secondary'))], pos.dir === 'h' || !p.fullWidth ? 'wrap' : 'match');
+        break;
+      }
       lines = single('Button', 'action', [['android:text', str(ctx.res, node.id, 'text', text)],
         ['android:backgroundTint', style === 'danger' ? `@color/${ctx.res.prefix}_danger` : style === 'primary' && node.type === 'button' ? `@color/${ctx.res.prefix}_primary` : undefined],
         ['android:textColor', style === 'primary' && node.type === 'button' && lookOf(ctx.p).primary ? `@color/${ctx.res.prefix}_primary_text` : undefined],
@@ -346,25 +419,51 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
       const readOnly = node.type === 'coordinate-field' && p.readOnly === true;
       const inputType = node.type === 'number-input' ? 'numberDecimal|numberSigned' : area ? 'textMultiLine|textCapSentences' : 'text';
       lines = readOnly
-        ? single('TextView', 'main', [['android:fontFamily', 'monospace']])
+        ? single('TextView', 'main', [['android:fontFamily', 'monospace'], ['android:gravity', beside ? 'end' : undefined], ...(pos.row && !wrapped ? ROW_PAD : [])])
         : single('EditText', 'input', [['android:inputType', inputType], ['android:hint', s('placeholder') ? textRes('placeholder') : node.type === 'coordinate-field' ? str(ctx.res, node.id, 'placeholder', 'MGRS or lat, lon') : undefined],
-          ['android:minLines', area ? Number(p.rows ?? 3) : undefined], ['android:gravity', area ? 'top|start' : undefined], ['android:fontFamily', node.type === 'coordinate-field' ? 'monospace' : undefined]]);
+          ['android:minLines', area ? Number(p.rows ?? 3) : undefined], ['android:gravity', area ? 'top|start' : pos.row ? 'end|center_vertical' : undefined], ['android:fontFamily', node.type === 'coordinate-field' ? 'monospace' : undefined],
+          ...(pos.row ? [['android:background', '@null'], ['android:textSize', '15sp'], ['android:textColor', at('muted')], ['android:textColorHint', at('hint')], ...(wrapped ? [['android:minHeight', area ? undefined : DP(48)]] as Attrs : ROW_PAD)] as Attrs : ctx.style ? [...boxLook(ctx), ['android:textSize', '15sp'], ['android:textColorHint', at('hint')]] as Attrs : [])]);
       break;
     }
     case 'dropdown': {
       const opts = optionsOf(node, field);
       const arr = `${ctx.res.prefix}_${snake(node.id)}_options`;
       ctx.res.arrays.set(arr, opts.map((o) => o.label));
+      if (ctx.style) {
+        // the platform's Spinner background brings an underline, so it goes and the arrow is ours
+        lines = labelled(ctx, node, ind, pos, (i) => [
+          open('FrameLayout', [...own('match'), ...(pos.row ? wrapped ? [] : ROW_PAD.slice(0, 2) : [['android:background', `@drawable/${ctx.res.prefix}_input_bg`], ['android:paddingStart', DP(6)], ['android:paddingEnd', DP(14)]] as Attrs)], i, false),
+          open('Spinner', [['android:id', track(ctx, node, 'Spinner', 'input')], ['android:layout_width', 'match_parent'], ['android:layout_height', DP(pos.row ? 48 : 44)], ['android:entries', `@array/${arr}`], ['android:background', '@null'],
+            ['android:paddingEnd', DP(16)], ['android:theme', pos.row ? `@style/${ctx.res.prefix}_row_spinner` : undefined]], i + '    ', true),
+          open('ImageView', [['android:layout_width', DP(12)], ['android:layout_height', DP(12)], ['android:layout_gravity', 'end|center_vertical'], ['android:src', `@drawable/${ctx.res.prefix}_chevron`], ['android:importantForAccessibility', 'no']], i + '    ', true),
+          `${i}</FrameLayout>`,
+        ]);
+        break;
+      }
       lines = single('Spinner', 'input', [['android:entries', `@array/${arr}`]]);
       break;
     }
     case 'checkbox':
     case 'toggle':
-      lines = single(node.type === 'checkbox' ? 'CheckBox' : 'Switch', 'input', [['android:text', textRes('label')]]);
+      lines = single(node.type === 'checkbox' ? 'CheckBox' : 'Switch', 'input', [['android:text', textRes('label')], ...(pos.row ? [...ROW_PAD, ['android:textSize', '15sp']] as Attrs : []),
+        ...(ctx.style && node.type === 'toggle' ? [['android:thumb', `@drawable/${ctx.res.prefix}_switch_thumb`], ['android:track', `@drawable/${ctx.res.prefix}_switch_track`], ['android:showText', 'false'], ['android:switchMinWidth', DP(48)], ['android:minHeight', DP(48)]].filter(([k]) => !(pos.row && k === 'android:minHeight')) as Attrs : [])]);
       break;
     case 'radio-group': {
       const opts = optionsOf(node, field);
       const radios: [string, string][] = opts.map((o) => [`${snake(node.id)}_${snake(o.value)}`, o.value]);
+      if (ctx.style) {
+        const bar = ctx.style === 'phone' && isSegmented(node, opts);
+        const chip = ctx.style === 'rounded';
+        lines = labelled(ctx, node, ind, pos, (i) => [
+          open('RadioGroup', [['android:id', track(ctx, node, 'RadioGroup', 'input', '', { radios })], ...own('match'), ['android:orientation', p.horizontal ? 'horizontal' : 'vertical'], ...(bar ? [['android:background', `@drawable/${ctx.res.prefix}_segment_bg`], ['android:padding', DP(3)]] as Attrs : pos.row && !wrapped ? ROW_PAD : [])], i, false),
+          ...opts.map((o, k) => open('RadioButton', [['android:id', `@+id/${radios[k]![0]}`], ['android:layout_width', bar ? '0dp' : 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:layout_weight', bar ? '1' : undefined], ['android:text', str(ctx.res, `${node.id}-${o.value}`, 'label', o.label)],
+            ...(bar ? [['android:button', '@null'], ['android:background', `@drawable/${ctx.res.prefix}_segment`], ['android:gravity', 'center'], ['android:minHeight', DP(34)], ['android:textSize', '14sp']] as Attrs
+              : chip ? [['android:background', `@drawable/${ctx.res.prefix}_chip`], ['android:minHeight', DP(40)], ['android:paddingEnd', DP(14)], [p.horizontal ? 'android:layout_marginEnd' : 'android:layout_marginBottom', DP(8)]] as Attrs
+                : [['android:layout_marginEnd', p.horizontal ? DP(12) : undefined], ['android:minHeight', DP(40)]] as Attrs)], i + '    ', true)),
+          `${i}</RadioGroup>`,
+        ]);
+        break;
+      }
       lines = labelled(ctx, node, ind, pos, (i) => [
         open('RadioGroup', [['android:id', track(ctx, node, 'RadioGroup', 'input', '', { radios })], ...own('match'), ['android:orientation', p.horizontal ? 'horizontal' : 'vertical']], i, false),
         ...opts.map((o, k) => open('RadioButton', [['android:id', `@+id/${radios[k]![0]}`], ['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, `${node.id}-${o.value}`, 'label', o.label)], ['android:layout_marginEnd', p.horizontal ? DP(12) : undefined]], i + '    ', true)),
@@ -373,7 +472,7 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
       break;
     }
     case 'slider':
-      lines = single('SeekBar', 'input', [['android:max', Number(p.max ?? 100) - Number(p.min ?? 0)]]);
+      lines = single('SeekBar', 'input', [['android:max', Number(p.max ?? 100) - Number(p.min ?? 0)], ...(pos.row && !wrapped ? ROW_PAD : [])]);
       break;
     case 'image':
       lines = [`${ind}<!-- TODO image: ${commentSafe(s('hint', s('alt')))} -->`, ...single('ImageView', 'main', [['android:layout_height', undefined], ['android:minHeight', DP(Number(p.height ?? 96))], ['android:src', '@android:drawable/ic_menu_gallery'], ['android:scaleType', 'centerInside'], ['android:contentDescription', textRes('alt')]])];
@@ -425,12 +524,26 @@ function element(ctx: Ctx, node: ElementNode, ind: string, pos: Pos): string[] {
     case 'chat-send': {
       const isChat = node.type === 'chat-send';
       const valueTag = isChat ? 'EditText' : 'TextView';
+      if (pos.row) {
+        // label over value on the left, the action as a link on the right
+        const label = s('label');
+        lines = [
+          open('LinearLayout', [...place(pos, node, 'match'), ['android:orientation', 'horizontal'], ['android:gravity', 'center_vertical'], ...ROW_PAD, ['android:paddingTop', DP(8)], ['android:paddingBottom', DP(8)]], ind, false),
+          open('LinearLayout', [['android:layout_width', '0dp'], ['android:layout_height', 'wrap_content'], ['android:layout_weight', '1'], ['android:orientation', 'vertical']], ind + '    ', false),
+          ...(label ? [open('TextView', [['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'label', label)], ['android:textSize', '15sp'], ['android:textColor', at('text')]], ind + '        ', true)] : []),
+          open('TextView', [['android:id', track(ctx, node, 'TextView', 'value', 'value')], ['android:layout_width', 'match_parent'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'value', node.type === 'map-point-picker' ? 'Not set' : 'No file')], ['android:textColor', at('muted')]], ind + '        ', true),
+          `${ind}    </LinearLayout>`,
+          open('Button', [['android:id', track(ctx, node, 'Button', 'action', 'button')], ['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'button', node.type === 'map-point-picker' ? s('buttonText', 'Pick on map') : 'Attach')], ...buttonLook(ctx, 'subtle')], ind + '    ', true),
+          `${ind}</LinearLayout>`,
+        ];
+        break;
+      }
       const btnText = node.type === 'map-point-picker' ? s('buttonText', 'Pick on map') : isChat ? 'Send' : 'Attach';
       lines = labelled(ctx, node, ind, pos, (i) => [
         open('LinearLayout', [...own('match'), ['android:orientation', 'horizontal'], ['android:gravity', 'center_vertical']], i, false),
         open(valueTag, [['android:id', track(ctx, node, valueTag, isChat ? 'input' : 'value', 'value')], ['android:layout_width', '0dp'], ['android:layout_height', 'wrap_content'], ['android:layout_weight', '1'],
-          ...(isChat ? [['android:hint', textRes('placeholder', 'Message')], ['android:inputType', 'textShortMessage']] as Attrs : [['android:text', str(ctx.res, node.id, 'value', node.type === 'map-point-picker' ? 'Not set' : 'No file')]] as Attrs)], i + '    ', true),
-        open('Button', [['android:id', track(ctx, node, 'Button', 'action', 'button')], ['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'button', btnText)]], i + '    ', true),
+          ...(isChat ? [['android:hint', textRes('placeholder', 'Message')], ['android:inputType', 'textShortMessage']] as Attrs : [['android:text', str(ctx.res, node.id, 'value', node.type === 'map-point-picker' ? 'Not set' : 'No file')]] as Attrs), ...(ctx.style ? [...boxLook(ctx), ['android:layout_marginEnd', DP(8)]] as Attrs : [])], i + '    ', true),
+        open('Button', [['android:id', track(ctx, node, 'Button', 'action', 'button')], ['android:layout_width', 'wrap_content'], ['android:layout_height', 'wrap_content'], ['android:text', str(ctx.res, node.id, 'button', btnText)], ...(ctx.style ? buttonLook(ctx, 'secondary') : [])], i + '    ', true),
         `${i}</LinearLayout>`,
       ]);
       break;

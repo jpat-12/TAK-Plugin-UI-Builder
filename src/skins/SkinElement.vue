@@ -4,6 +4,7 @@
 // never a pixel spec for an emitter.
 import { computed } from 'vue';
 import type { ElementNode } from '../spec/types';
+import { isSegmented } from '../spec/style';
 import { enumSample, optionsFor, resolveField, sampleValue, type PreviewCtx } from './preview';
 
 const props = defineProps<{ node: ElementNode; ctx: PreviewCtx }>();
@@ -67,7 +68,7 @@ const timerWarn = computed(() => {
 
   <label v-else-if="node.type === 'toggle'" class="k-check toggle"><span>{{ str('label') }}</span><i class="sw" :class="{ on: checked }" /></label>
 
-  <fieldset v-else-if="node.type === 'radio-group'" class="k-radio" :class="{ h: p.horizontal }">
+  <fieldset v-else-if="node.type === 'radio-group'" class="k-radio" :class="{ h: p.horizontal, seg: ctx.style === 'phone' && isSegmented(node, options) }">
     <legend v-if="str('label')" class="k-lbl">{{ str('label') }}</legend>
     <label v-for="(o, i) in options" :key="o.value"><i class="dot" :class="{ on: badge ? o.value === badge.value : i === 0 }" />{{ o.label }}</label>
   </fieldset>

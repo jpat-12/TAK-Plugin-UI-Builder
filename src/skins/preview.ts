@@ -1,7 +1,7 @@
 // Sample values for the canvas preview: what a bound component shows before any real data
 // exists. Shared by every skin so a project previews the same way on every target.
 
-import type { ElementNode, EnumOption, Project, StateField } from '../spec/types';
+import type { ElementNode, EnumOption, Project, StateField, Style } from '../spec/types';
 
 export interface PreviewCtx {
   project: Project;
@@ -9,6 +9,8 @@ export interface PreviewCtx {
   item?: StateField;
   /** Which sample row (0, 1, ...) inside a list, so ghost rows don't all look identical */
   row?: number;
+  /** the style this screen is drawn in (styleOn) */
+  style?: Style;
 }
 
 export function resolveField(ctx: PreviewCtx, bind: string | undefined): StateField | undefined {

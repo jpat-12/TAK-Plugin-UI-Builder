@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { emitTakx } from '../src/emit/takx';
 import { loadProject } from '../src/spec/load';
 import { SAMPLES } from './samples';
-import { brandRaw, repeatRaw } from './branded';
+import { brandRaw, repeatRaw, styledRaws } from './branded';
 
 const ROOT = join('.emit-tmp', 'takx');
 let javac = false;
@@ -42,7 +42,7 @@ const rebrand = (raw: unknown) => {
   o.meta.packageId += 'branded';
   return o;
 };
-const projects = SAMPLES.flatMap((t) => [t.raw, rebrand(t.raw), repeatRaw(t.raw)]).map((raw) => {
+const projects = SAMPLES.flatMap((t) => [t.raw, rebrand(t.raw), repeatRaw(t.raw), ...styledRaws(t.raw).map(([, raw]) => raw)]).map((raw) => {
   const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;

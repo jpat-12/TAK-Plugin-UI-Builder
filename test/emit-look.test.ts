@@ -14,10 +14,10 @@ import { emitWebtak } from '../src/emit/webtak';
 import { emitWintak, wintakImages } from '../src/emit/wintak';
 import { handoffFiles } from '../src/export/package';
 import { loadProject } from '../src/spec/load';
-import { TARGETS, type Project } from '../src/spec/types';
+import { TARGETS, type Project, type Style } from '../src/spec/types';
 import { countCards } from '../src/spec/weartak';
 import { SAMPLES } from './samples';
-import { BANNER, branded, ICON, LOGO } from './branded';
+import { BANNER, branded, ICON, LOGO, styledRaw, styledRaws } from './branded';
 
 const tpl = (id: string) => SAMPLES.find((t) => t.id === id)!.raw;
 const plain = (id: string): Project => {
@@ -26,6 +26,11 @@ const plain = (id: string): Project => {
   delete raw.entry.iconImage;
   delete raw.theme;
   delete raw.banner;
+  const r = loadProject(raw);
+  if (!r.ok) throw new Error('bad template');
+  return r.project;
+};
+const load = (raw: unknown): Project => {
   const r = loadProject(raw);
   if (!r.ok) throw new Error('bad template');
   return r.project;
@@ -87,7 +92,7 @@ describe('look: ATAK', () => {
   });
   it('every @drawable/@color/@string/@layout reference resolves, branded or not', () => {
     for (const t of SAMPLES) {
-      for (const q of [plain(t.id), branded(t.raw)]) {
+      for (const q of [plain(t.id), branded(t.raw), ...styledRaws(t.raw).map(([, raw]) => load(raw))]) {
         const fm = emitAtak(q);
         const images = Object.values(atakImages(q));
         const have = new Set<string>();
@@ -108,7 +113,7 @@ describe('look: ATAK', () => {
         }
       }
     }
-  });
+  }, 30_000);
 });
 
 describe('look: CloudTAK', () => {
@@ -227,6 +232,49 @@ describe('look: WearTAK', () => {
     expect(weartakImages(p)).toEqual({ icon: 'app/src/main/res/drawable/statusboard_icon.png' });
     expect(files['SCAFFOLD.md']).toContain('@drawable/statusboard_icon');
     expect(files['SCAFFOLD.md']).toContain("WearTAK's own colors");
+  });
+});
+
+describe('look: styles', () => {
+  const styled = (id: string, style: Style) => load(styledRaw(tpl(id), style));
+  it('no style, no style files; an unknown style is refused', () => {
+    const bare = allTargets(plain('status-board'));
+    expect(Object.values(emitScaffold(bare)).flatMap((fm) => Object.keys(fm ?? {})).filter((x) => /Shapes|_btn_|_switch_/.test(x))).toEqual([]);
+    expect(() => assertEmittable({ ...bare, theme: { style: 'x{}' as Style } })).toThrow(/style/);
+  });
+  it('ATAK: the phone style groups neighboring fields and drops the design\'s dividers', () => {
+    const xml = Object.entries(emitAtak(styled('incident-report', 'phone'))).find(([k]) => k.endsWith('_screen_report.xml'))![1];
+    expect(xml.match(/android:showDividers="middle"/g)).toHaveLength(1); // seven fields, one group
+    expect(xml).toContain('_page_title"');
+    expect(xml).not.toContain('android:background="@color/incidentreportphone_divider"');
+    expect(Object.values(emitAtak(styled('incident-report', 'rounded'))).join('\n')).not.toContain('showDividers');
+  });
+  it('ATAK: a settings screen is ATAK\'s own list, so it gets no style', () => {
+    const files = emitAtak(styled('event-cad', 'phone'));
+    expect(Object.entries(files).find(([k]) => k.includes('/xml/'))![1]).not.toMatch(/_section_bg|_group/);
+  });
+  it('WinTAK: every named style and brush a view uses is defined', () => {
+    for (const t of SAMPLES) for (const [k, raw] of styledRaws(t.raw)) {
+      const files = emitWintak(load(raw));
+      const keys = new Set([...files['Views/PluginTheme.xaml']!.matchAll(/x:Key="(\w+)"/g)].map((m) => m[1]));
+      for (const [path, body] of Object.entries(files)) {
+        if (!path.endsWith('.xaml')) continue;
+        expect(xmlOk(body), `${t.id} ${k} ${path}`).toBe(true);
+        for (const m of body.matchAll(/\{StaticResource (\w+)\}/g)) expect(keys.has(m[1]) || m[1] === 'BoolToVis', `${t.id} ${k} ${path}: ${m[1]}`).toBe(true);
+      }
+    }
+  }, 30_000);
+  it('the designer\'s colors win over the phone style\'s', () => {
+    const p = load(styledRaw(tpl('status-board'), 'phone', true));
+    expect(Object.values(emitAtak(p)).join('\n')).toContain('_primary">#FFD200<');
+    expect(emitWintak(p)['Views/PluginTheme.xaml']).toContain('x:Key="PluginPrimary" Color="#FFD200"');
+    expect(Object.values(emitTakx(p)).join('\n')).toContain('PRIMARY = new Color(0xFFD200)');
+    expect(emitWebtak(p)['plugin/src/styles.js']).toContain('.primary { background: #FFD200;');
+  });
+  it('WearTAK draws the page itself, so its code doesn\'t change', () => {
+    const kt = (p: Project) => Object.entries(emitWeartak(p)).filter(([k]) => k.endsWith('.kt')).map(([, v]) => v);
+    const p = plain('status-board');
+    expect(kt({ ...p, theme: { style: 'phone' } })).toEqual(kt(p));
   });
 });
 

@@ -14,7 +14,7 @@ import { assertEmittable } from '../src/emit/common';
 import { loadProject } from '../src/spec/load';
 import { TARGETS, type Project } from '../src/spec/types';
 import { SAMPLES } from './samples';
-import { brandRaw } from './branded';
+import { brandRaw, styledRaw } from './branded';
 
 const MARK = 'PWNED';
 /** Breakouts for every target language, plus line terminators that end // comments in some of them */
@@ -230,7 +230,8 @@ function problemsIn(path: string, body: string): string[] {
 
 describe('generated code never executes project-file text', () => {
   // the branded variant adds an icon, colors and a banner, whose title and subtitle are free text too
-  for (const t of SAMPLES.flatMap((x) => [x, { ...x, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }])) {
+  for (const t of SAMPLES.flatMap((x) => [x, { ...x, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) },
+    { ...x, name: `${x.name} (rounded)`, raw: styledRaw(x.raw, 'rounded', true) }, { ...x, name: `${x.name} (phone style)`, raw: styledRaw(x.raw, 'phone', true) }])) {
     it(`${t.name}: payload in every text field stays inside literals and comments`, () => {
       const problems: string[] = [];
       for (const plant of [undefined, ...LEADING.map((l) => () => l)]) {

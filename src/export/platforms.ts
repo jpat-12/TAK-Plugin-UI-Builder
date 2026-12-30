@@ -21,7 +21,7 @@ export const PLATFORM_GUIDES: Record<Target, PlatformGuide> = {
     name: 'ATAK (Android)',
     stack: 'ATAK-CIV plugin in Java or Kotlin, built against the ATAK plugin SDK from tak.gov (match the SDK version to the target ATAK version).',
     mapping: [
-      { concept: 'pane screen', how: 'A DropDownReceiver showing an inflated res/layout XML, opened at half or full width. Follow the SDK\'s plugin template for registration.' },
+      { concept: 'pane screen', how: 'A DropDownReceiver showing an inflated res/layout XML, opened at half or full width. Held upright, ATAK puts the pane along the bottom instead of on the right, so give showDropDown both sizes: HALF_WIDTH, FULL_HEIGHT for landscape and FULL_WIDTH, HALF_HEIGHT for portrait. Follow the SDK\'s plugin template for registration.' },
       { concept: 'dialog screen', how: 'An Android AlertDialog (or a DialogFragment) with its own layout XML.' },
       { concept: 'settings screen', how: 'A PreferenceScreen XML registered in ATAK\'s settings for this plugin; persisted fields become preferences.' },
       { concept: 'launch button', how: 'The plugin\'s toolbar tool (icon + label from the spec\'s entry).' },

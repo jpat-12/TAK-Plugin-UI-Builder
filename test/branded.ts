@@ -4,7 +4,7 @@
 
 import { deflateSync } from 'node:zlib';
 import { loadProject } from '../src/spec/load';
-import type { Banner, Project, Theme } from '../src/spec/types';
+import { STYLES, type Banner, type Project, type Style, type Theme } from '../src/spec/types';
 
 /** A valid w×h RGBA PNG filled with one color (CRCs computed, so decoders accept it) */
 export function pngDataUrl(w = 2, h = 2, rgba: [number, number, number, number] = [200, 30, 30, 255]): string {
@@ -61,3 +61,13 @@ export function branded(raw: unknown, extra?: Parameters<typeof brandRaw>[1]): P
   if (!r.ok) throw new Error('branded template failed to load');
   return r.project;
 }
+
+/** A designer's style (rounded, phone) on a template, with the branding too when asked. Own package id, as above. */
+export function styledRaw(raw: unknown, style: Style, brand = false): unknown {
+  const o = JSON.parse(JSON.stringify(brand ? brandRaw(raw) : raw)) as { meta: { packageId: string }; theme?: Theme };
+  o.theme = brand ? { ...o.theme, style } : { style };
+  o.meta.packageId += style + (brand ? 'branded' : '');
+  return o;
+}
+/** Every style, plain and branded: what the compile tests add to their variants */
+export const styledRaws = (raw: unknown): [string, unknown][] => STYLES.flatMap((s) => [[s, styledRaw(raw, s)], [`${s}, branded`, styledRaw(raw, s, true)]] as [string, unknown][]);

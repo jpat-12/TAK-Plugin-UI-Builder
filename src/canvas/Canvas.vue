@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { useProject } from '../store/project';
 import { CUSTOM, FRAMES, SIZES, SIZE_MAX, SIZE_MIN, SKINNED, clampSize } from '../skins/frames';
 import { themeVars } from '../skins/theme';
+import { styleOn } from '../spec/style';
 import { bannerFor } from '../skins/banner';
 import { bannerIsTitleBar } from '../spec/banner';
 import BannerView from '../skins/BannerView.vue';
@@ -20,6 +21,7 @@ import '../skins/themes/wintak.css';
 import '../skins/themes/webtak.css';
 import '../skins/themes/takx.css';
 import '../skins/themes/weartak.css';
+import '../skins/styles.css';
 
 const store = useProject();
 
@@ -32,6 +34,8 @@ const target = computed<Target>(() => previewTarget.value);
 const frames = computed(() => FRAMES[target.value] ?? {});
 const frameKey = computed(() => frameKeyFor(target.value));
 const frame = computed(() => frameFor(target.value));
+/** the frames for the way the device is held now; the turn button swaps to the same pane held the other way */
+const heldFrames = computed(() => Object.fromEntries(Object.entries(frames.value).filter(([, f]) => f.held === frame.value.held)));
 const setFrame = (k: string) => { frameChoice.value = { ...frameChoice.value, [target.value]: k }; };
 
 // screen size: a preset for this kind of device, or a typed-in width × height
@@ -53,9 +57,10 @@ const setCustom = (dim: 'w' | 'h', v: string) => {
 // scale the device to fit the column (transform, not CSS zoom: zoom breaks hit-testing in some browsers)
 const stage = ref<HTMLElement | null>(null);
 const stageWidth = ref(1200);
+const stageHeight = ref(800);
 let ro: ResizeObserver | undefined;
 onMounted(() => {
-  ro = new ResizeObserver(([e]) => { if (e) stageWidth.value = e.contentRect.width; });
+  ro = new ResizeObserver(([e]) => { if (e) { stageWidth.value = e.contentRect.width; stageHeight.value = e.contentRect.height; } });
   if (stage.value) ro.observe(stage.value);
 });
 onBeforeUnmount(() => ro?.disconnect());
@@ -75,11 +80,17 @@ const shell = computed(() => {
 });
 const caseW = computed(() => shell.value.w);
 const caseH = computed(() => shell.value.h);
-const scale = computed(() => Math.min(1, (stageWidth.value - 24) / caseW.value));
+const scale = computed(() => {
+  const fit = Math.min(1, (stageWidth.value - 24) / caseW.value);
+  // an upright device is taller than the window: shrink it to show the map and the pane together,
+  // but not so far that the pane is hard to read
+  return frame.value.held === 'upright' ? Math.min(fit, Math.max(0.6, (stageHeight.value - 50) / caseH.value)) : fit;
+});
 
-const ctx = computed(() => ({ project: store.project }));
 const s = computed(() => store.screen);
-const colors = computed(() => themeVars(store.project.theme));
+const style = computed(() => styleOn(store.project, s.value, target.value));
+const ctx = computed(() => ({ project: store.project, style: style.value }));
+const colors = computed(() => themeVars(store.project.theme, style.value));
 const entry = computed(() => store.project.entry);
 const banner = computed(() => bannerFor(store.project, s.value, target.value));
 /** ATAK gives a pane no title bar, so a banner with the same name stands in for the one drawn here */
@@ -105,11 +116,17 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
         <span class="ui-seg" role="group" aria-label="Preview platform" data-tour="preview">
           <button v-for="t in previewable" :key="t" :class="{ on: t === target }" @click="previewTarget = t">{{ TARGET_NAMES[t] }}</button>
         </span>
-        <select v-if="Object.keys(frames).length > 1" class="frame" :value="frameKey" aria-label="Device frame" @change="setFrame(($event.target as HTMLSelectElement).value)">
-          <option v-for="(f, k) in frames" :key="k" :value="k">{{ f.label }}</option>
+        <span v-if="frame.turned" class="ui-seg" role="group" aria-label="How the device is held" data-tour="held">
+          <button v-for="way in (['upright', 'sideways'] as const)" :key="way" :class="{ on: frame.held === way }" :aria-pressed="frame.held === way"
+            :title="way === 'upright' ? 'Portrait: held upright' : 'Landscape: held sideways'" @click="frame.held !== way && setFrame(frame.turned!)">
+            <Icon :name="way" />{{ way === 'upright' ? 'Portrait' : 'Landscape' }}
+          </button>
+        </span>
+        <select v-if="Object.keys(heldFrames).length > 1" class="frame" :value="frameKey" aria-label="Device frame" @change="setFrame(($event.target as HTMLSelectElement).value)">
+          <option v-for="(f, k) in heldFrames" :key="k" :value="k">{{ f.label }}</option>
         </select>
         <select v-if="frame.chrome !== 'watch'" class="frame" :value="sizeKey" aria-label="Screen size" @change="setSize(($event.target as HTMLSelectElement).value)">
-          <option v-for="(z, k) in sizes" :key="k" :value="k">{{ z.label }}, {{ z.w }}×{{ z.h }}</option>
+          <option v-for="(z, k) in sizes" :key="k" :value="k">{{ z.label }}, {{ frame.held === (z.w > z.h ? 'upright' : 'sideways') ? `${z.h}×${z.w}` : `${z.w}×${z.h}` }}</option>
           <option :value="CUSTOM">Custom size…</option>
         </select>
         <span v-if="sizeKey === CUSTOM" class="custom">
@@ -157,7 +174,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
             </div>
           </div>
 
-          <AtakHost v-if="frame.toolbar" :frame="frame" :pane="s.surface === 'dialog' ? 0 : frame.pane"
+          <AtakHost v-if="frame.toolbar" :frame="frame" :pane="s.surface === 'dialog' ? 0 : frame.pane" :pane-h="s.surface === 'dialog' ? undefined : frame.paneH"
             :launch-label="entry.label" :launch-icon="entry.iconImage" />
 
           <!-- WearTAK: the host draws every screen as its one plugin page (dialogs too), title on top, back pill at the bottom -->
@@ -168,7 +185,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
           </div>
 
           <div v-else-if="s.surface === 'dialog'" class="dialog-wrap" :style="{ top: top + 'px', bottom: ins.bottom + 'px' }">
-            <div class="dialog skin" :class="'skin-' + target" :style="{ width: Math.min(frame.pane, 460) + 'px', ...colors }">
+            <div class="dialog skin" :class="['skin-' + target, style && 'st-' + style]" :style="{ width: Math.min(frame.pane, 460) + 'px', ...colors }">
               <div class="d-title">{{ s.title }}</div>
               <div class="scroll"><CanvasNode :node="s.root" :ctx="ctx" is-root /></div>
               <div class="d-buttons">
@@ -178,8 +195,8 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
             </div>
           </div>
 
-          <div v-else class="pane skin" data-tour="pane" :class="['skin-' + target, frame.dock]"
-            :style="{ width: frame.pane + 'px', top: frame.dock === 'float' ? top + 24 + 'px' : paneTop + 'px', bottom: frame.dock === 'float' ? undefined : ins.bottom + 'px', ...colors }">
+          <div v-else class="pane skin" data-tour="pane" :class="['skin-' + target, frame.dock, style && 'st-' + style]"
+            :style="{ width: frame.pane + 'px', top: frame.dock === 'bottom' ? undefined : frame.dock === 'float' ? top + 24 + 'px' : paneTop + 'px', height: frame.paneH ? frame.paneH - ins.bottom + 'px' : undefined, bottom: frame.dock === 'float' ? undefined : ins.bottom + 'px', ...colors }">
             <div v-if="titleBar" class="p-title">
               <span>{{ s.surface === 'settings' ? (target === 'atak' ? `Settings › ${s.title}` : `${s.title} (settings)`) : s.title }}</span>
               <span class="x">✕</span>
@@ -205,7 +222,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 .add { display: inline-flex; align-items: center; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line); color: var(--muted); }
 .add button { padding: 5px 7px; }
 .view { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.frame { width: 148px; }
+.frame { width: 172px; }
 .custom { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .custom input { width: 70px; }
 .noskin { margin: 40px auto; max-width: 460px; text-align: center; color: var(--muted); }
@@ -283,6 +300,7 @@ const paneTop = computed(() => top.value + (frame.value.toolbar ?? 0));
 .map > span { position: absolute; left: 16px; bottom: 12px; color: rgba(255,255,255,.4); font: 12px system-ui; }
 .pane { position: absolute; bottom: 0; display: flex; flex-direction: column; }
 .pane.right { right: 0; box-shadow: -4px 0 12px rgba(0,0,0,.5); }
+.pane.bottom { right: 0; box-shadow: 0 -4px 12px rgba(0,0,0,.5); }
 .pane.float { left: 24px; bottom: auto; max-height: calc(100% - 120px); border-radius: 8px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
 .x { color: #888; font-weight: 400; }
 .scroll { flex: 1; overflow: auto; padding: 22px 10px 10px; display: flex; flex-direction: column; }

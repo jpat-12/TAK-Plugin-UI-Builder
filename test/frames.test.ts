@@ -41,6 +41,22 @@ describe('screen-size presets', () => {
     expect(sizeFrame(FRAMES.atak!.phone!, CUSTOM, { w: 400, h: 900 })).toMatchObject({ w: 400, h: 900, pane: 400 });
   });
 
+  it('puts a half pane along the bottom when the device is held upright, as ATAK does', () => {
+    expect(sizeFrame(FRAMES.atak!['phone-upright']!)).toMatchObject({ w: 412, h: 915, dock: 'bottom', pane: 412, paneH: 458 });
+    // tablet presets are sideways, so upright turns them
+    expect(sizeFrame(FRAMES.atak!['tablet-upright']!, 'big-tablet')).toMatchObject({ w: 800, h: 1280, pane: 800, paneH: 640 });
+  });
+
+  it('every ATAK frame turns to the same pane held the other way, and back', () => {
+    for (const [k, f] of Object.entries(FRAMES.atak!)) {
+      const t = FRAMES.atak![f.turned!]!;
+      expect(t, k).toBeDefined();
+      expect(t.turned, k).toBe(k);
+      expect([t.pane, t.chrome], k).toEqual([f.pane, f.chrome]);
+      expect(t.held, k).not.toBe(f.held);
+    }
+  });
+
   it('gives every ATAK frame a status bar inset and a toolbar row for panes to open under', () => {
     for (const f of Object.values(FRAMES.atak!)) {
       expect(f.inset?.top, f.label).toBeGreaterThan(0);

@@ -61,6 +61,8 @@ and send the changes back to the code.
   which Anthropic bills to you. The key is kept in your browser and sent only to Anthropic.
 - **Build plugin…** has Claude write the code behind your buttons for one app, with the same API key. You get
   source code for a developer to finish and compile, not a plugin you can install.
+- **Screen styles only change your plugin.** Rounded and Phone style (under Look) don't touch ATAK's own map, toolbar or
+  menus.
 - **The previews are close, not exact.** Check the finished plugin in the real app.
 - **Spell check** knows US English only.
 - **Building for the MIL edition of TAK?** Use the [MIL version](https://jpat-12.github.io/TAK-Plugin-UI-Builder/mil/).

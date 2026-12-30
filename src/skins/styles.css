@@ -1,0 +1,83 @@
+/* The styles a designer can pick (spec/style.ts) over any platform's skin: shapes and layout
+   here, the phone style's colors in theme.ts. Loaded after the themes, and .skin.st-* outranks
+   .skin-<target>, so a style wins over the platform's shapes. */
+
+/* one outer margin instead of the screen's plus its root block's */
+.skin:is(.st-rounded, .st-phone) .cn.root > div > .layout.pad { padding: 0; }
+.skin:is(.st-rounded, .st-phone) .cn:is(.row, .stack, .scroll) > div > .layout.pad { padding: 0; }
+.skin:is(.st-rounded, .st-phone) > :is(.scroll, .mbody):not(.x) { padding: 22px 14px 14px; }
+.skin:is(.st-rounded, .st-phone) .layout.row > .cn:has(> .k-btn.full) { flex: 1; }
+
+/* ---------- Rounded: the platform's own colors, curved ---------- */
+.skin.st-rounded {
+  --k-radius: 14px; --k-caps: none; --k-title-line: transparent; --k-tabbar: transparent;
+  --k-bg2: color-mix(in srgb, #fff 6%, var(--k-bg)); --k-btn: color-mix(in srgb, #fff 15%, var(--k-bg)); --k-btn-border: transparent; --k-primary-border: transparent;
+  --k-input: color-mix(in srgb, #fff 9%, var(--k-bg));
+}
+.st-rounded .k-btn { border-radius: 999px; min-height: 44px; padding: 8px 20px; font-weight: 600; }
+.st-rounded :is(.k-edit, .k-edit.area, .k-spinner) { border: 0; background: var(--k-input); border-radius: 14px; min-height: 44px; padding: 8px 14px; }
+.st-rounded .c-section :is(.k-edit, .k-spinner) { background: color-mix(in srgb, #fff 12%, var(--k-bg)); }
+.st-rounded .k-lbl { margin-left: 4px; }
+.st-rounded .k-badge { border-radius: 999px; padding: 4px 12px; }
+.st-rounded .c-section { border: 0; border-radius: 20px; padding: 6px; overflow: hidden; }
+.st-rounded .cn.section, .st-rounded .cn.collapsible { border-radius: 20px; }
+.st-rounded .c-title { padding: 8px 10px 0; letter-spacing: 0; font-size: 1em; }
+.st-rounded .k-h.l3 { letter-spacing: 0; }
+.st-rounded .c-collapse-head { border-radius: 14px; }
+.st-rounded .k-radio.h { gap: 8px; }
+.st-rounded .k-radio label { background: var(--k-input); border-radius: 999px; padding: 6px 14px 6px 10px; min-height: 40px; }
+.st-rounded .sw { width: 46px; height: 26px; border-radius: 13px; }
+.st-rounded .sw::after { top: 2px; left: 2px; }
+.st-rounded .sw.on { background: var(--k-accent); } .st-rounded .sw.on::after { left: 22px; background: #fff; }
+
+/* ---------- Phone style: grouped rows ---------- */
+.skin.st-phone { --k-radius: 12px; --k-caps: none; --k-btn-border: transparent; --k-primary-border: transparent; --k-titlebar: var(--k-bg); --k-title-line: transparent; --k-tabbar: transparent; font-size: 15px; }
+/* the large page title, where the plugin draws the title itself */
+.skin:is(.skin-atak, .skin-webtak).st-phone .p-title { font-size: 25px; font-weight: 700; line-height: 1.2; padding: 14px 16px 2px; letter-spacing: -.01em; }
+.skin:is(.skin-atak, .skin-webtak).st-phone .p-title :is(.x, .mx) { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--k-btn); color: var(--k-fg2); font-size: 12px; display: grid; place-items: center; }
+.skin.st-phone.st-phone > :is(.scroll, .mbody):not(.x) { padding-top: 14px; }
+.st-phone .c-section { border: 0; background: none; }
+.st-phone .c-section > .layout.pad { padding: 0; }
+.st-phone .c-title { font-size: 14px; letter-spacing: 0; color: var(--k-fg2); font-weight: 500; padding: 0 14px 6px; }
+.st-phone .c-collapse-head { background: none; padding: 6px 14px; }
+.st-phone .cn.g-gone { display: none; }
+/* a group: rows that touch, split by hairlines, with only the outer corners rounded */
+.st-phone .cn.g { background: var(--k-bg2); padding: 0 14px; min-height: 48px; justify-content: center; border-radius: 0; }
+.st-phone .cn.g:not(.g-first) { box-shadow: 0 -1px 0 var(--k-line); }
+.st-phone .cn.g-first { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.st-phone .cn.g-last { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+/* a field that isn't in a group (side by side, or in a list row) gets a filled box of its own */
+.st-phone :is(.k-edit, .k-spinner) { border: 0; background: var(--k-bg2); border-radius: 10px; padding: 6px 12px; min-height: 40px; }
+.st-phone .k-spinner b { font-size: 0; }
+.st-phone .k-spinner b::after { content: ''; display: block; width: 7px; height: 7px; border: solid var(--k-placeholder); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+/* label on the left, value on the right */
+.st-phone .g .k-lbl { font-size: 1em; color: var(--k-fg); flex: none; }
+.st-phone .g .k-field { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; }
+.st-phone .g .k-field > :is(.k-edit, .k-spinner) { flex: 1; min-width: 0; background: none; border-radius: 0; padding: 0; min-height: 48px; color: var(--k-fg2); text-align: right; justify-content: flex-end; gap: 8px; }
+.st-phone .g .k-edit .unit { margin-left: 0; }
+/* values that need the width sit under the label */
+.st-phone .g.stacked .k-field { flex-direction: column; align-items: stretch; gap: 2px; padding: 12px 0; position: relative; }
+.st-phone .g.stacked .k-edit { background: none; color: var(--k-fg2); padding: 2px 0 0; min-height: 0; text-align: left; justify-content: flex-start; }
+.st-phone .g.stacked .k-field:has(.k-btn) .k-lbl { padding-right: 130px; }
+.st-phone .g .k-btn { position: absolute; right: 0; top: 0; background: none; border: 0; color: var(--k-accent); padding: 0; }
+.st-phone .k-btn { border-radius: 12px; min-height: 48px; font-weight: 600; }
+.st-phone .k-badge { border-radius: 7px; padding: 4px 10px; }
+.st-phone .g .k-radio { padding: 10px 0 12px; }
+.st-phone .k-radio label { min-height: 36px; }
+/* a few short choices become one segmented bar */
+.st-phone .k-radio.seg { gap: 0; flex-wrap: wrap; }
+.st-phone .k-radio.seg legend { float: left; margin-bottom: 8px; }
+.st-phone .k-radio.seg label { flex: 1; justify-content: center; position: relative; z-index: 0; padding: 3px 6px; font-size: 14px; white-space: nowrap; background: var(--k-seg); }
+.st-phone .k-radio.seg .dot { display: none; }
+.st-phone .k-radio.seg label:first-of-type { border-radius: 9px 0 0 9px; }
+.st-phone .k-radio.seg label:last-of-type { border-radius: 0 9px 9px 0; }
+.st-phone .k-radio.seg label:has(.dot.on) { font-weight: 600; }
+.st-phone .k-radio.seg label:has(.dot.on)::before { content: ''; position: absolute; inset: 3px; border-radius: 7px; background: var(--k-thumb); z-index: -1; }
+.st-phone .k-check { min-height: 48px; }
+.st-phone .sw { width: 50px; height: 30px; border-radius: 15px; }
+.st-phone .sw::after { top: 2px; left: 2px; width: 26px; height: 26px; background: #fff; }
+.st-phone .sw.on { background: var(--k-on); } .st-phone .sw.on::after { left: 22px; background: #fff; }
+/* repeated rows sit in one group */
+.st-phone .cn.list > div { background: var(--k-bg2); border-radius: 12px; }
+.st-phone .cn.list > div > .layout.pad { padding: 10px 14px; }
+.st-phone .cn.list :is(.k-edit, .k-spinner), .st-phone .cn.list .k-btn:not(.primary, .danger, .subtle) { background: var(--k-btn); }

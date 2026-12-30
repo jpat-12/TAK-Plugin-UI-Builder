@@ -3,6 +3,7 @@
 // to the target platform, and ends with a checklist the agent can verify against. Output is
 // deterministic (generatedAt is passed in) so it can be snapshot-tested.
 
+import { PHONE, STYLE_NAMES } from '../spec/style';
 import { bannerPlaced, bannerTitle, repeatsTitle } from '../spec/banner';
 import { componentSpec, type ComponentSpec } from '../spec/catalog';
 import { walkWithAncestors, resolveKey } from '../spec/tree';
@@ -259,11 +260,17 @@ const THEME_ROLES: { key: keyof Theme; name: string; where: string }[] = [
 function lookSection(p: Project, line: (s?: string) => void, scaffolded = false) {
   const t = p.theme ?? {};
   const roles = THEME_ROLES.filter((r) => t[r.key]);
-  if (!p.entry.iconImage && !roles.length && !p.banner) return;
+  if (!p.entry.iconImage && !roles.length && !p.banner && !t.style) return;
   line('## Look and feel');
   line();
   if (p.entry.iconImage) {
     line(`- **Launch icon:** \`${ICON_FILE}\` (${ICON_SIZE}×${ICON_SIZE} PNG, transparent background; also in \`ui-spec.json\` as \`entry.iconImage\`). Use it for the toolbar / menu / ribbon button on every platform, scaled to that platform's icon sizes. Don't substitute a stock icon.`);
+  }
+  if (t.style) {
+    line(`- **Style: ${STYLE_NAMES[t.style]}.** ${t.style === 'phone'
+      ? `Dark, grouped rows like a phone's settings. Neighboring fields share one rounded group (corners 12) with thin lines between rows at least 48 tall: the label on the left, the value on the right, and long values under the label. Where the plugin draws a screen's title it is large and bold. A few short choices side by side become one bar. The mockups show it. Colors: ${Object.entries({ Background: PHONE.bg, group: PHONE.group, 'line between rows': PHONE.line, text: PHONE.fg, 'values and small text': PHONE.muted, 'other buttons': PHONE.button, 'switch when on': PHONE.on, ...(t.accent ? {} : { highlight: PHONE.accent }), ...(t.primary ? {} : { 'main buttons': PHONE.primary }) }).map(([k, c]) => `${k} \`${c}\``).join(', ')}.`
+      : 'The platform\'s own colors with curved shapes: fully rounded buttons at least 44 tall, filled input boxes with rounded corners (14) and no outline, and sections as filled boxes (corners 20). The mockups show it.'}`);
+    line('  It covers only what the plugin draws. The TAK app\'s own map, toolbar and menus stay as they are, and so do ATAK settings screens and WearTAK pages, which the host app draws.');
   }
   if (roles.length) {
     line('- **Custom colors.** Use these instead of the platform\'s default accent everywhere listed. Anything not listed keeps the platform\'s own colors. Text on a colored fill uses the given text color so it stays readable.');
@@ -277,7 +284,7 @@ function lookSection(p: Project, line: (s?: string) => void, scaffolded = false)
   if (p.banner) bannerLines(p, line);
   if (scaffolded) {
     line();
-    line('The generated scaffold already applies these (icon files, color definitions and the banner); each `SCAFFOLD.md` says where. Keep them when you wire it in.');
+    line(`The generated scaffold already applies these (${['icon files', 'color definitions', 'the banner', ...(t.style ? ['the style'] : [])].join(', ').replace(/, ([^,]*)$/, ' and $1')}); each \`SCAFFOLD.md\` says where. Keep them when you wire it in.`);
   }
   line();
 }

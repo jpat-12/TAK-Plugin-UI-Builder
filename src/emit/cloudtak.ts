@@ -8,7 +8,8 @@ import { CLOUDTAK_GUIDE_URL } from '../export/platforms';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
-import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
+import { isSegmented, isStacked, isPhoneRow, PHONE, phoneGroups, STYLE_NAMES, styleOn } from '../spec/style';
+import type { ContainerNode, ElementNode, Node, Project, Screen, StateField, Style } from '../spec/types';
 import {
   bannerOn, bannerPlan, commentSafe, HEADER_NOTE, jsIdent, lookOf, pascal, presentImages, shortName, strLit, upperSnake, xmlEsc, tableColumns,
   type FileMap, type ImagePaths, type ImageRef,
@@ -29,6 +30,7 @@ interface Ctx {
   tabs: string[];
   /** a timer is on this panel: it needs the 1-second `now` clock */
   clock: boolean;
+  style: Style | undefined;
 }
 
 const T = '  ';
@@ -216,7 +218,14 @@ function node(ctx: Ctx, raw: Node, ind: string): string[] {
 }
 
 function kids(ctx: Ctx, c: ContainerNode, ind: string): string[] {
-  return c.children.flatMap((ch) => node(ctx, ch, ind));
+  if (ctx.style !== 'phone' || ctx.scopes.length) return c.children.flatMap((ch) => node(ctx, ch, ind));
+  // phone style: neighboring fields share a group, which takes the place of the design's own dividers
+  return phoneGroups(c, 'cloudtak').flatMap((g) => {
+    const shown = g.find((ch) => !hiddenOn(withOverrides(ch, 'cloudtak'), 'cloudtak'));
+    if (shown?.type === 'divider') return [];
+    if (!shown || !isPhoneRow(shown)) return g.flatMap((ch) => node(ctx, ch, ind));
+    return [`${ind}<div class="takui-group">`, ...g.flatMap((ch) => node(ctx, ch, ind + T)), `${ind}</div>`];
+  });
 }
 
 function container(ctx: Ctx, c: ContainerNode, ind: string, attrs: (cls: string, extra?: string) => string): string[] {
@@ -279,10 +288,10 @@ function list(ctx: Ctx, c: ContainerNode, ind: string, attrs: (cls: string, extr
   ];
 }
 
-function labelWrap(n: ElementNode, ind: string, attrs: (cls: string, extra?: string) => string, inner: (i: string) => string[]): string[] {
+function labelWrap(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, extra?: string) => string, inner: (i: string) => string[]): string[] {
   const label = typeof n.props.label === 'string' && n.props.label ? n.props.label : undefined;
   if (!label) return inner(ind);
-  return [`${ind}<div ${attrs('')}>`, `${ind}${T}<label class="form-label">${esc(label)}</label>`, ...inner(ind + T), `${ind}</div>`];
+  return [`${ind}<div ${attrs(ctx.style ? `takui-field${isStacked(n) ? ' stacked' : ''}` : '')}>`, `${ind}${T}<label class="form-label">${esc(label)}</label>`, ...inner(ind + T), `${ind}</div>`];
 }
 
 function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, extra?: string) => string): string[] {
@@ -306,14 +315,14 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
     case 'button': out = L(`${ind}<button type="button" ${self(btnClass)}${click(n.on?.click)}>${esc(p.text)}</button>`); break;
     case 'icon-button': out = L(`${ind}<button type="button" ${self('btn btn-icon', ` title="${esc(p.tooltip)}" aria-label="${esc(p.tooltip)}"`)}${click(n.on?.click)}><!-- TODO icon: ${commentSafe(String(p.icon))} -->◆</button>`); break;
     case 'text-input': case 'coordinate-field':
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="text" ${self(`form-control${n.type === 'coordinate-field' ? ' font-monospace' : ''}`, `${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}${p.readOnly ? ' readonly' : ''}`)}${r?.field.type === 'point' ? ` :value="${esc(display(ctx, r))}"` : model}${changeAttr}>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="text" ${self(`form-control${n.type === 'coordinate-field' ? ' font-monospace' : ''}`, `${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}${p.readOnly ? ' readonly' : ''}`)}${r?.field.type === 'point' ? ` :value="${esc(display(ctx, r))}"` : model}${changeAttr}>`]);
       break;
-    case 'number-input': out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="number" ${self('form-control', `${p.min !== undefined ? ` min="${p.min}"` : ''}${p.max !== undefined ? ` max="${p.max}"` : ''}`)}${model}${changeAttr}>`]); break;
-    case 'text-area': out = labelWrap(n, ind, attrs, (i) => [`${i}<textarea ${self('form-control', ` rows="${Number(p.rows ?? 3)}"${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}`)}${model}${changeAttr}></textarea>`]); break;
+    case 'number-input': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="number" ${self('form-control', `${p.min !== undefined ? ` min="${p.min}"` : ''}${p.max !== undefined ? ` max="${p.max}"` : ''}`)}${model}${changeAttr}>`]); break;
+    case 'text-area': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<textarea ${self('form-control', ` rows="${Number(p.rows ?? 3)}"${p.placeholder ? ` placeholder="${esc(p.placeholder)}"` : ''}`)}${model}${changeAttr}></textarea>`]); break;
     case 'dropdown': {
       const opts = r?.opts ? `<option v-for="o in ${r.opts}" :key="o.value" :value="o.value">{{ o.label }}</option>`
         : (Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<select ${self('form-select')}${model}${changeAttr}>${opts}</select>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<select ${self('form-select')}${model}${changeAttr}>${opts}</select>`]);
       break;
     }
     case 'checkbox': case 'toggle':
@@ -324,19 +333,19 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
       const opts = r?.opts
         ? [`<label v-for="o in ${r.opts}" :key="o.value" class="form-check${p.horizontal ? ' form-check-inline' : ''}"><input class="form-check-input" type="radio" name="${name}" :value="o.value"${model}${changeAttr}><span class="form-check-label">{{ o.label }}</span></label>`]
         : (Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => `<label class="form-check${p.horizontal ? ' form-check-inline' : ''}"><input class="form-check-input" type="radio" name="${name}" value="${esc(o)}"${model}${changeAttr}><span class="form-check-label">${esc(o)}</span></label>`);
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<div ${self('')}>`, ...opts.map((o) => `${i}${T}${o}`), `${i}</div>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<div ${self(!ctx.style ? '' : `takui-radio${ctx.style === 'phone' && isSegmented(n, r?.field.options ?? (Array.isArray(p.options) ? (p.options as string[]) : []).map((label) => ({ label }))) ? ' seg' : ''}`)}>`, ...opts.map((o) => `${i}${T}${o}`), `${i}</div>`]);
       break;
     }
-    case 'slider': out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="range" ${self('form-range', ` min="${Number(p.min ?? 0)}" max="${Number(p.max ?? 100)}" step="${Number(p.step ?? 1)}"`)}${model}${changeAttr}>`]); break;
+    case 'slider': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="range" ${self('form-range', ` min="${Number(p.min ?? 0)}" max="${Number(p.max ?? 100)}" step="${Number(p.step ?? 1)}"`)}${model}${changeAttr}>`]); break;
     case 'datetime': {
       const type = ({ date: 'date', time: 'time' } as Record<string, string>)[String(p.mode)] ?? 'datetime-local';
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="${type}" ${self('form-control')}${model}${changeAttr}>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="${type}" ${self('form-control')}${model}${changeAttr}>`]);
       break;
     }
-    case 'color-picker': out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="color" ${self('form-control form-control-color')}${model}${changeAttr}>`]); break;
+    case 'color-picker': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="color" ${self('form-control form-control-color')}${model}${changeAttr}>`]); break;
     case 'image': out = L(`${ind}<div ${self('border rounded d-flex align-items-center justify-content-center text-secondary', ` style="height: ${Number(p.height ?? 96)}px" role="img" aria-label="${esc(p.alt)}"`)}><!-- TODO image: ${commentSafe(String(p.hint ?? p.alt))} -->${esc(p.alt)}</div>`); break;
     case 'divider': out = L(`${ind}<hr ${self('my-1')}>`); break;
-    case 'progress': out = labelWrap(n, ind, attrs, (i) => [`${i}<div ${self('progress')}><div class="progress-bar${r ? '' : ' progress-bar-indeterminate'}"${r ? ` :style="{ width: (${r.expr} / ${Number(p.max ?? 100)}) * 100 + '%' }"` : ''}></div></div>`]); break;
+    case 'progress': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<div ${self('progress')}><div class="progress-bar${r ? '' : ' progress-bar-indeterminate'}"${r ? ` :style="{ width: (${r.expr} / ${Number(p.max ?? 100)}) * 100 + '%' }"` : ''}></div></div>`]); break;
     case 'status-badge':
       out = L(r?.opts ? `${ind}<span ${self(`badge text-white${p.size === 'large' ? ' fs-4' : ''}`)} :style="{ background: ${use(ctx, 'colorOf')}(${r.opts}, ${r.expr}) }">{{ ${esc(display(ctx, r))} }}</span>` : `${ind}<span ${self('badge')}>Status</span>`);
       break;
@@ -346,11 +355,11 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
       out = L(`${ind}<div ${self('card card-sm text-center p-2')}><div class="h2 m-0">${r ? `{{ ${esc(display(ctx, r))} }}` : '—'}${p.unit ? `<small class="text-secondary ms-1">${esc(p.unit)}</small>` : ''}</div><div class="text-secondary small">${esc(p.caption)}</div></div>`);
       break;
     case 'timer': {
-      if (r?.field.type !== 'datetime') { out = labelWrap(n, ind, attrs, (i) => [`${i}<div ${self('h2 m-0 font-monospace')}>--:--</div>`]); break; }
+      if (r?.field.type !== 'datetime') { out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<div ${self('h2 m-0 font-monospace')}>--:--</div>`]); break; }
       ctx.clock = true;
       const cd = p.mode === 'countdown';
       const warn = typeof p.warnMinutes === 'number' ? Math.round(p.warnMinutes * 60000) : -1;
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<div ${self('h2 m-0 font-monospace')} :class="{ 'text-danger': ${use(ctx, 'clockOver')}(${esc(r.expr)}, now, ${cd}, ${warn}) }">{{ ${use(ctx, 'fmtClock')}(${esc(r.expr)}, now, ${cd}) }}</div>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<div ${self('h2 m-0 font-monospace')} :class="{ 'text-danger': ${use(ctx, 'clockOver')}(${esc(r.expr)}, now, ${cd}, ${warn}) }">{{ ${use(ctx, 'fmtClock')}(${esc(r.expr)}, now, ${cd}) }}</div>`]);
       break;
     }
     case 'loading': out = L(`${ind}<div ${self('d-flex align-items-center gap-2 text-secondary')}><span class="spinner-border spinner-border-sm" role="status"></span>${esc(p.text ?? 'Loading…')}</div>`); break;
@@ -372,16 +381,16 @@ function element(ctx: Ctx, n: ElementNode, ind: string, attrs: (cls: string, ext
       break;
     }
     case 'map-point-picker':
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<div ${self('input-group')}>`, `${i}${T}<input type="text" class="form-control" readonly${r ? ` :value="${esc(display(ctx, r))}"` : ' value="Not set"'}>`,
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<div ${self('input-group')}>`, `${i}${T}<input type="text" class="form-control" readonly${r ? ` :value="${esc(display(ctx, r))}"` : ' value="Not set"'}>`,
         `${i}${T}<button type="button" class="btn btn-outline-primary"${click(n.on?.change)}>${esc(p.buttonText ?? 'Pick on map')}</button>`, `${i}</div>`]);
       break;
     case 'contact-picker': case 'cot-type-picker':
-      out = labelWrap(n, ind, attrs, (i) => [`${i}<!-- TODO #${n.id}: populate from CloudTAK's ${n.type === 'contact-picker' ? 'contacts' : 'CoT type list'} -->`, `${i}<select ${self('form-select')}${r && r.field.type !== 'list' && r.field.type !== 'point' ? model : ''}${changeAttr}><option value="">Choose…</option></select>`]);
+      out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<!-- TODO #${n.id}: populate from CloudTAK's ${n.type === 'contact-picker' ? 'contacts' : 'CoT type list'} -->`, `${i}<select ${self('form-select')}${r && r.field.type !== 'list' && r.field.type !== 'point' ? model : ''}${changeAttr}><option value="">Choose…</option></select>`]);
       break;
     case 'callsign': out = L(`${ind}<span ${self('fw-bold')}>${r ? `{{ ${esc(display(ctx, r))} }}` : '<!-- TODO: this user\'s callsign -->Callsign'}</span>`); break;
     case 'map-item-ref': out = L(`${ind}<button type="button" ${self('btn btn-outline-secondary')}${click(n.on?.click)}>${esc(p.label || 'Map item')}${r ? ` {{ ${esc(display(ctx, r))} }}` : ''}</button>`); break;
     case 'open-on-map': out = L(`${ind}<button type="button" ${self('btn btn-outline-secondary')}><!-- TODO: fly the map to ${r ? esc(r.expr) : 'the location'} -->${esc(p.text ?? 'Show on map')}</button>`); break;
-    case 'data-package-attach': out = labelWrap(n, ind, attrs, (i) => [`${i}<input type="file" ${self('form-control')}${changeAttr}>`]); break;
+    case 'data-package-attach': out = labelWrap(ctx, n, ind, attrs, (i) => [`${i}<input type="file" ${self('form-control')}${changeAttr}>`]); break;
     case 'chat-send':
       out = L(`${ind}<div ${self('input-group')}><input type="text" class="form-control" placeholder="${esc(p.placeholder ?? 'Message')}"><button type="button" class="btn btn-primary"${click(n.on?.send)}>Send</button></div>`);
       break;
@@ -402,7 +411,68 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 
 /** Scoped class on every panel root when the project has colors or a banner */
 const lookClass = (p: Project) => `plugin-${shortName(p)}`;
-const styled = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner);
+const styled = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner || p.theme?.style);
+
+/** The rules behind a designer's style (spec/style.ts). Rounded tints from the text color, so it follows CloudTAK's theme. */
+function styleCss(p: Project, c: string): string[] {
+  const style = p.theme?.style;
+  if (!style) return [];
+  const l = lookOf(p);
+  const tint = (pct: number) => `color-mix(in srgb, currentColor ${pct}%, transparent)`;
+  if (style === 'rounded') {
+    return ['/* Style: Rounded */',
+      `${c} .btn { border-radius: 999px; min-height: 44px; padding-inline: 20px; font-weight: 600; }`,
+      `${c} .btn-icon { padding-inline: 0; min-width: 44px; }`,
+      `${c} :is(.btn-outline-secondary, .btn-outline-primary) { border-color: transparent; background: ${tint(15)}; color: inherit; }`,
+      `${c} .takui-radio { display: flex; flex-wrap: wrap; gap: 8px; } ${c} .takui-radio .form-check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 0 14px 0 12px; border-radius: 999px; background: ${tint(9)}; } ${c} .takui-radio .form-check-input { float: none; margin: 0; }`,
+      `${c} :is(.form-control, .form-select) { border-color: transparent; border-radius: 14px; min-height: 44px; padding-inline: 14px; background-color: ${tint(9)}; }`,
+      `${c} .form-select { padding-inline-end: 36px; }`,
+      `${c} .input-group { gap: 8px; } ${c} .input-group > :is(.btn, .form-control) { border-radius: 999px !important; }`,
+      `${c} .card { border-color: transparent; border-radius: 20px; background: ${tint(6)}; box-shadow: none; }`,
+      `${c} .card-header { border-bottom: 0; padding-bottom: 0; }`,
+      `${c} :is(.alert, .list-group) { border-radius: 14px; }`,
+      `${c} .badge { border-radius: 999px; padding: 6px 12px; }`];
+  }
+  return ['/* Style: Phone style */',
+    `${c} {`, `  --tblr-primary: ${l.accent ?? PHONE.accent};`, `  --tblr-primary-rgb: ${rgb(l.accent ?? PHONE.accent)};`,
+    `  --tblr-body-color: ${PHONE.fg};`, `  --tblr-secondary-color: ${PHONE.muted};`, `  --tblr-border-color: ${PHONE.line};`,
+    '  color-scheme: dark;', `  background: ${PHONE.bg}; color: ${PHONE.fg}; font-size: 15px;`, '}',
+    `${c} .takui-panel, ${c}.takui-panel { padding: 14px !important; }`,
+    `${c} .text-secondary { color: ${PHONE.muted} !important; }`,
+    `${c} .btn { min-height: 48px; border-radius: 12px; font-weight: 600; }`,
+    ...(l.primary ? [] : [`${c} .btn-primary { background: ${PHONE.primary}; border-color: ${PHONE.primary}; color: #fff; }`]),
+    `${c} .btn-danger { background: ${PHONE.danger}; border-color: ${PHONE.danger}; color: #fff; }`,
+    `${c} :is(.btn-outline-secondary, .btn-outline-primary, .btn-icon) { border-color: transparent; background: ${PHONE.button}; color: ${PHONE.fg}; }`,
+    `${c} :is(.form-control, .form-select) { border: 0; border-radius: 10px; background-color: ${PHONE.group}; color: ${PHONE.fg}; }`,
+    `${c} .form-control::placeholder { color: ${PHONE.placeholder}; } ${c} option { background: ${PHONE.group}; color: ${PHONE.fg}; }`,
+    `${c} .card { border: 0; background: none; box-shadow: none; } ${c} .card-body { padding: 0; }`,
+    `${c} .card-header { border: 0; padding: 0 14px 6px; min-height: 0; } ${c} :is(.card-title, summary.card-header) { font-size: 14px; font-weight: 500 !important; color: ${PHONE.muted}; }`,
+    `${c} .card-sm { padding: 10px !important; border-radius: 12px; background: ${PHONE.group}; }`,
+    `${c} .badge { border-radius: 7px; padding: 6px 10px; } ${c} .alert { border: 0; border-radius: 12px; }`,
+    '/* a group of rows: each row draws its hairline just above itself, so the first visible one has none */',
+    `${c} :is(.takui-group, .list-group) { overflow: hidden; border-radius: 12px; background: ${PHONE.group}; } ${c} .takui-group:empty { display: none; }`,
+    `${c} .takui-group > *, ${c} .list-group > .list-group-item { box-sizing: border-box; min-height: 48px; margin: 0; padding: 0 14px; border: 0; background: none; color: inherit; box-shadow: 0 -1px 0 ${PHONE.line}; }`,
+    `${c} .list-group > .list-group-item { padding-block: 10px; } ${c} .list-group-item :is(.form-control, .form-select) { background-color: ${PHONE.button}; }`,
+    '/* label on the left, value on the right */',
+    `${c} .takui-group > .takui-field { display: flex; align-items: center; justify-content: space-between; gap: 14px; }`,
+    `${c} .takui-group .form-label { flex: none; margin: 0; font-size: 15px; font-weight: 400; color: ${PHONE.fg}; }`,
+    `${c} .takui-group :is(.form-control, .form-select) { flex: 1; min-width: 0; min-height: 48px; padding-block: 0; padding-inline-start: 0; border-radius: 0; background-color: transparent; color: ${PHONE.muted}; text-align: right; box-shadow: none; }`,
+    `${c} .takui-group .form-control { padding-inline-end: 0; } ${c} .takui-group .form-control-color { flex: none; width: 48px; min-height: 30px; }`,
+    `${c} .takui-group > .form-control { padding-inline: 14px; }`,
+    `${c} .takui-group > .form-check { display: flex; align-items: center; gap: 10px; } ${c} .takui-group > .form-check .form-check-input { float: none; margin: 0; flex: none; }`,
+    `${c} .takui-group > .form-switch { flex-direction: row-reverse; justify-content: space-between; }`,
+    `${c} .form-switch .form-check-input:checked { background-color: ${PHONE.on}; border-color: ${PHONE.on}; }`,
+    '/* values that need the width sit under the label */',
+    `${c} .takui-group > .stacked { display: block; position: relative; padding: 12px 14px; }`,
+    `${c} .takui-group .stacked .form-control { display: block; min-height: 0; padding-top: 4px; text-align: left; }`,
+    `${c} .takui-group .stacked .input-group .btn { position: absolute; right: 0; top: -28px; min-height: 40px; padding: 0; background: none; color: ${l.accent ?? PHONE.accent}; }`,
+    `${c} .takui-group .form-control::file-selector-button { margin: 0 12px 0 0; padding: 0; border: 0; background: none; color: ${l.accent ?? PHONE.accent}; }`,
+    '/* a few short choices become one bar */',
+    `${c} .takui-radio.seg { display: flex; margin-top: 8px; padding: 3px; border-radius: 9px; background: ${PHONE.segment}; }`,
+    `${c} .takui-radio.seg .form-check { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 34px; margin: 0; padding: 0 6px; border-radius: 7px; font-size: 14px; cursor: pointer; }`,
+    `${c} .takui-radio.seg .form-check-input { position: absolute; opacity: 0; pointer-events: none; }`,
+    `${c} .takui-radio.seg .form-check:has(:checked) { background: ${PHONE.thumb}; font-weight: 600; } ${c} .takui-radio.seg .form-check:has(:focus-visible) { outline: 2px solid ${PHONE.accent}; }`];
+}
 
 /** The designer's colors as Tabler variables, scoped to the plugin's panels. Values are validated #RRGGBB. */
 function lookCss(p: Project): string {
@@ -429,6 +499,7 @@ function lookCss(p: Project): string {
       `${c} .plugin-banner .plugin-banner-title { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }`,
       `${c} .plugin-banner .plugin-banner-subtitle { font-size: .8rem; opacity: .85; }`);
   }
+  out.push(...styleCss(p, c));
   return out.join('\n') + '\n';
 }
 
@@ -459,7 +530,7 @@ function bannerVue(p: Project): string {
 }
 
 function panelVue(p: Project, s: Screen): string {
-  const ctx: Ctx = { p, imports: new Set(), scopes: [], tabs: [], clock: false };
+  const ctx: Ctx = { p, imports: new Set(), scopes: [], tabs: [], clock: false, style: styleOn(p, s, 'cloudtak') };
   const banner = bannerOn(p, s, 'cloudtak');
   const body = node(ctx, s.root, T + T);
   const stateImports = [...ctx.imports].filter((x) => x !== 'actions').sort();
@@ -516,7 +587,8 @@ export function emitCloudtak(p: Project): FileMap {
     '3. Implement `actions.ts`: each doc comment is the designer\'s description. Call `save()` after changing a remembered field.',
     '4. Must pass `vue-tsc --noEmit` and `eslint`, or CloudTAK\'s build fails. The builder\'s tests run vue-tsc --strict on this output.',
     ...(images.icon ? ['5. **Launch icon:** `assets/icon.png` is the designer\'s icon. Use it for the home-menu entry (e.g. `new URL(\'./assets/icon.png\', import.meta.url).href`) instead of a stock Tabler icon.'] : []),
-    ...(styled(p) ? [`${images.icon ? 6 : 5}. **Colors${p.banner ? ' and banner' : ''}:** \`look.css\` holds the designer's colors as Tabler variables scoped to \`.${lookClass(p)}\`; every panel includes it.${p.banner ? ' `components/PluginBanner.vue` is the banner; the screens that show it render it above their content.' : ''}`] : []),
+    ...(p.theme?.style ? [`${images.icon ? 6 : 5}. **Style: ${STYLE_NAMES[p.theme.style]}.** Its rules are in \`look.css\`, scoped to \`.${lookClass(p)}\`, and every panel includes them. Keep the panels' class names on anything you add so it matches.`] : []),
+    ...(Object.keys(lookOf(p)).length || p.banner ? [`${(images.icon ? 6 : 5) + (p.theme?.style ? 1 : 0)}. **Colors${p.banner ? ' and banner' : ''}:** \`look.css\` holds the designer's colors as Tabler variables scoped to \`.${lookClass(p)}\`; every panel includes it.${p.banner ? ' `components/PluginBanner.vue` is the banner; the screens that show it render it above their content.' : ''}`] : []),
     '',
     `To install it, use the template's \`install.sh\` ([steps](${CLOUDTAK_GUIDE_URL}/blob/main/docs/04-build-install-deploy.md)).`,
     '',

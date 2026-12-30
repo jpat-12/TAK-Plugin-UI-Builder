@@ -11,7 +11,8 @@ import { bannerFor } from '../src/skins/banner';
 import { collectText, setText } from '../src/spell/text';
 import { contrast, dominantColors, liftTo, PLATFORM_BG, textOn, UI_CONTRAST } from '../src/spec/color';
 import { loadProject } from '../src/spec/load';
-import { TARGETS, type Project } from '../src/spec/types';
+import { phoneGroups } from '../src/spec/style';
+import { TARGETS, type Node, type Project } from '../src/spec/types';
 import { useProject } from '../src/store/project';
 
 // 1×1 transparent PNG
@@ -53,6 +54,27 @@ describe('color math', () => {
       const css = readFileSync(`src/skins/themes/${t}.css`, 'utf8');
       expect(css.match(/--k-bg:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase(), t).toBe(PLATFORM_BG[t]);
     }
+  });
+});
+
+describe('style', () => {
+  const styled = (style: string) => load({ ...raw(), theme: { style } });
+  it('a project keeps its style; an unknown one is refused', () => {
+    expect(styled('phone').theme).toEqual({ style: 'phone' });
+    expect(loadProject({ ...raw(), theme: { style: 'fancy' } }).ok).toBe(false);
+  });
+  it('neighboring fields share a group; other parts and hidden ones don\'t break the order', () => {
+    const el = (id: string, type: string, extra = {}) => ({ id, kind: 'element', type, props: {}, ...extra }) as unknown as Node;
+    const c = { id: 'c', kind: 'container', type: 'stack', props: {}, children: [
+      el('a', 'text-input'), el('h', 'button', { targetOverrides: { atak: { hidden: true } } }), el('b', 'toggle'), el('go', 'button'), el('d', 'dropdown')] } as unknown as Node;
+    expect(phoneGroups(c, 'atak').map((g) => g.map((n) => n.id))).toEqual([['a', 'h', 'b'], ['go'], ['d']]);
+    expect(phoneGroups(c, 'webtak').map((g) => g.map((n) => n.id))).toEqual([['a'], ['h'], ['b'], ['go'], ['d']]);
+  });
+  it('the handoff describes the style, and says what it can\'t change', () => {
+    const md = buildHandoff(styled('phone'), { generatedAt: '2026-01-01' });
+    expect(md).toContain('**Style: Phone style.**');
+    expect(md).toContain('ATAK settings screens');
+    expect(buildHandoff(load(raw()), { generatedAt: '2026-01-01' })).not.toContain('**Style:');
   });
 });
 
