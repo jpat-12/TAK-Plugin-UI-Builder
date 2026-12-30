@@ -5,7 +5,7 @@
 import { bannerPlaced, bannerShowsTitle, bannerTitle } from '../spec/banner';
 import { textOn } from '../spec/color';
 import { walk } from '../spec/tree';
-import type { Project, Screen, StateField, Target } from '../spec/types';
+import { STYLES, type Project, type Screen, type StateField, type Target } from '../spec/types';
 
 export type FileMap = Record<string, string>;
 
@@ -91,6 +91,7 @@ export function assertEmittable(p: Project): void {
     check(ID, a.id, 'action id');
     for (const k of Object.keys(a.params ?? {})) check(ID, k, 'action parameter');
   }
+  if (p.theme?.style !== undefined && !(STYLES as readonly string[]).includes(p.theme.style)) bad.push(`style ${JSON.stringify(p.theme.style)}`);
   for (const c of [p.theme?.accent, p.theme?.primary, p.theme?.header, p.banner?.background]) if (c !== undefined) check(HEX, c, 'color');
   if (p.entry.iconImage !== undefined) check(PNG_DATA_URL, p.entry.iconImage, 'launch icon picture');
   for (const l of [p.banner?.left, p.banner?.right]) if (l !== undefined && l !== 'icon') check(PNG_DATA_URL, l, 'banner logo picture');

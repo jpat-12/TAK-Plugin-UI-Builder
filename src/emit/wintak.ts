@@ -11,12 +11,14 @@ import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
 import { walk } from '../spec/tree';
-import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
+import { isPhoneRow, isSegmented, isStacked, phoneGroups, STYLE_NAMES, styleOn } from '../spec/style';
+import type { ContainerNode, ElementNode, Node, Project, Screen, StateField, Style } from '../spec/types';
 import {
   bannerOn, bannerPlan, commentSafe, csIdent, HEADER_NOTE, lookOf, pascal, presentImages, strLit, tableColumns, xmlEsc,
   type FileMap, type ImagePaths, type ImageRef,
 } from './common';
 import { ALERT_COLORS } from './atak/layout';
+import { styleXaml } from './wintak-style';
 
 const I = '    ';
 export const nsOf = (p: Project) => p.meta.packageId.split('.').map((s) => pascal(s)).join('.');
@@ -239,6 +241,9 @@ interface XCtx {
   p: Project;
   /** list item scopes, innermost last */
   scopes: StateField[];
+  style: Style | undefined;
+  /** building the rows of a phone-style group */
+  row?: boolean;
 }
 
 const BOOL_VIS = 'Converter={StaticResource BoolToVis}';
@@ -282,6 +287,24 @@ function xNode(ctx: XCtx, raw: Node, ind: string, dir: 'v' | 'h', first: boolean
 
 function xKids(ctx: XCtx, c: ContainerNode, ind: string, dir: 'v' | 'h'): string[] {
   const gap = typeof c.props.gap === 'number' ? c.props.gap : 8;
+  if (ctx.style === 'phone' && dir === 'v' && !ctx.scopes.length) {
+    let first = true;
+    return phoneGroups(c, 'wintak').flatMap((g) => {
+      const shown = g.filter((ch) => !hiddenOn(withOverrides(ch, 'wintak'), 'wintak'));
+      // groups take the place of the design's own dividers
+      if (shown[0]?.type === 'divider') return [];
+      const at = Math.max(gap, 12);
+      let out: string[];
+      if (shown[0] && isPhoneRow(shown[0])) {
+        ctx.row = true;
+        out = [`${ind}<Border Style="{StaticResource PluginGroup}"${margin('v', first, at)}>`, `${ind}${I}<StackPanel Margin="0,-1,0,0">`,
+          ...g.flatMap((ch) => xNode(ctx, ch, ind + I + I, 'v', true, 0)), `${ind}${I}</StackPanel>`, `${ind}</Border>`];
+        ctx.row = false;
+      } else out = g.flatMap((ch) => xNode(ctx, ch, ind, 'v', first, at));
+      if (shown.length) first = false;
+      return out;
+    });
+  }
   return c.children.flatMap((ch, i) => xNode(ctx, ch, ind, dir, i === 0, gap));
 }
 
@@ -302,8 +325,14 @@ function xContainer(ctx: XCtx, c: ContainerNode, ind: string, common: string): s
         ...c.children.flatMap((ch) => [`${i2}<Border Margin="0,0,${g},${g}">`, ...xNode(ctx, ch, i2 + I, 'v', true, 0), `${i2}</Border>`]),
         `${ind}</UniformGrid>`];
     }
-    case 'section': return [`${ind}<GroupBox Header="${a(c.props.title)}" Padding="6"${lookOf(ctx.p).accent ? ' BorderBrush="{StaticResource PluginAccent}"' : ''}${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</GroupBox>`];
-    case 'collapsible': return [`${ind}<Expander Header="${a(c.props.title)}" IsExpanded="${c.props.startOpen === false ? 'False' : 'True'}"${common}>`, `${i2}<StackPanel Margin="6">`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</Expander>`];
+    case 'section':
+      if (ctx.style) {
+        // the title sits inside the curved box, or above the groups in the phone style
+        const title = c.props.title ? [`${i2}${I}<TextBlock Text="${a(c.props.title)}" ${ctx.style === 'phone' ? 'Foreground="{StaticResource PluginMuted}" Margin="14,0,14,6"' : 'Foreground="{StaticResource PluginAccent}" FontWeight="SemiBold" Margin="0,0,0,8"'} />`] : [];
+        return [`${ind}<Border${ctx.style === 'phone' ? '' : ' Style="{StaticResource PluginGroup}" Padding="14"'}${common}>`, `${i2}<StackPanel>`, ...title, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</Border>`];
+      }
+      return [`${ind}<GroupBox Header="${a(c.props.title)}" Padding="6"${lookOf(ctx.p).accent ? ' BorderBrush="{StaticResource PluginAccent}"' : ''}${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</GroupBox>`];
+    case 'collapsible': return [`${ind}<Expander Header="${a(c.props.title)}" IsExpanded="${c.props.startOpen === false ? 'False' : 'True'}"${ctx.style ? ' Foreground="{StaticResource PluginText}"' : ''}${common}>`, `${i2}<StackPanel Margin="6">`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</Expander>`];
     case 'scroll': return [`${ind}<ScrollViewer VerticalScrollBarVisibility="Auto"${common}>`, `${i2}<StackPanel>`, ...xKids(ctx, c, i2 + I, 'v'), `${i2}</StackPanel>`, `${ind}</ScrollViewer>`];
     case 'tabs':
       return [`${ind}<TabControl${common}>`, ...c.children.flatMap((t) => [`${i2}<TabItem Header="${a(t.props.title)}">`, ...xNode(ctx, { ...t, props: { ...t.props, title: '' } } as Node, i2 + I, 'v', true, 0), `${i2}</TabItem>`]), `${ind}</TabControl>`];
@@ -316,25 +345,34 @@ function xContainer(ctx: XCtx, c: ContainerNode, ind: string, common: string): s
       ctx.scopes.pop();
       // inside a DataTemplate the row's DataContext is the item: reach the VM through the UserControl
       const rowCmd = click ? ` Command="{Binding DataContext.${cmd(click)}, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"` : '';
+      const grouped = ctx.style === 'phone' && !ctx.scopes.length;
       return [
-        `${ind}<StackPanel${common}>`,
+        ...(grouped ? [`${ind}<Border Style="{StaticResource PluginGroup}"${common}>`, `${ind}<StackPanel Margin="0,-1,0,0">`] : [`${ind}<StackPanel${common}>`]),
         `${i2}<ItemsControl ItemsSource="${b.binding()}">`,
         `${i2}${I}<ItemsControl.ItemTemplate>`, `${i2}${I}${I}<DataTemplate>`,
-        ...(click ? [`${i2}${I}${I}${I}<Button HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0,0,0,1" Padding="6"${rowCmd}>`, `${i2}${I}${I}${I}${I}<StackPanel>`]
-          : [`${i2}${I}${I}${I}<StackPanel Margin="0,4">`]),
+        ...(click ? [`${i2}${I}${I}${I}<Button HorizontalContentAlignment="Stretch" Background="Transparent" ${grouped ? 'BorderBrush="{StaticResource PluginLine}" Foreground="{StaticResource PluginText}" BorderThickness="0,1,0,0" Padding="14,10"' : 'BorderThickness="0,0,0,1" Padding="6"'}${rowCmd}>`, `${i2}${I}${I}${I}${I}<StackPanel>`]
+          : [`${i2}${I}${I}${I}${grouped ? '<Border Style="{StaticResource PluginRow}" Padding="14,10"><StackPanel>' : '<StackPanel Margin="0,4">'}`]),
         ...row,
-        ...(click ? [`${i2}${I}${I}${I}${I}</StackPanel>`, `${i2}${I}${I}${I}</Button>`] : [`${i2}${I}${I}${I}</StackPanel>`]),
+        ...(click ? [`${i2}${I}${I}${I}${I}</StackPanel>`, `${i2}${I}${I}${I}</Button>`] : [`${i2}${I}${I}${I}</StackPanel>${grouped ? '</Border>' : ''}`]),
         `${i2}${I}${I}</DataTemplate>`, `${i2}${I}</ItemsControl.ItemTemplate>`,
         `${i2}</ItemsControl>`,
-        `${i2}<TextBlock Text="${a(c.props.emptyText ?? 'Nothing here yet')}" FontStyle="Italic" Opacity="0.7" Visibility="${b.binding('IsEmpty', BOOL_VIS)}" />`,
-        `${ind}</StackPanel>`,
+        `${i2}<TextBlock Text="${a(c.props.emptyText ?? 'Nothing here yet')}" FontStyle="Italic" Opacity="0.7"${grouped ? ' Margin="14"' : ''} Visibility="${b.binding('IsEmpty', BOOL_VIS)}" />`,
+        `${ind}</StackPanel>`, ...(grouped ? [`${ind}</Border>`] : []),
       ];
     }
   }
 }
 
-function labelled(n: ElementNode, ind: string, common: string, inner: (i: string) => string[]): string[] {
+function labelled(ctx: XCtx, n: ElementNode, ind: string, common: string, inner: (i: string) => string[]): string[] {
   const label = typeof n.props.label === 'string' && n.props.label ? n.props.label : undefined;
+  if (ctx.row) {
+    // label on the left, value on the right; values that need the width go under it
+    const under = isStacked(n);
+    const text = label && !['checkbox', 'toggle'].includes(n.type)
+      ? [`${ind}${I}${I}<TextBlock${under ? '' : ' DockPanel.Dock="Left"'} Text="${a(label)}" VerticalAlignment="Center" Margin="${under ? '0,0,0,4' : '0,0,14,0'}" />`] : [];
+    const tag = under ? 'StackPanel' : 'DockPanel';
+    return [`${ind}<Border Style="{StaticResource PluginRow}"${under ? ' Padding="14,12"' : ''}${common}>`, `${ind}${I}<${tag}>`, ...text, ...inner(ind + I + I), `${ind}${I}</${tag}>`, `${ind}</Border>`];
+  }
   if (!label || ['checkbox', 'toggle'].includes(n.type)) {
     // spacing + show-when go on the first real element (not a leading comment)
     const lines = inner(ind);
@@ -351,8 +389,13 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
   const twoWay = (s = '') => (b ? b.binding(s, 'UpdateSourceTrigger=PropertyChanged') : '');
   const spec = componentSpec('element', n.type);
   const approx = spec?.support.wintak === 'approx' ? [`${ind}<!-- ${commentSafe(`${spec.label}: approximated with stock WPF controls; refine to match the mockup.`)} -->`] : [];
-  const one = (s: string) => labelled(n, ind, common, (i) => [`${i}${s}`]);
+  const one = (s: string) => labelled(ctx, n, ind, common, (i) => [`${i}${s}`]);
   const halign = p.fullWidth || dir === 'v' && !['button', 'icon-button', 'status-badge', 'callsign', 'open-on-map', 'map-item-ref'].includes(n.type) ? '' : ' HorizontalAlignment="Left"';
+  const st = (key: string) => (ctx.style ? ` Style="{StaticResource ${key}}"` : '');
+  const input = st(ctx.row && !isStacked(n) ? 'PluginRowInput' : 'PluginInput');
+  const drop = st(ctx.row ? 'PluginRowDropDown' : 'PluginDropDown');
+  /** padding of the small buttons; a style's button brings its own */
+  const pad = ctx.style ? st('PluginButton') : ' Padding="8,2"';
   let out: string[];
   switch (n.type) {
     case 'heading': out = one(`<TextBlock Text="${a(p.text)}" FontSize="${({ '1': 20, '2': 16, '3': 13 } as Record<string, number>)[String(p.level ?? '2')] ?? 16}" FontWeight="Bold" />`); break;
@@ -361,36 +404,47 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
       const style = String(p.style ?? 'primary');
       const primary = lookOf(ctx.p).primary ? ' Background="{StaticResource PluginPrimary}" Foreground="{StaticResource PluginPrimaryText}"' : ' Background="#007ACC" Foreground="White"';
       const colors = style === 'danger' ? ' Background="#C62828" Foreground="White"' : style === 'primary' ? primary : style === 'subtle' ? ' Background="Transparent" BorderThickness="0"' : '';
+      if (ctx.style) {
+        const fill = style === 'primary' ? ' Background="{StaticResource PluginPrimary}" Foreground="{StaticResource PluginPrimaryText}"' : style === 'danger' ? ' Background="{StaticResource PluginDanger}" Foreground="White"' : '';
+        out = one(`<Button Content="${a(p.text)}"${st(style === 'subtle' ? 'PluginLink' : 'PluginButton')}${halign}${fill}${command(ctx, n.on?.click, ctx.scopes.length > 0)} />`);
+        break;
+      }
       out = one(`<Button Content="${a(p.text)}" Padding="12,4"${halign}${colors}${command(ctx, n.on?.click, ctx.scopes.length > 0)} />`);
       break;
     }
-    case 'icon-button': out = one(`<Button Content="◆" ToolTip="${a(p.tooltip)}" Width="32" Height="32"${halign}${command(ctx, n.on?.click, ctx.scopes.length > 0)} /><!-- TODO icon: ${commentSafe(String(p.icon))} -->`); break;
+    case 'icon-button': out = one(`<Button Content="◆" ToolTip="${a(p.tooltip)}"${ctx.style ? `${st('PluginButton')} Width="48" Padding="0"` : ' Width="32" Height="32"'}${halign}${command(ctx, n.on?.click, ctx.scopes.length > 0)} /><!-- TODO icon: ${commentSafe(String(p.icon))} -->`); break;
     case 'text-input': case 'coordinate-field':
-      out = labelled(n, ind, common, (i) => [...(p.placeholder ? [`${i}<!-- placeholder: ${commentSafe(String(p.placeholder))} -->`] : []), `${i}<TextBox Text="${twoWay()}"${p.readOnly ? ' IsReadOnly="True"' : ''}${n.type === 'coordinate-field' ? ' FontFamily="Consolas"' : ''} />`]);
+      out = labelled(ctx, n, ind, common, (i) => [...(p.placeholder ? [`${i}<!-- placeholder: ${commentSafe(String(p.placeholder))} -->`] : []), `${i}<TextBox${input} Text="${twoWay()}"${p.readOnly ? ' IsReadOnly="True"' : ''}${n.type === 'coordinate-field' ? ' FontFamily="Consolas"' : ''} />`]);
       break;
-    case 'number-input': out = labelled(n, ind, common, (i) => [`${i}<TextBox Text="${twoWay()}" />`]); break;
-    case 'text-area': out = labelled(n, ind, common, (i) => [`${i}<TextBox Text="${twoWay()}" AcceptsReturn="True" TextWrapping="Wrap" MinLines="${Number(p.rows ?? 3)}" VerticalScrollBarVisibility="Auto" />`]); break;
+    case 'number-input': out = labelled(ctx, n, ind, common, (i) => [`${i}<TextBox${input} Text="${twoWay()}" />`]); break;
+    case 'text-area': out = labelled(ctx, n, ind, common, (i) => [`${i}<TextBox${input}${ctx.row ? ' Background="Transparent" Padding="0"' : ''} Text="${twoWay()}" AcceptsReturn="True" TextWrapping="Wrap" MinLines="${Number(p.rows ?? 3)}" VerticalScrollBarVisibility="Auto" />`]); break;
     case 'dropdown':
-      out = labelled(n, ind, common, (i) => (b?.field.type === 'enum' && b.field.options?.length
-        ? [`${i}<ComboBox ItemsSource="${b.binding('Options')}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="${b.binding()}" />`]
-        : [`${i}<ComboBox${b ? ` SelectedValue="${b.binding()}" SelectedValuePath="Content"` : ''}>`, ...(Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => `${i}${I}<ComboBoxItem Content="${a(o)}" />`), `${i}</ComboBox>`]));
+      out = labelled(ctx, n, ind, common, (i) => (b?.field.type === 'enum' && b.field.options?.length
+        ? [`${i}<ComboBox${drop} ItemsSource="${b.binding('Options')}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="${b.binding()}" />`]
+        : [`${i}<ComboBox${drop}${b ? ` SelectedValue="${b.binding()}" SelectedValuePath="Content"` : ''}>`, ...(Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => `${i}${I}<ComboBoxItem Content="${a(o)}" />`), `${i}</ComboBox>`]));
       break;
-    case 'checkbox': case 'toggle': out = one(`<CheckBox Content="${a(p.label)}"${b?.field.type === 'boolean' ? ` IsChecked="${b.binding()}"` : ''} />${n.type === 'toggle' ? '<!-- toggle: WPF has no stock switch; restyle the CheckBox if needed -->' : ''}`); break;
+    case 'checkbox': case 'toggle': out = one(`<CheckBox${n.type === 'toggle' ? st('PluginSwitch') : ctx.style ? ' Foreground="{StaticResource PluginText}" VerticalContentAlignment="Center" MinHeight="44"' : ''} Content="${a(p.label)}"${b?.field.type === 'boolean' ? ` IsChecked="${b.binding()}"` : ''} />${n.type === 'toggle' && !ctx.style ? '<!-- toggle: WPF has no stock switch; restyle the CheckBox if needed -->' : ''}`); break;
     case 'radio-group': {
       const opts = b?.field.options ?? [];
       const top = b && !n.bind!.startsWith('$');
-      out = labelled(n, ind, common, (i) => [`${i}<StackPanel Orientation="${p.horizontal ? 'Horizontal' : 'Vertical'}">`,
-        ...opts.map((o) => `${i}${I}<RadioButton GroupName="${a(n.id)}" Content="${a(o.label)}" Margin="0,0,12,2"${top ? ` IsChecked="${b!.binding(`Is${pascal(o.value)}`)}"` : ''} />`),
+      if (ctx.style === 'phone' && isSegmented(n, opts)) {
+        out = labelled(ctx, n, ind, common, (i) => [`${i}<Border CornerRadius="9" Background="{StaticResource PluginSegmentFill}" Padding="3">`, `${i}${I}<UniformGrid Rows="1">`,
+          ...opts.map((o) => `${i}${I}${I}<RadioButton Style="{StaticResource PluginSegment}" GroupName="${a(n.id)}" Content="${a(o.label)}"${top ? ` IsChecked="${b!.binding(`Is${pascal(o.value)}`)}"` : ''} />`),
+          ...(top ? [] : [`${i}${I}${I}<!-- TODO #${n.id}: bind the selected option -->`]), `${i}${I}</UniformGrid>`, `${i}</Border>`]);
+        break;
+      }
+      out = labelled(ctx, n, ind, common, (i) => [`${i}<StackPanel Orientation="${p.horizontal ? 'Horizontal' : 'Vertical'}">`,
+        ...opts.map((o) => `${i}${I}<RadioButton GroupName="${a(n.id)}" Content="${a(o.label)}" Margin="0,0,12,${ctx.style ? 6 : 2}"${ctx.style ? ' Foreground="{StaticResource PluginText}" VerticalContentAlignment="Center" MinHeight="28"' : ''}${top ? ` IsChecked="${b!.binding(`Is${pascal(o.value)}`)}"` : ''} />`),
         ...(top ? [] : [`${i}${I}<!-- TODO #${n.id}: bind the selected option -->`]),
         `${i}</StackPanel>`]);
       break;
     }
-    case 'slider': out = labelled(n, ind, common, (i) => [`${i}<Slider Minimum="${Number(p.min ?? 0)}" Maximum="${Number(p.max ?? 100)}" TickFrequency="${Number(p.step ?? 1)}" IsSnapToTickEnabled="True"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ''} />`]); break;
-    case 'datetime': out = labelled(n, ind, common, (i) => [`${i}<DatePicker${b?.field.type === 'datetime' ? ` SelectedDate="${b.binding()}"` : ''} />${p.mode !== 'date' ? '<!-- time part: add a time input; DatePicker is date-only -->' : ''}`]); break;
-    case 'color-picker': out = labelled(n, ind, common, (i) => [`${i}<TextBox Text="${twoWay()}" /><!-- color: WPF has no stock picker -->`]); break;
+    case 'slider': out = labelled(ctx, n, ind, common, (i) => [`${i}<Slider Minimum="${Number(p.min ?? 0)}" Maximum="${Number(p.max ?? 100)}" TickFrequency="${Number(p.step ?? 1)}" IsSnapToTickEnabled="True"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ''} />`]); break;
+    case 'datetime': out = labelled(ctx, n, ind, common, (i) => [`${i}<DatePicker${b?.field.type === 'datetime' ? ` SelectedDate="${b.binding()}"` : ''} />${p.mode !== 'date' ? '<!-- time part: add a time input; DatePicker is date-only -->' : ''}`]); break;
+    case 'color-picker': out = labelled(ctx, n, ind, common, (i) => [`${i}<TextBox${input} Text="${twoWay()}" /><!-- color: WPF has no stock picker -->`]); break;
     case 'image': out = one(`<Border Height="${Number(p.height ?? 96)}" BorderBrush="#555" BorderThickness="1"><TextBlock Text="${a(p.alt)}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" /></Border><!-- TODO image: ${commentSafe(String(p.hint ?? p.alt))} -->`); break;
     case 'divider': out = one('<Separator />'); break;
-    case 'progress': out = labelled(n, ind, common, (i) => [`${i}<ProgressBar Height="8"${lookOf(ctx.p).accent ? ' Foreground="{StaticResource PluginAccent}"' : ''} Maximum="${Number(p.max ?? 100)}"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ' IsIndeterminate="True"'} />`]); break;
+    case 'progress': out = labelled(ctx, n, ind, common, (i) => [`${i}<ProgressBar Height="8"${lookOf(ctx.p).accent ? ' Foreground="{StaticResource PluginAccent}"' : ''} Maximum="${Number(p.max ?? 100)}"${b?.field.type === 'number' ? ` Value="${b.binding()}"` : ' IsIndeterminate="True"'} />`]); break;
     case 'status-badge':
       out = b?.field.type === 'enum' && b.field.options?.length
         ? one(`<Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="${b.binding('Color')}"><TextBlock Text="${b.binding('Label')}" Foreground="White" FontWeight="Bold"${p.size === 'large' ? ' FontSize="16"' : ''} /></Border>`)
@@ -413,10 +467,10 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
       const inItem = !!n.bind?.startsWith('$item.');
       const path = (name: string) => (inItem ? `{Binding ${name}}` : vmBinding(ctx, name));
       out = b?.field.type === 'datetime'
-        ? labelled(n, ind, common, (i) => [`${i}<TextBlock Text="${path(clockProp(n.id))}" FontFamily="Consolas" FontSize="22" FontWeight="Bold">`,
+        ? labelled(ctx, n, ind, common, (i) => [`${i}<TextBlock Text="${path(clockProp(n.id))}" FontFamily="Consolas" FontSize="22" FontWeight="Bold">`,
           `${i}${I}<TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="${path(clockOverProp(n.id))}" Value="True"><Setter Property="Foreground" Value="#E53935" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>`,
           `${i}</TextBlock>`])
-        : labelled(n, ind, common, (i) => [`${i}<TextBlock Text="--:--" FontFamily="Consolas" FontSize="22" FontWeight="Bold" />`]);
+        : labelled(ctx, n, ind, common, (i) => [`${i}<TextBlock Text="--:--" FontFamily="Consolas" FontSize="22" FontWeight="Bold" />`]);
       break;
     }
     case 'loading': out = one(`<StackPanel Orientation="Horizontal"><ProgressBar IsIndeterminate="True" Width="80" Height="8" VerticalAlignment="Center" /><TextBlock Text="${a(p.text ?? 'Loading…')}" Margin="8,0,0,0" Opacity="0.7" /></StackPanel>`); break;
@@ -424,7 +478,7 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
       const cols = tableColumns(p);
       const lf = b?.field.type === 'list' ? b.field : undefined;
       const row = n.on?.rowClick;
-      out = !lf ? [`${ind}<!-- TODO #${n.id}: table isn't bound to a list -->`] : labelled(n, ind, common, (i) => [
+      out = !lf ? [`${ind}<!-- TODO #${n.id}: table isn't bound to a list -->`] : labelled(ctx, n, ind, common, (i) => [
         `${i}<DataGrid ItemsSource="${b!.binding()}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False">`,
         `${i}${I}<DataGrid.Columns>`,
         ...cols.map((c) => {
@@ -439,19 +493,19 @@ function xElement(ctx: XCtx, n: ElementNode, ind: string, common: string, dir: '
       break;
     }
     case 'map-point-picker': case 'data-package-attach':
-      out = labelled(n, ind, common, (i) => [`${i}<DockPanel>`,
-        `${i}${I}<Button DockPanel.Dock="Right" Content="${a(n.type === 'map-point-picker' ? p.buttonText ?? 'Pick on map' : 'Attach…')}" Padding="8,2" Margin="6,0,0,0"${command(ctx, n.on?.change)} />`,
+      out = labelled(ctx, n, ind, common, (i) => [`${i}<DockPanel>`,
+        `${i}${I}<Button DockPanel.Dock="Right" Content="${a(n.type === 'map-point-picker' ? p.buttonText ?? 'Pick on map' : 'Attach…')}"${ctx.row ? st('PluginLink') : pad} Margin="6,0,0,0"${command(ctx, n.on?.change)} />`,
         `${i}${I}<TextBlock VerticalAlignment="Center" Text="${b ? b.binding() : a(n.type === 'map-point-picker' ? 'Not set' : 'No file')}" />`,
         `${i}</DockPanel>`]);
       break;
     case 'contact-picker': case 'cot-type-picker':
-      out = labelled(n, ind, common, (i) => [`${i}<!-- TODO #${n.id}: populate from WinTAK ${n.type === 'contact-picker' ? 'contacts' : 'CoT types'} -->`, `${i}<ComboBox IsEditable="True"${b && b.field.type !== 'list' ? ` Text="${b.binding()}"` : ''} />`]);
+      out = labelled(ctx, n, ind, common, (i) => [`${i}<!-- TODO #${n.id}: populate from WinTAK ${n.type === 'contact-picker' ? 'contacts' : 'CoT types'} -->`, `${i}<ComboBox${drop} IsEditable="True"${b && b.field.type !== 'list' ? ` Text="${b.binding()}"` : ''} />`]);
       break;
     case 'callsign': out = one(b ? `<TextBlock FontWeight="Bold" Text="${b.binding()}" />` : '<TextBlock FontWeight="Bold" Text="Callsign" /><!-- TODO: this device\'s callsign -->'); break;
-    case 'map-item-ref': out = one(`<Button Content="${a(p.label || 'Map item')}" Padding="8,2"${halign}${command(ctx, n.on?.click)} />`); break;
-    case 'open-on-map': out = one(`<Button Content="${a(p.text ?? 'Show on map')}" Padding="8,2"${halign} /><!-- TODO: pan the map to ${n.bind ?? 'the location'} -->`); break;
+    case 'map-item-ref': out = one(`<Button Content="${a(p.label || 'Map item')}"${pad}${halign}${command(ctx, n.on?.click)} />`); break;
+    case 'open-on-map': out = one(`<Button Content="${a(p.text ?? 'Show on map')}"${pad}${halign} /><!-- TODO: pan the map to ${n.bind ?? 'the location'} -->`); break;
     case 'chat-send':
-      out = one(`<DockPanel><Button DockPanel.Dock="Right" Content="Send" Padding="8,2" Margin="6,0,0,0"${command(ctx, n.on?.send)} /><TextBox /></DockPanel>`);
+      out = one(`<DockPanel><Button DockPanel.Dock="Right" Content="Send"${pad}${ctx.style ? ' Background="{StaticResource PluginPrimary}" Foreground="{StaticResource PluginPrimaryText}"' : ''} Margin="6,0,0,0"${command(ctx, n.on?.send)} /><TextBox${input} /></DockPanel>`);
       break;
     default: out = [`${ind}<!-- TODO unknown component ${a(n.type)} (#${n.id}) -->`];
   }
@@ -466,7 +520,7 @@ export function wintakImages(p: Project): ImagePaths {
 }
 
 /** The theme dictionary is merged into every view when the project sets colors or a banner */
-const themed = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner);
+const themed = (p: Project) => !!(Object.keys(lookOf(p)).length || p.banner || p.theme?.style);
 
 function themeXaml(p: Project): string {
   const l = lookOf(p);
@@ -481,6 +535,7 @@ function themeXaml(p: Project): string {
     ...(l.header ? [brush('PluginHeader', l.header, 'Title bar, where WinTAK lets the plugin color it'), brush('PluginHeaderText', l.headerText!, 'Text on the title bar')] : []),
     ...(b ? [brush('PluginBannerBackground', b.bg ?? '#3F3F46', 'Banner background'), brush('PluginBannerText', b.fg ?? '#FFFFFF', 'Banner text'),
       brush('PluginBannerLine', l.accent ?? '#007ACC', 'Line under the banner')] : []),
+    ...styleXaml(p),
     '</ResourceDictionary>', '',
   ].join('\n');
 }
@@ -518,7 +573,7 @@ function bannerXaml(p: Project): string {
 
 function viewXaml(p: Project, s: Screen, cls: string): string {
   const ns = nsOf(p);
-  const ctx: XCtx = { p, scopes: [] };
+  const ctx: XCtx = { p, scopes: [], style: styleOn(p, s, 'wintak') };
   const banner = bannerOn(p, s, 'wintak');
   const J = banner ? I : '';
   return [
@@ -529,8 +584,8 @@ function viewXaml(p: Project, s: Screen, cls: string): string {
     `${I}<!-- ${commentSafe(`Screen "${s.title}" (#${s.id}). ${HEADER_NOTE} DataContext = PluginViewModel.`)} -->`,
     ...resources(p),
     ...(banner ? [`${I}<DockPanel LastChildFill="True">`, `${I}${I}<v:PluginBanner DockPanel.Dock="Top"${bannerShowsTitle(p, s, 'wintak') ? '' : ' ShowTitle="False"'} />`] : []),
-    `${J}${I}<ScrollViewer VerticalScrollBarVisibility="Auto">`,
-    `${J}${I}${I}<StackPanel Margin="8">`,
+    `${J}${I}<ScrollViewer VerticalScrollBarVisibility="Auto"${ctx.style === 'phone' ? ' Background="{StaticResource PluginBackground}" Foreground="{StaticResource PluginText}"' : ''}>`,
+    `${J}${I}${I}<StackPanel Margin="${ctx.style ? 14 : 8}">`,
     ...xNode(ctx, s.root, J + I + I + I, 'v', true, 0),
     `${J}${I}${I}</StackPanel>`, `${J}${I}</ScrollViewer>`,
     ...(banner ? [`${I}</DockPanel>`] : []),
@@ -568,7 +623,8 @@ export function emitWintak(p: Project): FileMap {
     '4. Remembered fields: load/save them with the plugin\'s settings mechanism.',
     '5. Old-style (non-SDK) .csproj files must list each new .xaml/.cs explicitly (Page / Compile items).',
     ...(Object.keys(images).length ? [`6. **Pictures:** add \`Assets/*.png\` to the project with build action **Resource** (\`<Resource Include="Assets\\*.png" />\`).${images.icon ? ' `Assets/icon.png` is the designer\'s launch icon: use it for the ribbon button instead of a stock icon.' : ''}`] : []),
-    ...(themed(p) ? [`${Object.keys(images).length ? 7 : 6}. **Colors${p.banner ? ' and banner' : ''}:** \`Views/PluginTheme.xaml\` holds the designer's colors as brushes, merged into every view${p.banner ? '; `Views/PluginBanner.xaml` is the banner, docked at the top of each screen that shows it' : ''}.`] : []),
+    ...(p.theme?.style ? [`${Object.keys(images).length ? 7 : 6}. **Style: ${STYLE_NAMES[p.theme.style]}.** \`Views/PluginTheme.xaml\` holds the shapes as named styles (\`PluginButton\`, \`PluginInput\`, \`PluginDropDown\`, …). Use the same names for anything you add. Date pickers keep WPF's own look.`] : []),
+    ...(Object.keys(lookOf(p)).length || p.banner ? [`${(Object.keys(images).length ? 7 : 6) + (p.theme?.style ? 1 : 0)}. **Colors${p.banner ? ' and banner' : ''}:** \`Views/PluginTheme.xaml\` holds the designer's colors as brushes, merged into every view${p.banner ? '; `Views/PluginBanner.xaml` is the banner, docked at the top of each screen that shows it' : ''}.`] : []),
     '',
     '## Screens', '', ...lines, '',
     '## Verified', '', 'The builder\'s tests build this output as a WPF library with LangVersion 7.3 and check that every `{Binding}` path exists.', '',

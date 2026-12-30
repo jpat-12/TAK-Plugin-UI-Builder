@@ -10,7 +10,7 @@ import { emitWintak } from '../src/emit/wintak';
 import { loadProject } from '../src/spec/load';
 import type { Project } from '../src/spec/types';
 import { SAMPLES } from './samples';
-import { brandRaw, repeatRaw } from './branded';
+import { brandRaw, repeatRaw, styledRaws } from './branded';
 
 const ROOT = join('.emit-tmp', 'wintak');
 let dotnet = false;
@@ -26,7 +26,8 @@ const load = (raw: unknown): Project => {
 const plain = SAMPLES.map((t) => load(t.raw));
 const branded = SAMPLES.map((t) => load(brandRaw(t.raw)));
 const repeat = SAMPLES.map((t) => load(repeatRaw(t.raw)));
-const projects = [...plain, ...branded, ...repeat];
+const styled = SAMPLES.flatMap((t) => styledRaws(t.raw).map(([, raw]) => load(raw)));
+const projects = [...plain, ...branded, ...repeat, ...styled];
 
 describe('WinTAK scaffold', () => {
   it('every {Binding} path exists on the view model or an item class', () => {
@@ -36,7 +37,8 @@ describe('WinTAK scaffold', () => {
       const props = new Set([...cs.matchAll(/public [\w<>?.]+ (\w+) \{/g)].map((m) => m[1]!));
       for (const [path, body] of Object.entries(files)) {
         if (!path.endsWith('.xaml')) continue;
-        for (const m of body.matchAll(/\{Binding (?:DataContext\.)?([A-Za-z_][\w]*)/g)) {
+        // (a control template's bindings to its own control aren't view model paths)
+        for (const m of body.matchAll(/\{Binding (?!\w+, Mode=TwoWay, RelativeSource=\{RelativeSource TemplatedParent\})(?:DataContext\.)?([A-Za-z_][\w]*)/g)) {
           expect(props.has(m[1]!), `${p.meta.name} ${path}: {Binding ${m[1]}} has no matching property`).toBe(true);
         }
       }
@@ -44,7 +46,7 @@ describe('WinTAK scaffold', () => {
   });
 
   // one build per variant: plain and branded share a namespace, so one library can't hold them
-  it.skipIf(!dotnet || !isWindows).each([['plain', plain], ['branded', branded], ['repeated title', repeat]] as const)(`%s: builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, (name, variant) => {
+  it.skipIf(!dotnet || !isWindows).each([['plain', plain], ['branded', branded], ['repeated title', repeat], ['styles', styled]] as const)(`%s: builds as WPF with LangVersion 7.3${dotnet && isWindows ? '' : ' (SKIPPED: needs Windows + .NET SDK)'}`, (name, variant) => {
     const root = join(ROOT, name);
     rmSync(root, { recursive: true, force: true });
     variant.forEach((p, i) => {

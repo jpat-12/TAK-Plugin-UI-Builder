@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 import {
-  ACTION_KINDS, CONTAINER_TYPES, SPEC_VERSION, STATE_TYPES, SURFACES, TARGETS,
+  ACTION_KINDS, CONTAINER_TYPES, SPEC_VERSION, STATE_TYPES, STYLES, SURFACES, TARGETS,
   type Action, type ContainerNode, type HandoffSettings, type ElementNode, type Entry, type Node, type Project,
   type Banner, type ProjectMeta, type Screen, type Theme, type StateField, type TargetOverrides, type VisibleWhen,
 } from './types';
@@ -72,6 +72,7 @@ const themeSchema: z.ZodType<Theme> = z.object({
   accent: hex.optional(),
   primary: hex.optional(),
   header: hex.optional(),
+  style: z.enum(STYLES).optional(),
 }).strict();
 
 const bannerLogo = z.union([z.literal('icon'), pngDataUrl]);

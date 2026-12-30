@@ -5,7 +5,7 @@
 import { liftTo, luminance, mix, PLATFORM_BG } from '../spec/color';
 import type { Target, Theme } from '../spec/types';
 
-export interface ColorPreset { name: string; theme: Required<Theme> }
+export interface ColorPreset { name: string; theme: Required<Omit<Theme, 'style'>> }
 
 export const PRESETS: ColorPreset[] = [
   { name: 'Fire', theme: { accent: '#ff8a3d', primary: '#c62828', header: '#4a1210' } },
@@ -23,6 +23,6 @@ export function worstBackground(targets: readonly Target[]): string {
 }
 
 /** A full color set built around one brand color (e.g. the main color of the uploaded icon) */
-export function themeFrom(brand: string, targets: readonly Target[]): Required<Theme> {
+export function themeFrom(brand: string, targets: readonly Target[]): Required<Omit<Theme, 'style'>> {
   return { accent: liftTo(brand, worstBackground(targets)), primary: brand, header: mix(brand, '#000000', 0.65) };
 }

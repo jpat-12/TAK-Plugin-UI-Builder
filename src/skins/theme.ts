@@ -4,10 +4,18 @@
 // preview and mockup consistently. Unset colors keep the platform's own default.
 
 import { textOn } from '../spec/color';
-import type { Theme } from '../spec/types';
+import { PHONE } from '../spec/style';
+import type { Style, Theme } from '../spec/types';
 
-export function themeVars(theme: Theme | undefined): Record<string, string> {
-  const v: Record<string, string> = {};
+const PHONE_VARS: Record<string, string> = {
+  '--k-bg': PHONE.bg, '--k-bg2': PHONE.group, '--k-line': PHONE.line, '--k-fg': PHONE.fg, '--k-fg2': PHONE.muted, '--k-placeholder': PHONE.placeholder,
+  '--k-accent': PHONE.accent, '--k-primary': PHONE.primary, '--k-btn': PHONE.button, '--k-danger': PHONE.danger, '--k-track': PHONE.track,
+  '--k-head': PHONE.group, '--k-th': PHONE.muted, '--k-on': PHONE.on, '--k-seg': PHONE.segment, '--k-thumb': PHONE.thumb,
+};
+
+/** style: the one this screen is drawn in (styleOn), whose shapes are in styles.css */
+export function themeVars(theme: Theme | undefined, style?: Style): Record<string, string> {
+  const v: Record<string, string> = style === 'phone' ? { ...PHONE_VARS } : {};
   if (theme?.accent) v['--k-accent'] = theme.accent;
   if (theme?.primary) Object.assign(v, { '--k-primary': theme.primary, '--k-primary-fg': textOn(theme.primary) });
   if (theme?.header) Object.assign(v, { '--k-titlebar': theme.header, '--k-title-fg': textOn(theme.header) });

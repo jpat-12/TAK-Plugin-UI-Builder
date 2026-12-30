@@ -12,13 +12,15 @@
 import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
-import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
+import { isPhoneRow, isSegmented, isStacked, phoneGroups, STYLE_NAMES, styleOn } from '../spec/style';
+import type { ContainerNode, ElementNode, Node, Project, Screen, StateField, Style } from '../spec/types';
 import { actionParams, actionsJava, buildModel, CLOCK_HELPERS, pluginStateJava, type JavaModel, type JField } from './atak/java';
 import {
   bannerOn, bannerPlan, camel, commentSafe, HEADER_NOTE, javaIdent, lookOf, pascal, presentImages, strLit, upperSnake, tableColumns,
   type FileMap, type ImagePaths, type ImageRef,
 } from './common';
 import { ALERT_COLORS, gridColumns, optionsOf } from './atak/layout';
+import { shapesJava } from './takx-style';
 
 const J = '    ';
 
@@ -35,6 +37,9 @@ interface SCtx {
   used: Set<string>;
   /** a timer is on this screen: the panel needs a 1-second clock */
   clock: boolean;
+  style: Style | undefined;
+  /** building the rows of a phone-style group */
+  row?: boolean;
 }
 
 // ------------------------------------------------------------------ expressions
@@ -95,8 +100,12 @@ function call(ctx: SCtx, actionId: string | undefined): string | undefined {
 function gen(ctx: SCtx, raw: Node, parent: string, vertical: boolean, gap: number, first: boolean) {
   const n = withOverrides(raw, 'takx');
   if (hiddenOn(n, 'takx')) { ctx.body.push(`// #${n.id} is hidden on TAKX`); return; }
-  const v = n.kind === 'container' ? container(ctx, n) : element(ctx, n, vertical);
+  let v = n.kind === 'container' ? container(ctx, n) : element(ctx, n, vertical);
   if (!v) return;
+  if (ctx.row && !v.endsWith('Row')) {
+    ctx.body.push(`final JComponent ${v}Row = Shapes.row(null, ${v}, ${isStacked(n)});`);
+    v = `${v}Row`;
+  }
   ctx.body.push(`addTo(${parent}, ${v}, ${vertical}, ${first ? 0 : gap});`);
   const c = cond(ctx, n);
   if (c) live(ctx, `${v}.setVisible(${c});`);
@@ -104,6 +113,24 @@ function gen(ctx: SCtx, raw: Node, parent: string, vertical: boolean, gap: numbe
 
 function kids(ctx: SCtx, c: ContainerNode, parent: string, vertical: boolean) {
   const gap = typeof c.props.gap === 'number' ? c.props.gap : 8;
+  if (ctx.style === 'phone' && vertical && !inRow(ctx)) {
+    let first = true;
+    phoneGroups(c, 'takx').forEach((g, i) => {
+      const shown = g.filter((ch) => !hiddenOn(withOverrides(ch, 'takx'), 'takx'));
+      // groups take the place of the design's own dividers
+      if (shown[0]?.type === 'divider') return;
+      if (shown[0] && isPhoneRow(shown[0])) {
+        const box = `${parent}Group${i}`;
+        ctx.body.push(`final JPanel ${box} = new Shapes.Group();`);
+        ctx.row = true;
+        g.forEach((ch) => gen(ctx, ch, box, true, 0, true));
+        ctx.row = false;
+        ctx.body.push(`addTo(${parent}, ${box}, true, ${first ? 0 : Math.max(gap, 12)});`);
+      } else g.forEach((ch) => gen(ctx, ch, parent, vertical, Math.max(gap, 12), first));
+      if (shown.length) first = false;
+    });
+    return;
+  }
   c.children.forEach((ch, i) => gen(ctx, ch, parent, vertical, gap, i === 0));
 }
 
@@ -125,6 +152,19 @@ function container(ctx: SCtx, c: ContainerNode): string {
       break;
     }
     case 'section':
+      if (ctx.style) {
+        // the title sits inside the curved box, or above the groups in the phone style
+        B(`final JPanel ${v} = ${ctx.style === 'phone' ? 'box(BoxLayout.Y_AXIS)' : 'new Shapes.Box(20, Shapes.GROUP)'};`);
+        if (ctx.style === 'rounded') B(`${v}.setLayout(new BoxLayout(${v}, BoxLayout.Y_AXIS));`, `${v}.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));`);
+        if (c.props.title) {
+          B(`final JLabel ${v}Title = new JLabel(${strLit(String(c.props.title))});`,
+            ...(ctx.style === 'phone' ? [`${v}Title.setForeground(Shapes.MUTED);`, `${v}Title.setBorder(BorderFactory.createEmptyBorder(0, 14, 6, 14));`]
+              : [`${v}Title.setFont(${v}Title.getFont().deriveFont(Font.BOLD));`, `${v}Title.setForeground(Shapes.ACCENT);`, `${v}Title.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));`]),
+            `addTo(${v}, ${v}Title, true, 0);`);
+        }
+        kids(ctx, c, v, true);
+        break;
+      }
       B(`final JPanel ${v} = box(BoxLayout.Y_AXIS);`,
         c.props.title ? `${v}.setBorder(BorderFactory.createTitledBorder(${strLit(String(c.props.title))}));` : `${v}.setBorder(BorderFactory.createEtchedBorder());`);
       if (c.props.title && lookOf(ctx.p).accent) B(`((javax.swing.border.TitledBorder) ${v}.getBorder()).setTitleColor(Look.ACCENT);`);
@@ -143,6 +183,7 @@ function container(ctx: SCtx, c: ContainerNode): string {
       B(`final JPanel ${v}Inner = box(BoxLayout.Y_AXIS);`);
       kids(ctx, c, `${v}Inner`, true);
       B(`final JScrollPane ${v} = new JScrollPane(${v}Inner);`, `${v}.setPreferredSize(new Dimension(${v}.getPreferredSize().width, 320));`);
+      if (ctx.style) B(`Shapes.clear(${v});`);
       break;
     case 'tabs':
       B(`final JTabbedPane ${v} = new JTabbedPane();`);
@@ -168,7 +209,8 @@ function list(ctx: SCtx, c: ContainerNode): string {
   const iv = depth === 1 ? 'item' : `item${depth}`;
   const fn = `row${pascal(c.id)}`;
   const itemType = r.jf.itemClass!;
-  ctx.body.push(`final JPanel ${v} = box(BoxLayout.Y_AXIS);`);
+  const grouped = ctx.style === 'phone' && depth === 1;
+  ctx.body.push(`final JPanel ${v} = ${grouped ? 'new Shapes.Group()' : 'box(BoxLayout.Y_AXIS)'};`);
 
   // the row builder: its own statement buffer and scope
   const saved = ctx.body;
@@ -183,11 +225,12 @@ function list(ctx: SCtx, c: ContainerNode): string {
     `${J}/** One row of #${c.id}. */`,
     `${J}private JComponent ${fn}(final ${itemType} ${iv}) {`,
     `${J}${J}final JPanel row = box(BoxLayout.Y_AXIS);`,
-    `${J}${J}row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.GRAY), BorderFactory.createEmptyBorder(4, 2, 4, 2)));`,
+    grouped ? `${J}${J}row.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));`
+      : `${J}${J}row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.GRAY), BorderFactory.createEmptyBorder(4, 2, 4, 2)));`,
     ...(click ? [`${J}${J}row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));`, `${J}${J}row.addMouseListener(new MouseAdapter() { @Override public void mouseClicked(MouseEvent e) { ${click}; } });`] : []),
     ...rowBody.map((l) => `${J}${J}${l}`),
     `${J}${J}return row;`, `${J}}`, '');
-  live(ctx, `${v}.removeAll(); for (${itemType} it : ${r.expr}) ${v}.add(${fn}(it)); if (${r.expr}.isEmpty()) ${v}.add(muted(${strLit(String(c.props.emptyText ?? 'Nothing here yet'))})); ${v}.revalidate(); ${v}.repaint();`);
+  live(ctx, `${v}.removeAll(); for (${itemType} it : ${r.expr}) ${v}.add(${fn}(it)); if (${r.expr}.isEmpty()) ${v}.add(${grouped ? 'Shapes.row(null, ' : ''}muted(${strLit(String(c.props.emptyText ?? 'Nothing here yet'))})${grouped ? ', false)' : ''}); ${v}.revalidate(); ${v}.repaint();${ctx.style === 'phone' ? ` Shapes.dress(${v});` : ''}`);
   return v;
 }
 
@@ -204,10 +247,17 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
   if (spec?.support.takx === 'approx') B(`// ${commentSafe(`${spec.label}: approximated with stock Swing; refine to match the mockup.`)}`);
   /** wrap with a label when the design gives one; returns the outer component */
   const wrap = (inner: string) => {
+    if (ctx.style === 'rounded' && ['dropdown', 'contact-picker', 'cot-type-picker', 'number-input', 'datetime'].includes(n.type)) B(`${v}.putClientProperty("JComponent.roundRect", true); // curved ends under a FlatLaf look and feel, ignored by others`);
+    if (ctx.row) {
+      B(`final JComponent ${v}Row = Shapes.row(${label ? strLit(label) : 'null'}, ${inner}, ${isStacked(n)});`);
+      return `${v}Row`;
+    }
     if (!label) return inner;
     B(`final JComponent ${v}Field = labelled(${strLit(label)}, ${inner});`);
     return `${v}Field`;
   };
+  /** text boxes: bare inside a row, in a curved box elsewhere */
+  const boxed = (inner: string) => (ctx.row ? `Shapes.clear(${inner})` : ctx.style ? `Shapes.field(${inner})` : inner);
   const sizeFor = (full: boolean) => (full || vertical ? 'wide' : 'tight');
 
   switch (n.type) {
@@ -223,11 +273,15 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       return v;
     case 'button': case 'icon-button': case 'map-item-ref': case 'open-on-map': {
       const text = n.type === 'button' ? String(p.text ?? '') : n.type === 'icon-button' ? '◆' : n.type === 'open-on-map' ? String(p.text ?? 'Show on map') : String(p.label || 'Map item');
-      B(`final JButton ${v} = ${sizeFor(p.fullWidth === true)}(new JButton(${strLit(text)}));`);
+      if (ctx.style) {
+        const kind = n.type === 'button' ? String(p.style ?? 'primary') : 'secondary';
+        const [fill, ink] = kind === 'primary' ? ['Shapes.PRIMARY', 'Shapes.PRIMARY_TEXT'] : kind === 'danger' ? ['Shapes.DANGER', 'Color.WHITE'] : kind === 'subtle' ? ['new Color(0, 0, 0, 0)', 'Shapes.ACCENT'] : ['Shapes.BUTTON', 'Color.WHITE'];
+        B(`final JButton ${v} = ${p.fullWidth === true ? 'wide' : 'tight'}(new Shapes.Button(${strLit(text)}, ${fill}, ${ink}));`);
+      } else B(`final JButton ${v} = ${sizeFor(p.fullWidth === true)}(new JButton(${strLit(text)}));`);
       if (n.type === 'icon-button') B(`${v}.setToolTipText(${strLit(String(p.tooltip ?? ''))}); // TODO icon: ${commentSafe(String(p.icon ?? ''))}`);
-      if (p.style === 'danger') B(`${v}.setForeground(new Color(0xC62828));`);
-      if (n.type === 'button' && (p.style ?? 'primary') === 'primary' && lookOf(ctx.p).primary) B(`${v}.setBackground(Look.PRIMARY);`, `${v}.setForeground(Look.PRIMARY_TEXT);`);
-      if (p.style === 'subtle') B(`${v}.setContentAreaFilled(false);`, `${v}.setBorderPainted(false);`);
+      if (p.style === 'danger' && !ctx.style) B(`${v}.setForeground(new Color(0xC62828));`);
+      if (n.type === 'button' && (p.style ?? 'primary') === 'primary' && lookOf(ctx.p).primary && !ctx.style) B(`${v}.setBackground(Look.PRIMARY);`, `${v}.setForeground(Look.PRIMARY_TEXT);`);
+      if (p.style === 'subtle' && !ctx.style) B(`${v}.setContentAreaFilled(false);`, `${v}.setBorderPainted(false);`);
       const click = call(ctx, n.on?.click);
       if (click) B(`${v}.addActionListener(e -> ${click});`);
       if (n.type === 'open-on-map') B(`// TODO #${n.id}: delegate.getGlobeManager().getLastFocusedGlobe().goTo(<location of ${r ? r.expr : 'the item'}>) (pattern from the SDK's RavenAppPanel)`);
@@ -243,7 +297,8 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
         B(`onText(${v}, () -> { if (rendering) return; ${top.expr} = ${v}.getText();${fire} });`);
         live(ctx, `setTextIfChanged(${v}, str(${top.expr}));`);
       } else if (r) live(ctx, `${v}.setText(${display(r)});`);
-      return wrap(v);
+      if (ctx.row) B(`${v}.setHorizontalAlignment(SwingConstants.RIGHT);`, `${v}.setForeground(Shapes.MUTED);`);
+      return wrap(boxed(v));
     }
     case 'number-input': {
       const min = typeof p.min === 'number' ? `Double.valueOf(${p.min})` : 'null';
@@ -261,7 +316,8 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
         B(`onText(${v}, () -> { if (rendering) return; ${top.expr} = ${v}.getText();${fire} });`);
         live(ctx, `setTextIfChanged(${v}, str(${top.expr}));`);
       }
-      return wrap(`${v}Scroll`);
+      if (ctx.row) B(`${v}.setForeground(Shapes.MUTED);`);
+      return wrap(boxed(`${v}Scroll`));
     }
     case 'dropdown': {
       const enumTop = top?.jf.f.type === 'enum' && top.jf.f.options?.length ? top : undefined;
@@ -277,7 +333,9 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       return wrap(v);
     }
     case 'checkbox': case 'toggle':
-      B(`final JCheckBox ${v} = new JCheckBox(${strLit(String(p.label ?? ''))});${n.type === 'toggle' ? ' // Swing has no switch; a checkbox stands in' : ''}`);
+      if (ctx.style && n.type === 'toggle') B(`final JCheckBox ${v} = new Shapes.Switch(${strLit(String(p.label ?? ''))});`);
+      else B(`final JCheckBox ${v} = new JCheckBox(${strLit(String(p.label ?? ''))});${n.type === 'toggle' ? ' // Swing has no switch; a checkbox stands in' : ''}`);
+      if (ctx.style) B(`${v}.setOpaque(false);`);
       if (top?.jf.f.type === 'boolean') {
         B(`${v}.addActionListener(e -> { if (rendering) return; ${top.expr} = ${v}.isSelected();${fire} });`);
         live(ctx, `${v}.setSelected(${top.expr});`);
@@ -286,11 +344,14 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
     case 'radio-group': {
       const opts = optionsOf(n, r?.jf.f);
       const enumTop = top?.jf.f.type === 'enum' ? top : undefined;
-      B(`final JPanel ${v} = box(BoxLayout.${p.horizontal ? 'X' : 'Y'}_AXIS);`, `final ButtonGroup ${v}Group = new ButtonGroup();`);
+      const bar = ctx.style === 'phone' && isSegmented(n, opts);
+      if (bar) B(`final JPanel ${v} = new Shapes.Box(9, Shapes.SEGMENT);`, `${v}.setLayout(new GridLayout(1, 0));`, `${v}.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));`);
+      else B(`final JPanel ${v} = box(BoxLayout.${p.horizontal ? 'X' : 'Y'}_AXIS);`);
+      B(`final ButtonGroup ${v}Group = new ButtonGroup();`);
       opts.forEach((o, i) => {
         const rb = `${v}${i}`;
         const value = enumTop ? `${enumTop.jf.constPrefix}${upperSnake(o.value)}` : strLit(o.value);
-        B(`final JRadioButton ${rb} = new JRadioButton(${strLit(o.label)});`, `${v}Group.add(${rb});`, `${v}.add(${rb});`);
+        B(`final JRadioButton ${rb} = new ${bar ? 'Shapes.Segment' : 'JRadioButton'}(${strLit(o.label)});`, ...(ctx.style ? [`${rb}.setOpaque(false);`] : []), `${v}Group.add(${rb});`, `${v}.add(${rb});`);
         if (top) {
           B(`${rb}.addActionListener(e -> { if (rendering) return; ${top.expr} = ${value};${fire} });`);
           live(ctx, `${rb}.setSelected(${value}.equals(${top.expr}));`);
@@ -335,7 +396,7 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       else B(`${v}.setIndeterminate(true);`);
       return wrap(v);
     case 'status-badge':
-      B(`final JLabel ${v} = tight(badge());`);
+      B(`final JLabel ${v} = badge();`);
       if (r?.jf.f.type === 'enum' && r.jf.f.options?.length) {
         live(ctx, `${v}.setText(${display(r)}); ${v}.setBackground(color(PluginState.colorOf(${r.jf.constPrefix}VALUES, ${r.jf.constPrefix}COLORS, ${r.expr})));`);
       } else B(`${v}.setText("Status");`);
@@ -396,8 +457,9 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
     }
     case 'map-point-picker': case 'data-package-attach': {
       const isMap = n.type === 'map-point-picker';
-      B(`final JLabel ${v}Value = new JLabel(${strLit(isMap ? 'Not set' : 'No file')});`, `final JButton ${v}Button = new JButton(${strLit(isMap ? String(p.buttonText ?? 'Pick on map') : 'Attach…')});`,
+      B(`final JLabel ${v}Value = new JLabel(${strLit(isMap ? 'Not set' : 'No file')});`, `final JButton ${v}Button = new ${ctx.style ? 'Shapes.Button' : 'JButton'}(${strLit(isMap ? String(p.buttonText ?? 'Pick on map') : 'Attach…')}${!ctx.style ? '' : ctx.row ? ', new Color(0, 0, 0, 0), Shapes.ACCENT' : ', Shapes.BUTTON, Color.WHITE'});`,
         `final JPanel ${v} = box(BoxLayout.X_AXIS);`, `addTo(${v}, ${v}Value, false, 0);`, `${v}.add(Box.createHorizontalGlue());`, `addTo(${v}, ${v}Button, false, 6);`);
+      if (ctx.row) B(`${v}Button.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));`);
       if (isMap) {
         if (r) live(ctx, `${v}Value.setText(${r.jf.f.type === 'point' ? `${r.expr} == null ? "Not set" : point(${r.expr})` : display(r)});`);
         if (change) B(`${v}Button.addActionListener(e -> ${change});`);
@@ -414,8 +476,8 @@ function element(ctx: SCtx, n: ElementNode, vertical: boolean): string {
       return wrap(v);
     case 'chat-send': {
       const send = call(ctx, n.on?.send);
-      B(`final JTextField ${v}Input = new JTextField(20);`, `final JButton ${v}Send = new JButton("Send");`,
-        `final JPanel ${v} = box(BoxLayout.X_AXIS);`, `addTo(${v}, ${v}Input, false, 0);`, `addTo(${v}, ${v}Send, false, 6);`);
+      B(`final JTextField ${v}Input = new JTextField(20);`, `final JButton ${v}Send = new ${ctx.style ? 'Shapes.Button("Send", Shapes.PRIMARY, Shapes.PRIMARY_TEXT)' : 'JButton("Send")'};`,
+        `final JPanel ${v} = box(BoxLayout.X_AXIS);`, `addTo(${v}, ${boxed(`${v}Input`)}, false, 0);`, `addTo(${v}, ${v}Send, false, 6);`);
       if (send) B(`${v}Send.addActionListener(e -> ${send});`);
       return v;
     }
@@ -439,7 +501,7 @@ const IMPORTS = [
 ];
 
 function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
-  const ctx: SCtx = { p, m, params: actionParams(p, m), scopes: [], body: [], methods: [], used: new Set(), clock: false };
+  const ctx: SCtx = { p, m, params: actionParams(p, m), scopes: [], body: [], methods: [], used: new Set(), clock: false, style: styleOn(p, s, 'takx') };
   gen(ctx, { ...s.root, visibleWhen: undefined } as Node, 'content', true, 0, true);
   const out: string[] = [
     `package ${m.pkg};`, '', '@@IMPORTS@@',
@@ -461,12 +523,13 @@ function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
     `${J}${J}this.state = state;`,
     `${J}${J}this.actions = actions;`,
     `${J}${J}final JPanel content = box(BoxLayout.Y_AXIS);`,
-    `${J}${J}content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));`,
+    `${J}${J}content.setBorder(BorderFactory.createEmptyBorder(${Array(4).fill(ctx.style ? 14 : 8).join(', ')}));`,
     ...ctx.body.map((l) => `${J}${J}${l}`),
     `${J}${J}// NORTH keeps components at their preferred height instead of stretching to fill the dock`,
     `${J}${J}final JPanel north = new JPanel(new BorderLayout());`,
     `${J}${J}north.add(content, BorderLayout.NORTH);`,
-    `${J}${J}add(new JScrollPane(north), BorderLayout.CENTER);`,
+    ...(ctx.style === 'phone' ? [`${J}${J}setBackground(Shapes.BACKGROUND);`, `${J}${J}Shapes.dress(content);`] : []),
+    `${J}${J}add(${ctx.style ? 'Shapes.clear(new JScrollPane(north))' : 'new JScrollPane(north)'}, BorderLayout.CENTER);`,
     ...(bannerOn(p, s, 'takx') ? [`${J}${J}add(Look.banner(${bannerShowsTitle(p, s, 'takx')}), BorderLayout.NORTH);`] : []),
     `${J}${J}render();`,
     // javax.swing.Timer fires on the EDT, so render() stays on the Swing thread
@@ -498,7 +561,8 @@ function panelJava(p: Project, m: JavaModel, s: Screen, cls: string): string {
     `${J}${J}return p;`,
     `${J}}`,
     `${J}private static JLabel muted(String text) { JLabel l = new JLabel(text); l.setForeground(Color.GRAY); l.setFont(l.getFont().deriveFont(Font.ITALIC)); return l; }`,
-    `${J}private static JLabel badge() { JLabel l = new JLabel(); l.setOpaque(true); l.setForeground(Color.WHITE); l.setFont(l.getFont().deriveFont(Font.BOLD)); l.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8)); return l; }`,
+    `${J}/** grows with its text, which render() sets later */`,
+    `${J}private static JLabel badge() { JLabel l = new ${ctx.style ? 'Shapes.Badge()' : 'JLabel()'} { @Override public Dimension getMaximumSize() { return getPreferredSize(); } }; l.setOpaque(${ctx.style ? 'false' : 'true'}); l.setForeground(Color.WHITE); l.setFont(l.getFont().deriveFont(Font.BOLD)); l.setBorder(BorderFactory.createEmptyBorder(${ctx.style ? '4, 11, 4, 11' : '2, 8, 2, 8'})); return l; }`,
     `${J}private static Color color(String hex) { return hex == null ? Color.GRAY : Color.decode(hex); }`,
     `${J}private static void onText(JTextComponent c, Runnable r) {`,
     `${J}${J}c.getDocument().addDocumentListener(new DocumentListener() {`,
@@ -706,6 +770,7 @@ export function emitTakx(p: Project): FileMap {
     files[`${dir}/${cls}.java`] = panelJava(p, m, s, cls);
     lines.push(`- **${s.title}** (${s.surface}) → \`${cls}\`${p.entry.openScreen === s.id ? ' (mounted in start(), with a toolbar button)' : ` (open with \`show${pascal(s.id)}()\`)`}`);
   }
+  if (p.theme?.style) files[`${dir}/Shapes.java`] = shapesJava(p, m.pkg);
   if (Object.keys(lookOf(p)).length || p.banner) files[`${dir}/Look.java`] = lookJava(p, m);
   const pluginCls = `${pascal(p.meta.name || 'Plugin')}Plugin`;
   files[`src/main/java/${p.meta.packageId.replace(/\./g, '/')}/${pluginCls}.java`] = pluginJava(p, m, panels);
@@ -722,6 +787,7 @@ export function emitTakx(p: Project): FileMap {
     '4. Remembered fields load in `start()` and save in `stop()` (java.util.prefs). Swap in a TAKX settings API if your build has one.',
     '5. Globe interactions (pick a point, show on map) are TODOs: see the SDK\'s RavenAppPanel for `delegate.getGlobeManager()`.',
     ...(Object.keys(lookOf(p)).length || p.banner ? [`6. **Colors${p.banner ? ' and banner' : ''}:** \`Look.java\` holds the designer's colors as \`Color\` constants${p.banner ? ' and `Look.banner(showTitle)`, which the screens that show the banner add at the top (logos load from `src/main/resources/`)' : ''}. Panels reference them; don't repeat hex values.`] : []),
+    ...(p.theme?.style ? [`${Object.keys(lookOf(p)).length || p.banner ? 7 : 6}. **Style: ${STYLE_NAMES[p.theme.style]}.** \`Shapes.java\` draws the curved buttons, boxes and switches with plain Swing. Use the same classes for anything you add. Drop-downs and number spinners keep TAKX's own look.`] : []),
     '',
     '## Screens', '', ...lines, '',
     '## Verified', '',

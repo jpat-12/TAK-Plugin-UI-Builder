@@ -1,9 +1,11 @@
 // ATAK emitter entry: Project → files under scaffold/atak/, laid out like an ATAK plugin
 // module (app/src/main/...) so they can be copied straight into a template.
 
+import { PHONE, STYLE_NAMES } from '../../spec/style';
 import type { Project } from '../../spec/types';
 import { bannerOn, bannerPlan, HEADER_NOTE, lookOf, presentImages, shortName, type FileMap, type ImagePaths, type ImageRef } from '../common';
 import { actionsJava, buildModel, pluginStateJava, screenViewsJava } from './java';
+import { atakShapes, atakStyleColors } from './style';
 import { pascalScreen, planScreen, prefsXml, resourcesXml, type ResSink } from './layout';
 
 const drawableName = (prefix: string, ref: ImageRef) => `${prefix}_${ref.replace('-', '_')}`;
@@ -58,6 +60,7 @@ export function emitAtak(p: Project): FileMap {
   const files: FileMap = {};
   const screens: string[] = [];
   const look = lookOf(p);
+  const style = p.theme?.style;
   const banner = bannerPlan(p);
   const images = atakImages(p);
   if (banner) files[`app/src/main/res/layout/${prefix}_banner.xml`] = bannerXml(p, res);
@@ -82,14 +85,15 @@ export function emitAtak(p: Project): FileMap {
   files[`app/src/main/res/values/${prefix}_strings.xml`] = resourcesXml(res);
   files[`app/src/main/res/values/${prefix}_colors.xml`] = [
     '<?xml version="1.0" encoding="utf-8"?>', '<resources>',
-    `    <color name="${prefix}_accent">${look.accent ?? '#33B5E5'}</color>`,
-    `    <color name="${prefix}_primary">${look.primary ?? '#2C5F73'}</color>`,
+    `    <color name="${prefix}_accent">${look.accent ?? (style === 'phone' ? PHONE.accent.toUpperCase() : '#33B5E5')}</color>`,
+    `    <color name="${prefix}_primary">${look.primary ?? (style === 'phone' ? PHONE.primary.toUpperCase() : '#2C5F73')}</color>`,
     ...(look.primary ? [`    <color name="${prefix}_primary_text">${look.primaryText}</color>`] : []),
     ...(look.header ? [`    <color name="${prefix}_header">${look.header}</color>`, `    <color name="${prefix}_header_text">${look.headerText}</color>`] : []),
     ...(banner ? [`    <color name="${prefix}_banner_bg">${banner.bg ?? '#262626'}</color>`, `    <color name="${prefix}_banner_text">${banner.fg ?? '#FFFFFF'}</color>`] : []),
-    `    <color name="${prefix}_danger">#C62828</color>`,
-    `    <color name="${prefix}_muted">#A8A8A8</color>`,
-    `    <color name="${prefix}_divider">#3A3A3A</color>`,
+    `    <color name="${prefix}_danger">${style === 'phone' ? PHONE.danger.toUpperCase() : '#C62828'}</color>`,
+    `    <color name="${prefix}_muted">${style === 'phone' ? PHONE.muted.toUpperCase() : '#A8A8A8'}</color>`,
+    `    <color name="${prefix}_divider">${style === 'phone' ? PHONE.line.toUpperCase() : '#3A3A3A'}</color>`,
+    ...atakStyleColors(prefix, style),
     '</resources>', ''].join('\n');
   files[`app/src/main/res/drawable/${prefix}_badge.xml`] = [
     '<?xml version="1.0" encoding="utf-8"?>', '<!-- Status badge pill; the Views class tints it per option color. -->',
@@ -99,6 +103,9 @@ export function emitAtak(p: Project): FileMap {
     '<?xml version="1.0" encoding="utf-8"?>',
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">',
     '    <solid android:color="#262626" />', '    <stroke android:width="1dp" android:color="#3A3A3A" />', '    <corners android:radius="3dp" />', '</shape>', ''].join('\n');
+
+  // a style's own shapes; they also replace the badge and section shapes above
+  Object.assign(files, atakShapes(prefix, style));
 
   files['SCAFFOLD.md'] = [
     `# ATAK scaffold: ${p.meta.name}`, '', HEADER_NOTE, '',
@@ -126,6 +133,9 @@ function lookSteps(p: Project, prefix: string, images: ImagePaths): string[] {
   const look = lookOf(p);
   if (Object.keys(look).length) {
     out.push(`${out.length + 5}. **Colors** are in \`values/${prefix}_colors.xml\` (\`${prefix}_accent\`, \`${prefix}_primary\`${look.primary ? `, \`${prefix}_primary_text\`` : ''}${look.header ? `, \`${prefix}_header\`/\`${prefix}_header_text\` for the pane's title bar if the template draws one` : ''}). Layouts reference them; don't copy hex values.`);
+  }
+  if (p.theme?.style) {
+    out.push(`${out.length + 5}. **Style: ${STYLE_NAMES[p.theme.style]}.** The shapes are drawables (\`drawable/${prefix}_btn_*.xml\`, \`${prefix}_input_bg.xml\`, \`${prefix}_section_bg.xml\`, …) that the layouts already use. Keep them, and give any view you add the same ones.${p.theme.style === 'phone' ? ' Each pane\'s layout starts with its page title, so don\'t add another one.' : ''}${p.screens.some((s) => s.surface === 'settings') ? ' ATAK settings screens are drawn by ATAK and keep its look.' : ''}`);
   }
   if (p.banner) {
     const settings = p.screens.some((s) => s.surface === 'settings' && bannerOn(p, s, 'atak'));

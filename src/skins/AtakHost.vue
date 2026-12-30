@@ -10,6 +10,8 @@ const props = defineProps<{
   frame: SizedFrame;
   /** width the open pane covers on the right (0 when a dialog is shown instead) */
   pane: number;
+  /** height of a pane along the bottom (device held upright); undefined = the pane is on the right */
+  paneH?: number;
   launchLabel: string;
   launchIcon?: string;
 }>();
@@ -18,7 +20,10 @@ const ins = computed(() => props.frame.inset ?? { top: 0, left: 0, bottom: 0 });
 const bar = computed(() => props.frame.toolbar ?? 48);
 const landscape = computed(() => props.frame.w > props.frame.h);
 /** map the user can still see beside the pane */
-const mapW = computed(() => props.frame.w - ins.value.left - props.pane);
+const side = computed(() => (props.paneH ? 0 : props.pane));
+const mapW = computed(() => props.frame.w - ins.value.left - side.value);
+/** bottom edge of the visible map: a bottom pane lifts the map's own boxes above it */
+const mapBottom = computed(() => Math.max(ins.value.bottom, props.paneH ?? 0));
 const px = (n: number) => `${n}px`;
 </script>
 
@@ -46,10 +51,10 @@ const px = (n: number) => `${n}px`;
     </div>
 
     <!-- scale bar, bottom-left -->
-    <div class="scale" :style="{ left: px(ins.left + 10), bottom: px(ins.bottom + 10) }"><span>500 m</span></div>
+    <div class="scale" :style="{ left: px(ins.left + 10), bottom: px(mapBottom + 10) }"><span>500 m</span></div>
 
     <!-- toolbar row: generic tools, the plugin's launch button, then the menu -->
-    <div v-if="pane" class="band" :style="{ top: px(ins.top), height: px(bar), width: px(pane) }" />
+    <div v-if="side" class="band" :style="{ top: px(ins.top), height: px(bar), width: px(side) }" />
     <div class="toolbar" :style="{ top: px(ins.top), height: px(bar), '--s': px(Math.round(bar * 0.62)) }">
       <svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
       <svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="3" /><circle cx="17" cy="8" r="3" /><path d="M2 20c0-4 2-6 5-6s5 2 5 6M12 20c0-4 2-6 5-6s5 2 5 6" /></svg>
@@ -62,15 +67,16 @@ const px = (n: number) => `${n}px`;
     </div>
 
     <!-- self info box: moves left of an open pane, hidden when there's no room -->
-    <div v-if="mapW >= 300" class="self" :style="{ right: px(pane + 6), bottom: px(ins.bottom + 6) }">
+    <div v-if="mapW >= 300" class="self" :style="{ right: px(side + 6), bottom: px(mapBottom + 6) }">
       <div>Callsign: ALPHA-1</div>
       <div>16T DL 26040 98481</div>
       <div class="two"><span>703 ft MSL</span><span>227°M</span></div>
       <div class="two"><span>0 MPH</span><span>+/- 7m</span></div>
     </div>
 
-    <!-- the pane's drag grip sits on its left edge -->
-    <div v-if="pane && pane < frame.w - ins.left" class="grip"
+    <!-- the pane's drag grip sits on its left edge, or its top edge along the bottom -->
+    <div v-if="paneH" class="grip flat" :style="{ bottom: px(paneH), left: px(frame.w / 2 - 36) }"><i /><i /></div>
+    <div v-else-if="pane && pane < frame.w - ins.left" class="grip"
       :style="{ right: px(pane), top: px(ins.top + bar + (frame.h - ins.top - bar - ins.bottom) / 2 - 36) }"><i /><i /></div>
 
     <i v-if="ins.bottom" class="pill" :style="{ bottom: px(ins.bottom / 2 - 2), width: px(landscape ? 110 : 120) }" />
@@ -106,5 +112,7 @@ const px = (n: number) => `${n}px`;
 .self .two { display: flex; justify-content: space-between; gap: 16px; }
 .grip { position: absolute; width: 12px; height: 72px; background: rgba(38,38,38,.92); border-radius: 6px 0 0 6px; display: flex; justify-content: center; align-items: center; gap: 2px; }
 .grip i { width: 2px; height: 18px; background: #888; }
+.grip.flat { width: 72px; height: 12px; border-radius: 6px 6px 0 0; flex-direction: column; }
+.grip.flat i { width: 18px; height: 2px; }
 .pill { position: absolute; left: 50%; height: 4px; border-radius: 2px; background: #ddd; transform: translateX(-50%); }
 </style>

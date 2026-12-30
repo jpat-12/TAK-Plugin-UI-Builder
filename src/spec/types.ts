@@ -130,7 +130,13 @@ export interface Theme {
   primary?: string;
   /** Background of the screen's title bar */
   header?: string;
+  /** Shape and layout of the controls; unset = the platform's own look */
+  style?: Style;
 }
+
+/** Looks a designer can pick for the plugin's own screens (what each one changes: spec/style.ts) */
+export const STYLES = ['rounded', 'phone'] as const;
+export type Style = (typeof STYLES)[number];
 
 // ---- Banner: the plugin's branded header (name + logos), above a screen's own content ----
 

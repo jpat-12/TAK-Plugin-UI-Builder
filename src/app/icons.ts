@@ -33,6 +33,8 @@ export const ICONS: Record<string, string> = {
   dialog: `<rect x="2.5" y="4" width="15" height="12" rx="1"/><path ${solid} d="M6.5 7.500h7v5h-7z"/>`,
   settings: '<path d="M3 6h3M10 6h7M3 14h7M14 14h3"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/>',
   reset: '<path d="M5 4v4h4M5.3 8A6 6 0 1 1 4 11.5"/>',
+  upright: '<rect x="5.5" y="2.5" width="9" height="15" rx="1.5"/><path d="M9 15h2"/>',
+  sideways: '<rect x="2.5" y="5.5" width="15" height="9" rx="1.5"/><path d="M15 9v2"/>',
   // ---- the devices each TAK app runs on ----
   atak: '<rect x="2" y="5" width="16" height="10" rx="2"/><path d="M15 9v2"/>',
   wintak: '<path d="M4 4h12v9H4zM2 16h16"/>',

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.2
+
+- **Two new screen styles, under Look: Rounded and Phone style.** Rounded keeps the TAK app's own colors with curved
+  buttons, boxes and inputs. Phone style groups fields into rows like a phone's settings, with a large title, for people
+  who are new to ATAK. Standard stays the default, and your own colors still win. The generated code for ATAK, WinTAK,
+  TAKX, WebTAK and CloudTAK follows the style, not only the preview.
+- **Portrait and landscape.** A switch above the ATAK preview turns the phone or tablet upright. ATAK then opens a
+  plugin along the bottom of the screen instead of on the right, so the preview does too.
+- Fixed in the WebTAK code: a hidden part of a screen, such as the tab you aren't on, could stay visible, a divider
+  shrank to a dot, and a tap beside a group of choices picked the first one.
+- Fixed in the TAKX code: status badges were too small to read.
+
+**Good to know:** a style changes only what your plugin draws. ATAK's map, toolbar and menus, ATAK settings screens and
+WearTAK pages keep their own look.
+**Not tested yet:** a styled plugin built with a real TAK SDK and opened in the real app.
+
 ## 2.0.1
 
 - **A MIL version at `/mil/`.** The same builder, for people whose plugin goes on the MIL edition of TAK. Its packages

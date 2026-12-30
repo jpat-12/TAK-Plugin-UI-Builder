@@ -9,7 +9,8 @@
 import { bannerShowsTitle } from '../spec/banner';
 import { componentSpec } from '../spec/catalog';
 import { hiddenOn, withOverrides } from '../spec/overrides';
-import type { ContainerNode, ElementNode, Node, Project, Screen, StateField } from '../spec/types';
+import { isSegmented, isStacked, isPhoneRow, PHONE, phoneGroups, STYLE_NAMES, styleOn } from '../spec/style';
+import type { ContainerNode, ElementNode, Node, Project, Screen, StateField, Style } from '../spec/types';
 import {
   bannerOn, bannerPlan, camel, commentSafe, HEADER_NOTE, imageData, jsIdent, lookOf, pascal, shortName, strLit, upperSnake, tableColumns,
   type FileMap, type ImagePaths, type ImageRef,
@@ -113,12 +114,75 @@ const DOM_JS = [
   `${T}if (el.ownerDocument.activeElement !== el) el.value = value == null ? '' : String(value);`, '}', '',
 ].join('\n');
 
+/** The rules a designer's style adds, after the plain ones so they win (spec/style.ts) */
+function styleRules(c: string, p: Project): string[] {
+  const style = p.theme?.style;
+  if (!style) return [];
+  const l = lookOf(p);
+  const input = `${c}-panel ${c}-input`;
+  const both = [
+    `${c}-btn, ${c}-panel ${c}-input { font: inherit; } ${c}-btn { min-height: 44px; font-weight: 600; border-color: transparent; }`,
+    `${c}-card { border-color: transparent; } ${c}-tabs, ${c}-tabs button { border-color: transparent; }`,
+    `${c}-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }`,
+    `${c}-check.switch input { appearance: none; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: #555; position: relative; cursor: pointer; transition: background .15s; }`,
+    `${c}-check.switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .15s; }`,
+    `${c}-check.switch input:checked { background: ${style === 'phone' ? PHONE.on : l.accent ?? '#3fb1e3'}; } ${c}-check.switch input:checked::after { left: 22px; }`,
+    `${c}-check.switch input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }`,
+    `@media (prefers-reduced-motion: reduce) { ${c}-check.switch input, ${c}-check.switch input::after { transition: none; } }`,
+  ];
+  if (style === 'rounded') {
+    return [...both,
+      `${c}-panel { padding: 14px; gap: 12px; }`,
+      `${c}-btn { border-radius: 999px; padding: 8px 20px; background: rgba(255,255,255,.15); }`,
+      `${input} { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 14px; background: rgba(255,255,255,.09); } ${input} option { background: #212529; }`,
+      `${c}-label { margin-left: 4px; } ${c}-badge { padding: 4px 12px; border-radius: 999px; }`,
+      `${c}-card { border-radius: 20px; padding: 14px; background: rgba(255,255,255,.06); }`,
+      `${c}-stat { border-color: transparent; border-radius: 20px; background: rgba(255,255,255,.06); } ${c}-alert { border-radius: 14px; border-left: 0; padding: 10px 14px; }`,
+      `${c}-radio { flex-wrap: wrap; row-gap: 8px; } ${c}-radio label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.09); }`,
+      ...(l.header ? [`${c}-title { margin: -14px -14px 0; padding: 10px 14px; }`] : []),
+      ...(p.banner ? [`${c}-banner { margin: ${l.header ? '-12px' : '0'} -14px 0; padding: 10px 14px; }`] : []),
+    ];
+  }
+  return [...both,
+    `${c}-panel { font-size: 15px; padding: 14px; gap: 12px; color: ${PHONE.fg}; background: ${PHONE.bg}; }`,
+    `${c}-title { font-size: 25px; line-height: 1.2; }`,
+    `${c}-muted, ${c}-empty, ${c}-stat span { color: ${PHONE.muted}; }`,
+    `${c}-btn { min-height: 48px; border-radius: 12px; background: ${PHONE.button}; }`,
+    `${input} { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; background: ${PHONE.group}; } ${input}::placeholder { color: ${PHONE.placeholder}; } ${input} option { background: ${PHONE.group}; color: ${PHONE.fg}; }`,
+    `${c}-label { font-size: 14px; color: ${PHONE.muted}; }`,
+    `${c}-card { border: 0; padding: 0; } ${c}-card > h4, ${c}-card > summary { margin: 0; padding: 0 14px 6px; font-size: 14px; font-weight: 500; color: ${PHONE.muted}; }`,
+    `${c}-badge { padding: 4px 10px; border-radius: 7px; } ${c}-stat { border-color: transparent; border-radius: 12px; background: ${PHONE.group}; } ${c}-alert { border-left: 0; border-radius: 12px; padding: 10px 14px; }`,
+    '/* a group of rows: each row draws its hairline just above itself, so the first visible one has none */',
+    `${c}-group, ${c}-list { overflow: hidden; border-radius: 12px; background: ${PHONE.group}; } ${c}-group:not(:has(> :not([hidden]))) { display: none; }`,
+    `${c}-group > *, ${c}-list-row { box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 0; box-shadow: 0 -1px 0 ${PHONE.line}; }`,
+    `${c}-list > * { padding: 10px 14px; } ${c}-list ${c}-btn:not(.primary, .danger, .subtle), ${c}-list ${c}-input { background: ${PHONE.button}; }`,
+    '/* label on the left, value on the right */',
+    `${c}-group > ${c}-field { display: flex; align-items: center; justify-content: space-between; gap: 14px; }`,
+    `${c}-group ${c}-label { flex: none; margin: 0; font-size: 15px; color: ${PHONE.fg}; }`,
+    `${c}-group ${c}-input { flex: 1; min-width: 0; min-height: 48px; padding: 0; border-radius: 0; background: none; color: ${PHONE.muted}; text-align: right; text-align-last: right; } ${c}-group ${c}-input[type=color] { flex: none; width: 48px; min-height: 30px; }`,
+    `${c}-group > ${c}-input { display: block; width: 100%; padding: 0 14px; }`,
+    '/* values that need the width sit under the label */',
+    `${c}-group > ${c}-field.stacked { display: block; position: relative; padding: 12px 14px; }`,
+    `${c}-group .stacked ${c}-input { display: block; min-height: 0; padding: 4px 0 0; text-align: left; text-align-last: auto; } ${c}-group .stacked input[type=range] { width: 100%; }`,
+    `${c}-group ${c}-pick { color: ${PHONE.muted}; min-height: 24px; } ${c}-group ${c}-pick ${c}-btn { position: absolute; right: 14px; top: 8px; min-height: 40px; padding: 0; background: none; color: ${l.accent ?? PHONE.accent}; }`,
+    `${c}-group ${c}-check { min-height: 48px; } ${c}-group ${c}-check.switch { flex-direction: row-reverse; justify-content: space-between; }`,
+    `${c}-radio label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }`,
+    '/* a few short choices become one bar */',
+    `${c}-radio.seg { margin-top: 8px; padding: 3px; border-radius: 9px; background: ${PHONE.segment}; } ${c}-radio.seg label { flex: 1; justify-content: center; margin: 0 !important; min-height: 34px; padding: 0 6px; border-radius: 7px; font-size: 14px; cursor: pointer; }`,
+    `${c}-radio.seg input { position: absolute; opacity: 0; pointer-events: none; } ${c}-radio.seg label:has(input:checked) { background: ${PHONE.thumb}; font-weight: 600; } ${c}-radio.seg label:has(input:focus-visible) { outline: 2px solid ${PHONE.accent}; }`,
+    ...(l.header ? [`${c}-title { margin: -14px -14px 0; padding: 12px 16px; }`] : []),
+    ...(p.banner ? [`${c}-banner { margin: ${l.header ? '-12px' : '0'} -14px 0; padding: 10px 14px; }`] : []),
+  ];
+}
+
 function stylesJs(prefix: string, p: Project): string {
   const c = `.${prefix}`;
   const l = lookOf(p);
   const b = bannerPlan(p);
-  const accent = l.accent ?? '#3fb1e3';
-  const primary = l.primary ?? '#0d6efd';
+  const phone = p.theme?.style === 'phone';
+  const accent = l.accent ?? (phone ? PHONE.accent : '#3fb1e3');
+  const primary = l.primary ?? (phone ? PHONE.primary : '#0d6efd');
+  const danger = phone ? PHONE.danger : '#dc3545';
   return [`// ${HEADER_NOTE}`, '// Namespaced so nothing leaks into WebTAK. Call once at boot.', '',
     'export function injectStyles(doc) {', `${T}if (doc.getElementById(${strLit(`${prefix}-styles`)})) return;`,
     `${T}const s = doc.createElement('style');`, `${T}s.id = ${strLit(`${prefix}-styles`)};`, `${T}s.textContent = \``,
@@ -126,7 +190,7 @@ function stylesJs(prefix: string, p: Project): string {
     `${c}-stack { display: flex; flex-direction: column; } ${c}-row { display: flex; align-items: center; }`,
     `${c}-card { border: 1px solid #495057; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; } ${c}-card > h4 { margin: 0 0 6px; font-size: 13px; }`,
     `${c}-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #495057; background: #343a40; color: inherit; cursor: pointer; }`,
-    `${c}-btn.primary { background: ${primary}; border-color: ${primary};${l.primaryText ? ` color: ${l.primaryText};` : ''} } ${c}-btn.danger { background: #dc3545; border-color: #dc3545; } ${c}-btn.subtle { background: none; border-color: transparent; color: ${accent}; }`,
+    `${c}-btn.primary { background: ${primary}; border-color: ${primary};${l.primaryText ? ` color: ${l.primaryText};` : ''} } ${c}-btn.danger { background: ${danger}; border-color: ${danger}; } ${c}-btn.subtle { background: none; border-color: transparent; color: ${accent}; }`,
     `${c}-input { width: 100%; box-sizing: border-box; padding: 5px 8px; border-radius: 6px; border: 1px solid #495057; background: #1a1d20; color: inherit; }`,
     `${c}-label { font-size: 12px; color: #adb5bd; display: block; margin-bottom: 2px; }`,
     `${c}-muted { color: #adb5bd; } ${c}-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 12px; }`,
@@ -143,6 +207,11 @@ function stylesJs(prefix: string, p: Project): string {
     ...(b ? [`${c}-banner { display: flex; align-items: center; gap: 8px; margin: ${l.header ? '0' : '-8px'} -8px 0; padding: 8px; background: ${b.bg ?? '#2b3035'}; color: ${b.fg ?? 'inherit'}; border-bottom: 2px solid ${accent}; }`,
       `${c}-banner img { height: 44px; width: auto; max-width: 132px; object-fit: contain; } ${c}-banner-text { flex: 1; min-width: 0; text-align: ${b.align}; }`,
       `${c}-banner-title { font-size: 17px; font-weight: 700; line-height: 1.2; } ${c}-banner-subtitle { font-size: 12px; opacity: .85; }`] : []),
+    ...styleRules(c, p),
+    // a flex child with auto side margins would shrink to a dot
+    `${c}-panel hr { width: 100%; margin: 0; border: 0; border-top: 1px solid ${phone ? PHONE.line : '#495057'}; }`,
+    // the display rules above would otherwise beat the browser's own [hidden] rule
+    `${c}-panel [hidden] { display: none !important; }`,
     '`;', `${T}doc.head.appendChild(s);`, '}', ''].join('\n');
 }
 
@@ -163,6 +232,7 @@ interface JCtx {
   tabs: string[];
   /** a timer is on this panel: render() runs once a second */
   clock: boolean;
+  style: Style | undefined;
 }
 
 const use = (ctx: JCtx, name: string) => (ctx.imports.add(name), name);
@@ -219,6 +289,21 @@ function gen(ctx: JCtx, raw: Node, parent: string, gap: number, first: boolean, 
 
 function genKids(ctx: JCtx, c: ContainerNode, parent: string, dir: 'v' | 'h') {
   const gap = typeof c.props.gap === 'number' ? c.props.gap : 8;
+  if (ctx.style === 'phone' && dir === 'v' && !ctx.scopes.length) {
+    let first = true;
+    phoneGroups(c, 'webtak').forEach((g, i) => {
+      const shown = g.filter((ch) => !hiddenOn(withOverrides(ch, 'webtak'), 'webtak'));
+      // groups take the place of the design's own dividers
+      if (shown[0]?.type === 'divider') return;
+      if (shown[0] && isPhoneRow(shown[0])) {
+        const box = `${v(c.id)}_g${i}`;
+        ctx.body.push(`const ${box} = h('div', { class: '${ctx.cls}-group'${first ? '' : `, style: 'margin-top: ${Math.max(gap, 12)}px'`} });`, `${parent}.append(${box});`);
+        g.forEach((ch) => gen(ctx, ch, box, 0, true, 'v'));
+      } else g.forEach((ch) => gen(ctx, ch, parent, Math.max(gap, 12), first, dir));
+      if (shown.length) first = false;
+    });
+    return;
+  }
   c.children.forEach((ch, i) => gen(ctx, ch, parent, gap, i === 0, dir));
 }
 
@@ -264,7 +349,7 @@ function genContainer(ctx: JCtx, c: ContainerNode): string {
       const iv = depth === 1 ? 'item' : `item${depth}`;
       const parentPrefix = ctx.scopes[ctx.scopes.length - 1]?.prefix ?? '';
       const fn = `row_${camel(c.id)}`;
-      ctx.body.push(`const ${e} = h('div', { 'data-id': ${strLit(c.id)} });`);
+      ctx.body.push(`const ${e} = h('div', { ${ctx.style === 'phone' && ctx.scopes.length === 0 ? `class: '${k}-list', ` : ''}'data-id': ${strLit(c.id)} });`);
       // build the row function with its own statement buffer
       const saved = ctx.body;
       ctx.body = [];
@@ -297,7 +382,8 @@ function genElement(ctx: JCtx, n: ElementNode): string {
   /** wrap an input with its label; returns the outer element var */
   const wrap = (inner: string) => {
     if (!label) return inner;
-    B(`const ${e}_wrap = h('label', { 'data-id': ${strLit(n.id)} }, h('span', { class: '${k}-label' }, ${strLit(label)}), ${inner});`);
+    // a <label> around radio buttons would pick the first one on any tap in it
+    B(`const ${e}_wrap = h('${n.type === 'radio-group' ? 'div' : 'label'}', { ${ctx.style ? `class: '${k}-field${isStacked(n) ? ' stacked' : ''}', ` : ''}'data-id': ${strLit(n.id)} }, h('span', { class: '${k}-label' }, ${strLit(label)}), ${inner});`);
     return `${e}_wrap`;
   };
   /** two-way binding for value inputs (top-level or item fields) */
@@ -350,10 +436,12 @@ function genElement(ctx: JCtx, n: ElementNode): string {
         B(`${e}.addEventListener('change', () => { ${r.owner}.${r.key} = ${e}.checked; ${changeFire ? `${changeFire}; ` : ''}});`);
         live(ctx, `${e}.checked = !!${r.expr};`);
       }
-      B(`const ${e}_wrap = h('label', { 'data-id': ${strLit(n.id)} }, ${e}, ' ', ${strLit(String(p.label ?? ''))});`);
+      B(`const ${e}_wrap = h('label', { ${ctx.style ? `class: '${k}-check${n.type === 'toggle' ? ' switch' : ''}', ` : ''}'data-id': ${strLit(n.id)} }, ${e}, ' ', ${strLit(String(p.label ?? ''))});`);
       return `${e}_wrap`;
     case 'radio-group': {
-      B(`const ${e} = h('div', { ${p.horizontal ? `class: '${k}-row', ` : ''}'data-id': ${strLit(n.id)} });`);
+      const labels = r?.field.options ?? (Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => ({ label: o }));
+      const cls = [p.horizontal ? `${k}-row` : '', ctx.style ? `${k}-radio` : '', ctx.style === 'phone' && isSegmented(n, labels) ? 'seg' : ''].filter(Boolean).join(' ');
+      B(`const ${e} = h('div', { ${cls ? `class: '${cls}', ` : ''}'data-id': ${strLit(n.id)} });`);
       const list = r?.opts ?? `[${(Array.isArray(p.options) ? (p.options as string[]) : []).map((o) => `{ value: ${strLit(o)}, label: ${strLit(o)} }`).join(', ')}]`;
       B(`for (const o of ${list}) {`,
         `${T}const radio = h('input', { type: 'radio', name: ${strLit(`${n.id}-${ctx.scopes.length ? 'row' : 'top'}`)}, value: o.value });`,
@@ -423,7 +511,7 @@ function genElement(ctx: JCtx, n: ElementNode): string {
       const isMap = n.type === 'map-point-picker';
       B(`const ${e}_value = h('span', { style: 'flex: 1' }, ${strLit(isMap ? 'Not set' : 'No file')});`);
       if (r && isMap) live(ctx, `${e}_value.textContent = ${display(ctx, r)};`);
-      B(`const ${e} = h('div', { class: '${k}-row', style: 'gap: 6px'${label ? '' : `, 'data-id': ${strLit(n.id)}`} }, ${e}_value, ${btn(isMap ? String(p.buttonText ?? 'Pick on map') : 'Attach…', '', call(ctx, n.on?.change, itemArg(ctx)))});`);
+      B(`const ${e} = h('div', { class: '${k}-row${ctx.style ? ` ${k}-pick` : ''}', style: 'gap: 6px'${label ? '' : `, 'data-id': ${strLit(n.id)}`} }, ${e}_value, ${btn(isMap ? String(p.buttonText ?? 'Pick on map') : 'Attach…', '', call(ctx, n.on?.change, itemArg(ctx)))});`);
       return wrap(e);
     }
     case 'chat-send': {
@@ -438,7 +526,7 @@ function genElement(ctx: JCtx, n: ElementNode): string {
 }
 
 function panelJs(p: Project, s: Screen, cls: string): string {
-  const ctx: JCtx = { p, cls, imports: new Set(), scopes: [], body: [], render: [], fns: [], tabs: [], clock: false };
+  const ctx: JCtx = { p, cls, imports: new Set(), scopes: [], body: [], render: [], fns: [], tabs: [], clock: false, style: styleOn(p, s, 'webtak') };
   ctx.body.push(`const root = h('div', { class: '${cls}-panel', 'data-screen': ${strLit(s.id)} }, h('strong', { class: '${cls}-title' }, ${strLit(s.title)}));`);
   if (bannerOn(p, s, 'webtak')) ctx.body.push(`root.append(banner(${bannerShowsTitle(p, s, 'webtak') ? '' : 'false'}));`);
   gen(ctx, s.root, 'root', 0, true, 'v');
@@ -527,6 +615,7 @@ export function emitWebtak(p: Project): FileMap {
     '   call `saveState(state)` after changing a remembered field.',
     ...(p.entry.iconImage ? ['4. **Launch icon:** `ICON` in `look.js` is the designer\'s icon (a PNG data: URL). Use it for the menu entry instead of a stock icon.'] : []),
     ...(Object.keys(lookOf(p)).length || p.banner ? [`${p.entry.iconImage ? 5 : 4}. **Colors${p.banner ? ' and banner' : ''}** are already in \`styles.js\`${p.banner ? ' and `look.js` (`banner()`, appended under the title of each screen that shows it)' : ''}.${lookOf(p).header ? ` The \`.${cls}-title\` rule colors each panel's title line; if the floating panel has its own title bar, give it the same colors.` : ''}`] : []),
+    ...(p.theme?.style ? ['', `**Style: ${STYLE_NAMES[p.theme.style]}.** The rules are at the end of \`styles.js\`. Reuse the panels' class names on anything you add so it matches.`] : []),
     '',
     '## Screens', '', ...lines, '',
     '## Verified', '', 'The builder\'s tests run every panel in jsdom: mount, render, type into inputs, and check state updates.', '',

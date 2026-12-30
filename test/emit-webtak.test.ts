@@ -14,7 +14,7 @@ import type { Project } from '../src/spec/types';
 import { SAMPLES } from './samples';
 import { bannerOn } from '../src/emit/common';
 import { bannerShowsTitle, bannerTitle } from '../src/spec/banner';
-import { brandRaw, repeatRaw } from './branded';
+import { brandRaw, repeatRaw, styledRaws } from './branded';
 
 const ROOT = resolve('.emit-tmp', 'webtak');
 const g = globalThis as unknown as Record<string, unknown>;
@@ -28,7 +28,8 @@ afterAll(() => { for (const k of ['window', 'document', 'localStorage', 'HTMLEle
 
 describe('WebTAK scaffold runs in a browser DOM', () => {
   rmSync(ROOT, { recursive: true, force: true });
-  for (const t of SAMPLES.flatMap((x) => [{ id: x.id, name: x.name, raw: x.raw }, { id: `${x.id}-branded`, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }, { id: `${x.id}-repeat`, name: `${x.name} (banner repeats the title)`, raw: repeatRaw(x.raw) }])) {
+  for (const t of SAMPLES.flatMap((x) => [{ id: x.id, name: x.name, raw: x.raw }, { id: `${x.id}-branded`, name: `${x.name} (icon, colors, banner)`, raw: brandRaw(x.raw) }, { id: `${x.id}-repeat`, name: `${x.name} (banner repeats the title)`, raw: repeatRaw(x.raw) },
+    ...styledRaws(x.raw).map(([k, raw]) => ({ id: `${x.id}-${k.replace(', ', '-')}`, name: `${x.name} (${k})`, raw }))])) {
     it(`${t.name}: mounts, renders, binds inputs, fires actions`, async () => {
       const r = loadProject(t.raw);
       if (!r.ok) throw new Error('bad template');

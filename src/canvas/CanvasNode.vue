@@ -11,6 +11,7 @@ import { contains } from '../spec/tree';
 import { TARGET_NAMES } from '../spec/validate';
 import type { ContainerNode, Node, Target } from '../spec/types';
 import { useProject } from '../store/project';
+import { isPhoneRow as phoneRow, isStacked, phoneGroups } from '../spec/style';
 import { resolveField, withOverrides, type PreviewCtx } from '../skins/preview';
 import SkinElement from '../skins/SkinElement.vue';
 import { previewTarget } from './view';
@@ -38,10 +39,31 @@ const gap = computed(() => (typeof eff.value.props.gap === 'number' ? eff.value.
 const alignMap: Record<string, string> = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const grid = computed(() => c.value?.type === 'grid');
 const columns = computed(() => Math.max(1, Math.min(6, Math.round(Number(eff.value.props.columns ?? 2)) || 2)));
+/** phone style: which children share a group (none inside a list's rows, which are already one group) */
+const groups = computed(() => (props.ctx.style === 'phone' && !props.ctx.item && c.value && !horizontal.value && !grid.value && c.value.type !== 'list'
+  ? phoneGroups(c.value, tgt.value) : undefined));
+/** Extra classes and spacing for each child: group rows touch, everything else keeps its distance */
+const childLook = computed(() => {
+  const m = new Map<string, { class: unknown; style?: Record<string, string> }>();
+  let first = true;
+  for (const g of groups.value ?? []) {
+    const shown = g.filter((ch) => ch.targetOverrides?.[tgt.value]?.hidden !== true);
+    const isGroup = shown.length > 0 && phoneRow(shown[0]!);
+    g.forEach((ch) => {
+      const top = !first && ch.id === (shown[0] ?? g[0])!.id;
+      m.set(ch.id, {
+        class: isGroup && shown.includes(ch) ? ['g', { 'g-first': ch === shown[0], 'g-last': ch === shown[shown.length - 1], stacked: isStacked(ch) }] : { 'g-gone': ch.type === 'divider' },
+        style: top && ch.type !== 'divider' ? { marginTop: Math.max(gap.value, 12) + 'px' } : undefined,
+      });
+    });
+    if (shown.some((ch) => ch.type !== 'divider')) first = false;
+  }
+  return m;
+});
 const layoutStyle = computed(() => (grid.value
   ? { display: 'grid', gridTemplateColumns: `repeat(${columns.value}, minmax(0, 1fr))`, gap: gap.value + 'px', alignItems: 'stretch' }
   : {
-      gap: gap.value + 'px',
+      gap: groups.value ? '0' : gap.value + 'px',
       alignItems: alignMap[String(eff.value.props.align ?? (horizontal.value ? 'center' : 'stretch'))],
       flexWrap: eff.value.props.wrap ? ('wrap' as const) : undefined,
     }));
@@ -157,11 +179,11 @@ function onDrop(e: DragEvent) {
                  drops on the grid's edge append -->
             <template v-for="(child, i) in c.children" :key="child.id">
               <DropSlot v-if="!grid" :parent-id="c.id" :index="i" :horizontal="horizontal" />
-              <CanvasNode :node="child" :ctx="childCtx" :class="{ 'c-list-row': c.type === 'list' }" />
+              <CanvasNode :node="child" :ctx="childCtx" :class="[{ 'c-list-row': c.type === 'list' }, childLook.get(child.id)?.class]" :style="childLook.get(child.id)?.style" />
             </template>
             <DropSlot v-if="c.children.length && !grid" :parent-id="c.id" :index="c.children.length" :horizontal="horizontal" />
           </template>
-          <CanvasNode v-for="child in c.children" v-else :key="child.id" :node="child" :ctx="childCtx" ghost :target="target" :mockup="mockup" :tab="tab" />
+          <CanvasNode v-for="child in c.children" v-else :key="child.id" :node="child" :ctx="childCtx" :class="childLook.get(child.id)?.class" :style="childLook.get(child.id)?.style" ghost :target="target" :mockup="mockup" :tab="tab" />
         </div>
 
         <!-- two more sample rows so a list reads as a list; not editable -->
